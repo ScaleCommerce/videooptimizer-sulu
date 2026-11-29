@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scale\VideoOptimizerBundle\Service;
 
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerClient;
+use Scale\VideoOptimizerBundle\Api\VideoOptimizerException;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -78,7 +79,11 @@ class VideoListProvider
                     return ['items' => $items, 'next' => $next];
                 },
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            if (null !== $cursor && $e instanceof VideoOptimizerException && 400 === $e->getStatusCode()) {
+                // The API rejects the cursor (outdated, crafted): same as an invalid one, the first page.
+                return $this->page($libraryId, $tags, null, $limit);
+            }
             // Nothing is cached for a failure; the page is rendered without the list and must not be kept long.
             $this->renderState?->markDegraded();
             if (null !== $cursor) {

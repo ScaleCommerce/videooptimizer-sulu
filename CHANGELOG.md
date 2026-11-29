@@ -2,6 +2,11 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A video whose embed lookup answers 404 (deleted without a webhook) loses its cached ownership verdict, so the next render says "not found" instead of an unplayable player for up to 24 h; a list cursor the API rejects with 400 shows the first page like an invalid cursor instead of a 503 ([#41](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/41))
+
 ## [2.2.1] - 2026-11-29
 
 ### Upgrade
