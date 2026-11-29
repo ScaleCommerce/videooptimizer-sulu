@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.3.0] - 2026-11-29
 
 ### Upgrade
 - Build the ownership index regularly: add `bin/websiteconsole videooptimizer:index` to the system cron (every 15 minutes) or install `symfony/scheduler` and run `messenger:consume scheduler_videooptimizer`; without either, the first video detail render that finds the index due refreshes it after the response, once per interval ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
