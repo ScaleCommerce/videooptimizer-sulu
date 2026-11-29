@@ -5,6 +5,7 @@ import {observable, action} from 'mobx';
 import {translate} from 'sulu-admin-bundle/utils';
 import {getSavings} from '../services/api';
 import {formatBytes, formatPercent, lastDaysRange} from '../services/format';
+import {userLocale} from '../services/locale';
 
 const RANGE_DAYS = 30;
 
@@ -49,23 +50,23 @@ class SavingsSummary extends React.Component<*> {
             this.stat(translate('scale_videooptimizer.savings_videos'), String(compression.videos)),
             this.stat(
                 translate('scale_videooptimizer.savings_smaller'),
-                formatPercent(compression.reduced_percent) + ' %',
-                formatBytes(compression.original_bytes) + ' → ' + formatBytes(compression.encoded_bytes)
+                formatPercent(compression.reduced_percent, userLocale()) + ' %',
+                formatBytes(compression.original_bytes, userLocale()) + ' → ' + formatBytes(compression.encoded_bytes, userLocale())
             ),
         ];
         if (savings.traffic_available) {
             if (savings.range) {
                 stats.push(this.stat(
                     translate('scale_videooptimizer.savings_bandwidth_range', {days: RANGE_DAYS}),
-                    formatBytes(savings.range.saved_bytes),
-                    formatPercent(savings.range.saved_percent) + ' % ' + translate('scale_videooptimizer.savings_of_delivered', {delivered: formatBytes(savings.range.delivered_bytes)})
+                    formatBytes(savings.range.saved_bytes, userLocale()),
+                    formatPercent(savings.range.saved_percent, userLocale()) + ' % ' + translate('scale_videooptimizer.savings_of_delivered', {delivered: formatBytes(savings.range.delivered_bytes, userLocale())})
                 ));
             }
             if (savings.all_time) {
                 stats.push(this.stat(
                     translate('scale_videooptimizer.savings_bandwidth_all'),
-                    formatBytes(savings.all_time.saved_bytes),
-                    formatPercent(savings.all_time.saved_percent) + ' % ' + translate('scale_videooptimizer.savings_of_delivered', {delivered: formatBytes(savings.all_time.delivered_bytes)})
+                    formatBytes(savings.all_time.saved_bytes, userLocale()),
+                    formatPercent(savings.all_time.saved_percent, userLocale()) + ' % ' + translate('scale_videooptimizer.savings_of_delivered', {delivered: formatBytes(savings.all_time.delivered_bytes, userLocale())})
                 ));
             }
         }

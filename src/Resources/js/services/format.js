@@ -1,8 +1,8 @@
 // @flow
 // Number and date formatting shared by the admin views.
 
-// Formats a byte count as a human-readable size (e.g. 1536 -> "1.5 KB").
-export function formatBytes(bytes: number): string {
+// Formats a byte count as a human-readable size (e.g. 1536 -> "1.5 KB"), decimal separator by locale (default: the browser's).
+export function formatBytes(bytes: number, locale: ?string): string {
     if (!bytes || bytes <= 0) {
         return '0 B';
     }
@@ -11,7 +11,7 @@ export function formatBytes(bytes: number): string {
     const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
     const value = bytes / Math.pow(1024, exponent);
 
-    return (exponent === 0 ? value : value.toFixed(1)) + ' ' + units[exponent];
+    return (exponent === 0 ? value : new Intl.NumberFormat(locale || undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(value)) + ' ' + units[exponent];
 }
 
 // 78.24 -> "78.2" (locale-aware decimal separator); non-numbers give "0".

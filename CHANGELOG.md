@@ -7,6 +7,15 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 ### Upgrade
 - A video detail page with an invalid or unknown `?vo_video=` uuid now answers 404 with `X-Robots-Tag: noindex` instead of 200; adjust monitoring or tests that expect 200 there ([#43](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/43))
 - Frames and facade/lightbox buttons carry a `data-vo-title` attribute; a theme that overrides `blocks/_video.html.twig` should add it to get titled iframes ([#44](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/44))
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) so the new admin UI is served ([#45](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/45))
+- The admin texts `library_videos_count`, `videos_count`, `reprocess_queued`, `subtitle_cues`, `test_ok` and `subtitle_saved_skipped` are ICU plurals now; a project that overrides them must use the `{count, plural, ...}` form ([#45](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/45))
+- New admin translation keys: `play_video`, `video_saved`, `library_saved`, `library_created`, `webhook_saved`, `webhook_removed`, `processing_slow_hint`, `thumbnail_n`, `load_failed`, `retry` ([#45](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/45))
+
+### Added
+- Admin: success feedback after saving a video, a library or the webhook secret, in Sulu's Snackbar at the top of the view; own Save for the webhook secret; hint after three minutes of processing an upload or URL import ([#45](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/45))
+
+### Changed
+- Admin: errors and success messages appear at the top of Videos, Libraries, Settings and the video detail (sticky, announced as alert/status) instead of below the content; a failed load (e.g. rejected token) no longer shows "no videos yet" or "New library" but a retry hint; numbers and dates follow the Sulu user locale; counts use plurals and locale-aware numbers; the detail preview button reads "Play video"; form labels are associated with their fields, chips and the poster pick have `aria-pressed`, thumbnails are named "Frame n"; the Settings card fits 420 px ([#45](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/45))
 
 ### Fixed
 - Iframes inserted by `vo-blocks.js` (facade, autoload, lightbox, chapters) have a `title`, and activating a facade moves the focus to the player instead of `<body>` ([#44](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/44))

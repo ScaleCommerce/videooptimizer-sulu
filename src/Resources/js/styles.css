@@ -514,3 +514,26 @@
     padding: 0;
     min-width: 0;
 }
+
+/* Success/error feedback: stays visible at the top while a long view scrolls. */
+.vo-feedback {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+/* Sulu's snackbar is a fixed 40 px high: long (German, API) messages must grow it instead of spilling out. */
+.vo-feedback > div > div {
+    height: auto;
+    min-height: 40px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+/* Narrow admin: the card and page padding must not squeeze the form. */
+@media (max-width: 480px) {
+    .vo-page { padding: 16px; }
+    .vo-card { padding: 20px 16px; }
+    .vo-actions { flex-wrap: wrap; }
+}

@@ -15,7 +15,9 @@ import {
 } from '../services/api';
 import {can} from '../services/permissions';
 import {formatBytes} from '../services/format';
+import {userLocale} from '../services/locale';
 import SavingsSummary from '../components/SavingsSummary';
+import Feedback from '../components/Feedback';
 
 const CREATE_ID = '__new__';
 
@@ -34,7 +36,7 @@ function formatDate(value: ?string): string {
     }
     const date = new Date(value);
 
-    return isNaN(date.getTime()) ? value : date.toLocaleDateString();
+    return isNaN(date.getTime()) ? value : date.toLocaleDateString(userLocale());
 }
 
 @observer
@@ -56,16 +58,25 @@ class Libraries extends React.Component<*> {
     @observable saving = false;
 
     @observable error = null;
+    @observable success = null;
+    // Loading the libraries failed (e.g. token rejected): no "new library" or "select" hints next to the error.
+    @observable loadFailed = false;
     @observable deleteId = null;
     @observable deleting = false;
     @observable reprocessId = null;
     @observable reprocessing = false;
-    @observable reprocessResult = null;
     // "Re-encode all qualities" in the reprocess dialog; pre-ticked after the quality mode changed.
     @observable forceReprocess = false;
     @observable forceReprocessSuggestedFor = null;
 
     componentDidMount() {
+        this.load();
+    }
+
+    @action load = () => {
+        this.loading = true;
+        this.loadFailed = false;
+        this.error = null;
         getLibraries()
             .then(action((libraries) => {
                 this.libraries = libraries;
@@ -73,6 +84,7 @@ class Libraries extends React.Component<*> {
             }))
             .catch(action((e) => {
                 this.loading = false;
+                this.loadFailed = true;
                 this.error = 428 === e.status
                     ? translate('scale_videooptimizer.not_configured')
                     : (e.message || String(e));
@@ -115,7 +127,7 @@ class Libraries extends React.Component<*> {
         this.selectedCodecs = splitKeys(library.codec);
         this.selectedResolutions = splitKeys(library.resolutions);
         this.formQuality = library.encoding_quality || 'performance';
-        this.reprocessResult = null;
+        this.success = null;
         this.error = null;
     };
 
@@ -126,7 +138,7 @@ class Libraries extends React.Component<*> {
         this.selectedCodecs = [];
         this.selectedResolutions = [];
         this.formQuality = 'performance';
-        this.reprocessResult = null;
+        this.success = null;
         this.error = null;
     };
 
@@ -183,7 +195,8 @@ class Libraries extends React.Component<*> {
         return !!library && (library.encoding_quality || 'performance') !== this.formQuality;
     }
 
-    reload(selectId: ?string) {
+    // Reloads the list and selects `selectId`; `success` is shown after the selection (which clears feedback).
+    reload(selectId: ?string, success: ?string = null) {
         getLibraries()
             .then(action((libraries) => {
                 this.libraries = libraries;
@@ -192,6 +205,7 @@ class Libraries extends React.Component<*> {
                 } else {
                     this.activeId = null;
                 }
+                this.success = success;
             }))
             .catch(action((e) => { this.error = e.message || String(e); }));
     }
@@ -227,7 +241,7 @@ class Libraries extends React.Component<*> {
             createLibrary(payload)
                 .then(action((created) => {
                     this.saving = false;
-                    this.reload(created && created.id);
+                    this.reload(created && created.id, translate('scale_videooptimizer.library_created'));
                 }))
                 .catch(action((e) => { this.saving = false; this.error = e.message || String(e); }));
 
@@ -253,7 +267,7 @@ class Libraries extends React.Component<*> {
                 if (qualityChanged) {
                     this.forceReprocessSuggestedFor = id;
                 }
-                this.reload(id);
+                this.reload(id, translate('scale_videooptimizer.library_saved'));
             }))
             .catch(action((e) => { this.saving = false; this.error = e.message || String(e); }));
     };
@@ -271,7 +285,7 @@ class Libraries extends React.Component<*> {
     @action askReprocess = () => {
         this.reprocessId = this.activeId;
         this.forceReprocess = this.forceReprocessSuggestedFor === this.activeId;
-        this.reprocessResult = null;
+        this.success = null;
         this.error = null;
     };
     @action toggleForceReprocess = () => { this.forceReprocess = !this.forceReprocess; };
@@ -286,9 +300,14 @@ class Libraries extends React.Component<*> {
                 }
                 this.reprocessing = false;
                 this.reprocessId = null;
-                this.reprocessResult = {queued: (result && result.queued) || 0};
+                this.success = translate('scale_videooptimizer.reprocess_queued', {count: (result && result.queued) || 0});
             }))
             .catch(action((e) => { this.reprocessing = false; this.reprocessId = null; this.error = e.message || String(e); }));
+    };
+
+    @action clearFeedback = () => {
+        this.error = null;
+        this.success = null;
     };
 
     renderRail() {
@@ -304,7 +323,7 @@ class Libraries extends React.Component<*> {
             />
         ));
 
-        if (can('libraries', 'add')) {
+        if (can('libraries', 'add') && !this.loadFailed) {
             folders.push(
                 <FolderList.Folder
                     key={CREATE_ID}
@@ -331,7 +350,7 @@ class Libraries extends React.Component<*> {
         const unknown = selected.filter((key) => !known.has(key));
 
         return (
-            <div className="vo-chips">
+            <div className="vo-chips" role="group" aria-labelledby={'vo-library-' + group}>
                 {options.map((option) => {
                     const active = selected.includes(option.key);
                     const selectable = isSelectable(option);
@@ -352,6 +371,7 @@ class Libraries extends React.Component<*> {
                             type="button"
                             className={classNames.join(' ')}
                             disabled={!interactive}
+                            aria-pressed={active}
                             title={isAddon && !option.available ? translate('scale_videooptimizer.addon_hint') : undefined}
                             onClick={interactive ? () => onToggle(option.key) : undefined}
                         >
@@ -368,6 +388,7 @@ class Libraries extends React.Component<*> {
                         key={key}
                         type="button"
                         className="vo-chip vo-chip--active"
+                        aria-pressed="true"
                         disabled={readOnly}
                         onClick={readOnly ? undefined : () => onToggle(key)}
                     >
@@ -403,7 +424,7 @@ class Libraries extends React.Component<*> {
                         </div>
                         <div className="vo-meta__row">
                             <dt>{translate('scale_videooptimizer.library_storage')}</dt>
-                            <dd>{formatBytes(library.storage_usage || 0)}</dd>
+                            <dd>{formatBytes(library.storage_usage || 0, userLocale())}</dd>
                         </div>
                         <div className="vo-meta__row">
                             <dt>{translate('scale_videooptimizer.created')}</dt>
@@ -418,11 +439,11 @@ class Libraries extends React.Component<*> {
                 )}
 
                 <fieldset className="vo-fieldset" disabled={!canSave}>
-                <label className="vo-label">{translate('scale_videooptimizer.library_name')}</label>
-                <input type="text" className="vo-input" value={this.formName} onChange={this.handleNameChange} />
+                <label className="vo-label" htmlFor="vo-library-name">{translate('scale_videooptimizer.library_name')}</label>
+                <input id="vo-library-name" type="text" className="vo-input" value={this.formName} onChange={this.handleNameChange} />
 
-                <label className="vo-label">{translate('scale_videooptimizer.library_description')}</label>
-                <input type="text" className="vo-input" value={this.formDescription} onChange={this.handleDescriptionChange} />
+                <label className="vo-label" htmlFor="vo-library-description">{translate('scale_videooptimizer.library_description')}</label>
+                <input id="vo-library-description" type="text" className="vo-input" value={this.formDescription} onChange={this.handleDescriptionChange} />
 
                 {!mediaManaged ? (
                     <div className="vo-hint" style={{padding: '16px 0 0'}}>
@@ -430,7 +451,7 @@ class Libraries extends React.Component<*> {
                     </div>
                 ) : (
                     <React.Fragment>
-                        <label className="vo-label">{translate('scale_videooptimizer.codecs')}</label>
+                        <span className="vo-label" id="vo-library-codecs">{translate('scale_videooptimizer.codecs')}</span>
                         {this.renderLadderGroup(
                             'codecs',
                             library ? library.available_codecs : null,
@@ -438,7 +459,7 @@ class Libraries extends React.Component<*> {
                             this.toggleCodec
                         )}
 
-                        <label className="vo-label">{translate('scale_videooptimizer.resolutions')}</label>
+                        <span className="vo-label" id="vo-library-resolutions">{translate('scale_videooptimizer.resolutions')}</span>
                         {this.renderLadderGroup(
                             'resolutions',
                             library ? library.available_resolutions : null,
@@ -446,8 +467,8 @@ class Libraries extends React.Component<*> {
                             this.toggleResolution
                         )}
 
-                        <label className="vo-label">{translate('scale_videooptimizer.encoding_quality')}</label>
-                        <select className="vo-input" value={this.formQuality} onChange={this.handleQualityChange}>
+                        <label className="vo-label" htmlFor="vo-library-quality">{translate('scale_videooptimizer.encoding_quality')}</label>
+                        <select id="vo-library-quality" className="vo-input" value={this.formQuality} onChange={this.handleQualityChange}>
                             {['performance', 'quality'].map((value) => (
                                 <option key={value} value={value}>
                                     {translate('scale_videooptimizer.encoding_quality_' + value)}
@@ -491,11 +512,6 @@ class Libraries extends React.Component<*> {
                     )}
                 </div>
 
-                {this.reprocessResult && (
-                    <div className="vo-message vo-message--success">
-                        {translate('scale_videooptimizer.reprocess_queued', {count: this.reprocessResult.queued})}
-                    </div>
-                )}
             </div>
         );
     }
@@ -507,6 +523,7 @@ class Libraries extends React.Component<*> {
 
         return (
             <div className="vo-page vo-page--wide">
+                <Feedback error={this.error} success={this.success} onClose={this.clearFeedback} />
                 <div className="vo-list-header">
                     <h1>{translate('scale_videooptimizer.libraries_nav')}</h1>
                 </div>
@@ -519,11 +536,15 @@ class Libraries extends React.Component<*> {
 
                 {this.activeId ? (
                     this.renderCockpit()
+                ) : this.loadFailed ? (
+                    <div className="vo-empty">
+                        {translate('scale_videooptimizer.load_failed')}
+                        <div className="vo-actions"><Button skin="secondary" onClick={this.load}>{translate('scale_videooptimizer.retry')}</Button></div>
+                    </div>
                 ) : (
                     <div className="vo-empty">{translate('scale_videooptimizer.select_or_create_hint')}</div>
                 )}
 
-                {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
 
                 <Dialog
                     open={!!this.deleteId}
