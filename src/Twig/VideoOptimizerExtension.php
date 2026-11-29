@@ -648,6 +648,10 @@ class VideoOptimizerExtension extends AbstractExtension
         if ($loop) {
             $attrs .= ' loop';
         }
+        if ($autoplays && !$controls) {
+            // WCAG 2.2.2: nothing else could pause it, so vo-blocks.js adds the hero's pause/play button.
+            $attrs .= ' data-vo-toggle';
+        }
         if ($autoload && $wantsAutoplay) {
             // Marks a deferred, already-visible <video> (direct + non-priority) so vo-blocks.js can
             // find it and play() it once it scrolls into view.

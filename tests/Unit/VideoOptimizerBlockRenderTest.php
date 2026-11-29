@@ -480,6 +480,21 @@ class VideoOptimizerBlockRenderTest extends TestCase
         self::assertStringContainsString(' controls', $this->nativeWithTheme([]));
     }
 
+    public function testAnAutoplayingPlayerWithoutControlsGetsThePauseToggleMarker(): void
+    {
+        // Eager autoplay and play-on-scroll, controls hidden by the theme, the block option or `interactive: false`.
+        self::assertStringContainsString(' data-vo-toggle', $this->nativeWithTheme(['controls' => false, 'autoplay' => true]));
+        self::assertStringContainsString(' data-vo-toggle', $this->nativeWithTheme(['controls' => true, 'interactive' => false, 'autoplay' => true]));
+        self::assertStringContainsString(' data-vo-toggle', $this->nativeWithTheme([], ['autoplay' => '1', 'controls' => '0']));
+        self::assertStringContainsString(' data-vo-toggle', $this->nativeWithTheme(['controls' => false], ['autoplay' => '1'], false, true));
+
+        // Native controls pause it, or nothing plays by itself: no toggle.
+        self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme(['controls' => true, 'autoplay' => true]));
+        self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme(['controls' => false]));
+        self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme([], ['autoplay' => '0', 'controls' => '0']));
+        self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme(['controls' => false, 'autoplay' => true], [], false));
+    }
+
     public function testBlockControlsOptionWinsOverTheme(): void
     {
         self::assertStringNotContainsString(' controls', $this->nativeWithTheme(['controls' => true], ['controls' => '0']));

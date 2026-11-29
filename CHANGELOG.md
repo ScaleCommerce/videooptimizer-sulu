@@ -6,12 +6,14 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ### Upgrade
 - Behind a CDN or load balancer configure Symfony's trusted proxies (`framework.trusted_proxies`/`trusted_headers`): the per-client lookup limit uses `Request::getClientIp()`, without it all visitors share one client's 10 lookups per minute ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
+- A native player that autoplays while its native controls are off now has a pause/play button (`.vo-bg-toggle` inside `.vo-frame`, marker `data-vo-toggle` on the `<video>`): republish the assets (`assets:install`); style or hide the button in your theme if needed ([#36](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/36))
 - A temporarily unavailable video detail (budget used up, rate limit, outage, video not ready, 400/403) and a list follow-up page that cannot be shown now answer HTTP 503 with `Retry-After: 60` instead of 200 with `X-Robots-Tag: noindex`; monitoring or cache rules that expect 200 there must accept 503 ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
 
 ### Security
 - Uncached video lookups: one client (IPv4 address or IPv6 /64, from `Request::getClientIp()`, so configure trusted proxies) may use at most 10 of the 30 per minute, a client over its share does not consume the pool; verified videos are remembered for 24 h instead of 1 h; list follow-up pages (`vo_cursor`) share the same budget ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
 
 ### Fixed
+- Autoplaying native players without native controls (theme, block option or `interactive: false`) get the hero's pause/play button (WCAG 2.2.2) ([#36](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/36))
 - Video list paging links drop `utm_*`, `gclid`, `gbraid`, `wbraid`, `dclid`, `fbclid`, `msclkid`, `_gl`, `srsltid`, `mc_cid`, `mc_eid`, `_ga`, `_ke` and `yclid` instead of copying them from the request ([#35](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/35))
 - Temporary states answer 503 with `Retry-After: 60` and never `noindex` (that stays out of the plugin: a verified "not found" keeps its neutral text) ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
 

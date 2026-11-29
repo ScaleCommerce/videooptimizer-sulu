@@ -379,7 +379,7 @@ function passes data through; it does not adapt it to any particular consumer's 
 
 ### Accessibility
 
-Looping background videos get a pause/play button (WCAG 2.2.2) and stay paused for visitors with `prefers-reduced-motion` until they press play. Labels follow `<html lang>` (en, de) or `data-vo-label-pause` / `data-vo-label-play` on the `<video>`; custom markup opts in with `data-vo-toggle`. The lightbox is a native modal `<dialog>`: the page behind it is inert, focus stays inside and Escape closes it.
+Looping background videos get a pause/play button (WCAG 2.2.2) and stay paused for visitors with `prefers-reduced-motion` until they press play. Labels follow `<html lang>` (en, de) or `data-vo-label-pause` / `data-vo-label-play` on the `<video>`; custom markup opts in with `data-vo-toggle`. A native player that autoplays while its controls are off (theme `controls`/`interactive: false` or the block's controls option) gets the same button (labels "Pause video" / "Play video", `data-vo-label-pauseVideo` / `-playVideo`), also with `interactive: false`; a click on it counts as the visitor starting the video for the mini player. The lightbox is a native modal `<dialog>`: the page behind it is inert, focus stays inside and Escape closes it.
 
 ### Player theme and subtitles in the native player
 
