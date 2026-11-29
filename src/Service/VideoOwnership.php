@@ -46,6 +46,9 @@ class VideoOwnership
         private ?SettingsManager $settings = null,
         private ?ReferenceStoreInterface $referenceStore = null,
         private ?RequestStack $requestStack = null,
+        private int $budgetSite = self::MAX_NEW_PER_MINUTE,
+        private int $budgetClient = self::MAX_NEW_PER_CLIENT_PER_MINUTE,
+        private ?OwnershipIndex $index = null,
     ) {
     }
 
@@ -59,6 +62,15 @@ class VideoOwnership
         } catch (\Throwable) {
             // Best effort: the verdict expires on its own.
         }
+    }
+
+    /**
+     * The video is gone (its embed answered 404 although it was verified): drop the verdict and the index entry.
+     */
+    public function markDeleted(string $uuid): void
+    {
+        $this->forget($uuid);
+        $this->index?->remove($uuid);
     }
 
     /**
@@ -112,6 +124,61 @@ class VideoOwnership
             }
         }
 
+        // A fresh snapshot of the organization's videos answers without an API call: not in a complete snapshot
+        // means not ours. Without one (first install, refresh failing) the per-uuid lookup below stays.
+        $known = $this->index?->lookup($uuid);
+        if (null === $known) {
+            $entry = $this->lookup($uuid);
+        } elseif ('missing' === $known['state']) {
+            // A verdict "ok" (seeded by a list page, e.g. a video newer than the snapshot) beats the index miss;
+            // read from the cache only: no lookup, no budget, no API call.
+            $seeded = $this->peekVerdict($uuid);
+            if (null === $seeded) {
+                // Not found, but the snapshot may be a few minutes behind: a short page lifetime, and the page is
+                // tagged so that the video's webhook makes it appear.
+                $this->renderState?->capLifetime(self::TTL_MISSING);
+                $this->referenceStore?->add($uuid, 'video_optimizer');
+
+                return self::MISSING;
+            }
+            $entry = $seeded;
+        } elseif ($known['ready']) {
+            $entry = ['state' => self::OK, 'library' => $known['library']];
+        } else {
+            // Not ready according to the snapshot: the per-uuid lookup (budgeted, remembered for a minute) decides,
+            // so a video is playable shortly after it is ready even without a webhook.
+            $entry = $this->lookup($uuid);
+        }
+
+        return $this->verdict($uuid, $library, $entry);
+    }
+
+    /**
+     * The remembered positive verdict, read without computing anything.
+     *
+     * @return array{state: string, library: ?string}|null
+     */
+    private function peekVerdict(string $uuid): ?array
+    {
+        try {
+            /** @var mixed $entry */
+            $entry = $this->cache->get($this->key($uuid), static function (ItemInterface $item, bool &$save): mixed {
+                $save = false;
+
+                return null;
+            });
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return \is_array($entry) && self::OK === ($entry['state'] ?? null) ? ['state' => self::OK, 'library' => \is_string($entry['library'] ?? null) ? $entry['library'] : null] : null;
+    }
+
+    /**
+     * @return array{state: string, library: ?string}
+     */
+    private function lookup(string $uuid): array
+    {
         try {
             /** @var array{state: string, library: ?string} $entry */
             $entry = $this->cache->get($this->key($uuid), function (ItemInterface $item, bool &$save) use ($uuid): array {
@@ -146,6 +213,14 @@ class VideoOwnership
             $entry = ['state' => self::UNAVAILABLE, 'library' => null];
         }
 
+        return $entry;
+    }
+
+    /**
+     * @param array{state: string, library: ?string} $entry
+     */
+    private function verdict(string $uuid, ?string $library, array $entry): string
+    {
         if (self::PENDING === $entry['state']) {
             // The page is tagged with the video, so its video.ready webhook invalidates it; until then it is short-lived.
             $this->referenceStore?->add($uuid, 'video_optimizer');
@@ -181,11 +256,11 @@ class VideoOwnership
             $clientKey = 'vo_own_rate_c_' . $client . '_' . $minute;
         }
         try {
-            if (null !== $clientKey && $this->count($clientKey) >= self::MAX_NEW_PER_CLIENT_PER_MINUTE) {
+            if (null !== $clientKey && $this->count($clientKey) >= $this->budgetClient) {
                 return false;
             }
             $pool = $this->count($poolKey);
-            if ($pool >= self::MAX_NEW_PER_MINUTE) {
+            if ($pool >= $this->budgetSite) {
                 return false;
             }
             $this->store($poolKey, $pool + 1);

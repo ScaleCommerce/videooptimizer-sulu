@@ -201,7 +201,23 @@ class WebhookControllerTest extends TestCase
         self::assertSame([self::UUID], $this->forgotten, 'the embed cache is dropped regardless');
     }
 
-    private function controller(?string $secret = self::SECRET, ?CacheManagerInterface $cacheManager = null, ?LoggerInterface $logger = null): WebhookController
+    public function testVideoEventsUpdateTheOwnershipIndex(): void
+    {
+        $index = $this->prophesize(\Scale\VideoOptimizerBundle\Service\OwnershipIndex::class);
+        $index->refreshVideo(self::UUID)->shouldBeCalledTimes(2); // ready + failed
+        $index->remove(self::UUID)->shouldBeCalledTimes(1); // deleted
+        $index->removeLibrary('11111111-2222-4333-8444-555555555555')->shouldBeCalledTimes(1);
+        $controller = $this->controller(index: $index->reveal());
+
+        foreach (['video.ready', 'video.failed', 'video.deleted'] as $n => $event) {
+            $controller($this->request('{"event":"' . $event . '","data":{"uuid":"' . self::UUID . '"}}', ['delivery' => 'd' . $n]));
+        }
+        $controller($this->request('{"event":"library.deleted","data":{"uuid":"11111111-2222-4333-8444-555555555555"}}', ['delivery' => 'lib']));
+
+        $index->checkProphecyMethodsPredictions();
+    }
+
+    private function controller(?string $secret = self::SECRET, ?CacheManagerInterface $cacheManager = null, ?LoggerInterface $logger = null, ?\Scale\VideoOptimizerBundle\Service\OwnershipIndex $index = null): WebhookController
     {
         $settings = $this->prophesize(SettingsManager::class);
         $settings->getWebhookSecret()->willReturn($secret);
@@ -221,7 +237,7 @@ class WebhookControllerTest extends TestCase
             $cacheManager = $manager->reveal();
         }
 
-        return new WebhookController($settings->reveal(), $resolver->reveal(), $this->cache, $cacheManager, $logger);
+        return new WebhookController($settings->reveal(), $resolver->reveal(), $this->cache, $cacheManager, $logger, $index);
     }
 
     /**

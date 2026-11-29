@@ -6,6 +6,7 @@ namespace Scale\VideoOptimizerBundle\Controller\Admin;
 
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerClient;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerException;
+use Scale\VideoOptimizerBundle\Service\OwnershipIndex;
 use Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,7 +18,7 @@ class LibraryController
 {
     private const ENCODING_QUALITIES = ['performance', 'quality'];
 
-    public function __construct(private VideoOptimizerClient $client, private ?VideoOptimizerEmbedResolver $embedResolver = null)
+    public function __construct(private VideoOptimizerClient $client, private ?VideoOptimizerEmbedResolver $embedResolver = null, private ?OwnershipIndex $index = null)
     {
     }
 
@@ -60,6 +61,7 @@ class LibraryController
             $uuids = $this->videoUuids($id);
             $this->client->deleteLibrary($id);
             $this->forgetAll($uuids);
+            $this->index?->removeLibrary($id);
 
             return new JsonResponse(null, 204);
         });
@@ -82,6 +84,8 @@ class LibraryController
         return $this->guard(function () use ($id, $force) {
             $result = $this->client->reprocessLibrary($id, $force);
             $this->forgetAll($this->videoUuids($id));
+            // The videos are processing again: refresh the index after the response.
+            $this->index?->requestRefresh(true);
 
             return new JsonResponse($result);
         });

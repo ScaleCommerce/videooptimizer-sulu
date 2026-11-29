@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scale\VideoOptimizerBundle\Controller;
 
 use Psr\Log\LoggerInterface;
+use Scale\VideoOptimizerBundle\Service\OwnershipIndex;
 use Scale\VideoOptimizerBundle\Service\SettingsManager;
 use Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver;
 use Sulu\Bundle\HttpCacheBundle\Cache\CacheManagerInterface;
@@ -23,7 +24,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * "{timestamp}.{rawBody}"), X-VideoOptimizer-Delivery-Id. Deliveries older than five minutes are rejected (401),
  * retries and replays are acknowledged once (kept 24 h) and bodies above 1 MiB are refused (413).
  *
- * `video.ready` and `video.failed` (the events the API sends) drop the cached embed data of the video and
+ * `video.ready`, `video.failed` and `video.deleted` update the ownership index; `video.ready` and `video.failed` (the events the API sends) drop the cached embed data of the video and
  * invalidate the cached pages that showed it (tag = the video UUID); `webhook.test` answers {ok:true}.
  */
 class WebhookController
@@ -33,7 +34,7 @@ class WebhookController
     public const DEDUPE_LIFETIME = 86400;
     public const LAST_DELIVERY_KEY = 'vo_webhook_last';
 
-    private const VIDEO_EVENTS = ['video.ready', 'video.failed'];
+    private const VIDEO_EVENTS = ['video.ready', 'video.failed', 'video.deleted'];
 
     public function __construct(
         private SettingsManager $settingsManager,
@@ -41,6 +42,7 @@ class WebhookController
         private CacheInterface $cache,
         private ?CacheManagerInterface $cacheManager = null,
         private ?LoggerInterface $logger = null,
+        private ?OwnershipIndex $index = null,
     ) {
     }
 
@@ -95,12 +97,25 @@ class WebhookController
         $uuid = \is_string($data['uuid'] ?? null) ? $data['uuid'] : '';
         if (\in_array($event, self::VIDEO_EVENTS, true) && 1 === preg_match('/^[0-9a-fA-F-]{8,64}$/', $uuid)) {
             $this->embedResolver->forget($uuid);
+            if ('video.deleted' === $event) {
+                $this->index?->remove($uuid);
+            } else {
+                $this->index?->refreshVideo($uuid);
+            }
             try {
                 $this->cacheManager?->invalidateReference('video_optimizer', $uuid);
             } catch (\Throwable $e) {
                 $this->logger?->warning('VideoOptimizer webhook: page cache invalidation failed.', ['uuid' => $uuid, 'error' => $e->getMessage()]);
             }
             $flushed = true;
+        }
+
+        $libraryId = \is_string($data['library_id'] ?? null) ? $data['library_id'] : (\is_string($data['uuid'] ?? null) ? $data['uuid'] : '');
+        if ('library.deleted' === $event && '' !== $libraryId) {
+            // Best effort (the API does not send this event today): drop the index entries and the 24 h verdicts.
+            foreach ($this->index?->removeLibrary($libraryId) ?? [] as $gone) {
+                $this->embedResolver->forget($gone);
+            }
         }
 
         $this->logger?->info('VideoOptimizer webhook processed.', ['event' => '' !== $event ? $event : 'unknown', 'uuid' => $uuid, 'delivery' => $delivery, 'flushed' => $flushed]);

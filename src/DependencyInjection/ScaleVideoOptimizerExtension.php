@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Scale\VideoOptimizerBundle\DependencyInjection;
 
+use Scale\VideoOptimizerBundle\Schedule\OwnershipIndexSchedule;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
+use Symfony\Component\Scheduler\ScheduleProviderInterface;
 
 class ScaleVideoOptimizerExtension extends Extension implements PrependExtensionInterface
 {
@@ -20,6 +22,10 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
         $container->setParameter('scale_video_optimizer.api_base_url', $apiBaseUrl);
         $container->setParameter('scale_video_optimizer.embed_base_url', $embedBaseUrl);
         $container->setParameter('scale_video_optimizer.auto_inject_assets', (bool) ($config['auto_inject_assets'] ?? true));
+        // Kept as processed: an %env(int:…)% placeholder is resolved at runtime.
+        $container->setParameter('scale_video_optimizer.lookup_budget_site', self::scalar($config['lookup_budget_site'] ?? null, 30));
+        $container->setParameter('scale_video_optimizer.lookup_budget_client', self::scalar($config['lookup_budget_client'] ?? null, 10));
+        $container->setParameter('scale_video_optimizer.ownership_index_interval', self::scalar($config['ownership_index_interval'] ?? null, 15));
 
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.xml');
@@ -30,6 +36,12 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
             'scale_video_optimizer.cache_directory',
             $container->hasParameter('kernel.share_dir') ? '%kernel.share_dir%' : '%kernel.project_dir%/var/share/%kernel.environment%',
         );
+        if (interface_exists(ScheduleProviderInterface::class)) {
+            // Optional: with symfony/scheduler installed the index refresh gets a schedule of its own.
+            $container->register(OwnershipIndexSchedule::class, OwnershipIndexSchedule::class)
+                ->setArgument('$intervalMinutes', '%scale_video_optimizer.ownership_index_interval%')
+                ->setAutoconfigured(true);
+        }
         if (\is_string($config['cache_pool'] ?? null) && '' !== $config['cache_pool']) {
             $container->setAlias('scale_video_optimizer.cache', $config['cache_pool']);
         }
@@ -63,6 +75,11 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
                 ],
             ],
         ]);
+    }
+
+    private static function scalar(mixed $value, int $default): int|string
+    {
+        return \is_int($value) || \is_string($value) ? $value : $default;
     }
 
     public function getAlias(): string

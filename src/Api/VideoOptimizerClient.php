@@ -115,9 +115,9 @@ class VideoOptimizerClient
      *
      * @param string|null $tags comma-separated tag names: only videos carrying all of them
      *
-     * @return array{videos: array<int, array<string, mixed>>, next_cursor: ?string, has_more: bool}
+     * @return array{videos: array<int, array<string, mixed>>, next_cursor: ?string, has_more: bool, valid: bool} valid: the body has the documented shape (a data list, a pagination object with a boolean has_more)
      */
-    public function listVideosPage(?string $libraryId, ?string $cursor, int $limit, ?string $tags = null): array
+    public function listVideosPage(?string $libraryId, ?string $cursor, int $limit, ?string $tags = null, ?float $maxDuration = null): array
     {
         $query = ['limit' => max(1, min($limit, self::PAGE_LIMIT))];
         if (null !== $libraryId && '' !== $libraryId) {
@@ -130,7 +130,7 @@ class VideoOptimizerClient
             $query['tags'] = trim($tags);
         }
 
-        $response = $this->request('GET', '/videos', ['query' => $query]);
+        $response = $this->request('GET', '/videos', ['query' => $query] + (null !== $maxDuration ? ['max_duration' => $maxDuration] : []));
 
         $videos = [];
         foreach (\is_array($response['data'] ?? null) ? $response['data'] : [] as $item) {
@@ -142,7 +142,11 @@ class VideoOptimizerClient
         $pagination = \is_array($response['pagination'] ?? null) ? $response['pagination'] : [];
         $next = \is_string($pagination['next_cursor'] ?? null) && '' !== $pagination['next_cursor'] ? $pagination['next_cursor'] : null;
 
-        return ['videos' => $videos, 'next_cursor' => $next, 'has_more' => true === ($pagination['has_more'] ?? false) && null !== $next];
+        $flag = $pagination['has_more'] ?? null;
+        $hasMore = true === $flag && null !== $next;
+        $valid = \is_array($response['data'] ?? null) && array_is_list($response['data']) && \is_bool($flag) && (!$flag || null !== $next);
+
+        return ['videos' => $videos, 'next_cursor' => $next, 'has_more' => $hasMore, 'valid' => $valid];
     }
 
     /**
