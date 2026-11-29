@@ -150,13 +150,13 @@ class VideoOwnership
             // The page is tagged with the video, so its video.ready webhook invalidates it; until then it is short-lived.
             $this->referenceStore?->add($uuid, 'video_optimizer');
             $this->renderState?->markDegraded();
-            $this->renderState?->markNoIndex();
+            $this->renderState?->markTemporary();
 
             return self::UNAVAILABLE;
         }
         if (self::UNAVAILABLE === $entry['state']) {
             $this->renderState?->markDegraded();
-            $this->renderState?->markNoIndex();
+            $this->renderState?->markTemporary();
 
             return self::UNAVAILABLE;
         }

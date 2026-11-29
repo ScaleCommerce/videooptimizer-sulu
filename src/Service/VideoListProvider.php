@@ -81,6 +81,10 @@ class VideoListProvider
         } catch (\Throwable) {
             // Nothing is cached for a failure; the page is rendered without the list and must not be kept long.
             $this->renderState?->markDegraded();
+            if (null !== $cursor) {
+                // A follow-up page (cursor from the URL) that cannot be shown right now answers 503, not a cacheable empty list.
+                $this->renderState?->markTemporary();
+            }
 
             return ['items' => [], 'next' => null, 'error' => true];
         }

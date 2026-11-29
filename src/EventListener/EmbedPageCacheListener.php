@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scale\VideoOptimizerBundle\EventListener;
 
 use Scale\VideoOptimizerBundle\Service\EmbedRenderState;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 /**
@@ -30,8 +31,12 @@ class EmbedPageCacheListener
             return;
         }
 
-        if ($this->state->isNoIndex()) {
-            $event->getResponse()->headers->set('X-Robots-Tag', 'noindex');
+        if ($this->state->isTemporary()) {
+            // Temporary (budget, rate limit, outage, not ready): 503 so crawlers retry; never noindex, which would de-index the page.
+            $response = $event->getResponse();
+            $response->setStatusCode(Response::HTTP_SERVICE_UNAVAILABLE);
+            $response->headers->set('Retry-After', (string) self::MAX_TTL);
+            $this->state->markDegraded(); // the page lifetime is capped at 60 s below
         }
 
         $max = $this->state->maxLifetime();

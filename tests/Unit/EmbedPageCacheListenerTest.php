@@ -76,17 +76,21 @@ class EmbedPageCacheListenerTest extends TestCase
         self::assertSame('60', $response->headers->getCacheControlDirective('s-maxage'));
     }
 
-    public function testTemporaryStatesAreMarkedNoindex(): void
+    public function testTemporaryStatesAnswer503WithRetryAfterNeverNoindexAndAreCappedAtSixtySeconds(): void
     {
         $state = new EmbedRenderState();
-        $state->markNoIndex();
+        $state->markTemporary();
         $response = $this->response();
 
         $this->fire($state, $response);
 
-        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
-        self::assertSame('86400', $response->headers->getCacheControlDirective('s-maxage'), 'Only the header changes.');
-        self::assertFalse($state->isNoIndex());
+        self::assertSame(503, $response->getStatusCode());
+        self::assertSame('60', $response->headers->get('Retry-After'));
+        self::assertFalse($response->headers->has('X-Robots-Tag'), 'Never noindex for a temporary state.');
+        self::assertSame('60', $response->headers->getCacheControlDirective('s-maxage'));
+        self::assertSame('60', $response->headers->getCacheControlDirective('max-age'));
+        self::assertSame('60', $response->headers->get('X-Reverse-Proxy-TTL'));
+        self::assertFalse($state->isTemporary());
     }
 
     public function testHealthyPageHasNoRobotsHeader(): void

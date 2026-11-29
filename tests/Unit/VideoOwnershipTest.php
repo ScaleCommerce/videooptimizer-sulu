@@ -101,7 +101,7 @@ class VideoOwnershipTest extends TestCase
         $ownership->check(self::UUID);
     }
 
-    public function testUnavailableAndNotReadyVideosMarkThePageNoindex(): void
+    public function testUnavailableAndNotReadyVideosMarkThePageTemporary(): void
     {
         foreach ([new VideoOptimizerException('down', 503), ['status' => 'processing', 'library_id' => self::LIBRARY]] as $answer) {
             $client = $this->prophesize(VideoOptimizerClient::class);
@@ -111,11 +111,11 @@ class VideoOwnershipTest extends TestCase
 
             (new VideoOwnership($client->reveal(), new ArrayAdapter(), $state))->check(self::UUID);
 
-            self::assertTrue($state->isNoIndex());
+            self::assertTrue($state->isTemporary());
         }
     }
 
-    public function testAMissingVideoDoesNotMarkNoindex(): void
+    public function testAMissingVideoIsNotTemporary(): void
     {
         $client = $this->prophesize(VideoOptimizerClient::class);
         $client->getVideo(self::UUID)->willThrow(new VideoOptimizerException('nope', 404));
@@ -123,7 +123,7 @@ class VideoOwnershipTest extends TestCase
 
         (new VideoOwnership($client->reveal(), new ArrayAdapter(), $state))->check(self::UUID);
 
-        self::assertFalse($state->isNoIndex());
+        self::assertFalse($state->isTemporary());
     }
 
     public function testListedReadyVideosAreRememberedSoTheDetailLinkCostsNoLookup(): void
@@ -353,6 +353,19 @@ class VideoOwnershipTest extends TestCase
 
         self::assertTrue($page['error']);
         self::assertTrue($state->isDegraded());
+        self::assertTrue($state->isTemporary(), 'A follow-up page that cannot be shown answers 503.');
+    }
+
+    public function testTheFirstListPageOutageStaysDegradedButNotTemporary(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->listVideosPage(\Prophecy\Argument::cetera())->willThrow(new VideoOptimizerException('down', 503));
+        $state = new EmbedRenderState();
+
+        (new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), new ArrayAdapter(), $state))->page(null, null, null);
+
+        self::assertTrue($state->isDegraded());
+        self::assertFalse($state->isTemporary());
     }
 
     public function testIpv4MappedIpv6ClientsAreCountedPerIpv4Address(): void
