@@ -53,7 +53,7 @@
 <!--vo-assets-->
 {% set floats = floating|default(false) and presentation == 'direct' %}
 {% if floats %}<div class="vo-float" data-vo-float>{% endif %}
-<div class="vo-frame{% if fmt and fmt.ratio %} vo-frame--format{% if fmt.tall %} vo-frame--tall{% endif %}{% elseif dim.orientation %} vo-frame--{{ dim.orientation }}{% endif %}"{% if frameStyle %} style="{{ frameStyle|join('; ') }}"{% endif %}{% if presentation == 'direct' and not isPriority and player == 'hosted' %} data-vo-autoload="{{ url }}"{% endif %} data-vo-player="{{ player }}">
+<div class="vo-frame{% if fmt and fmt.ratio %} vo-frame--format{% if fmt.tall %} vo-frame--tall{% endif %}{% elseif dim.orientation %} vo-frame--{{ dim.orientation }}{% endif %}"{% if frameStyle %} style="{{ frameStyle|join('; ') }}"{% endif %}{% if presentation == 'direct' and not isPriority and player == 'hosted' %} data-vo-autoload="{{ url }}"{% endif %}{% if facadeTitle %} data-vo-title="{{ facadeTitle }}"{% endif %} data-vo-player="{{ player }}">
     {% if presentation == 'direct' %}
         {% if player == 'native' %}
             {{ video_optimizer_native(video, playerOpts, isPriority, not isPriority, label|default(''), locale) }}
@@ -64,7 +64,7 @@
             <noscript>{{ video_optimizer_embed(video, label|default('Video'), playerOpts) }}</noscript>
         {% endif %}
     {% else %}
-        <button type="button" class="vo-facade" data-vo-player="{{ player }}"
+        <button type="button" class="vo-facade" data-vo-player="{{ player }}"{% if facadeTitle %} data-vo-title="{{ facadeTitle }}"{% endif %}
                 {% if presentation == 'lightbox' %}data-vo-lightbox="{{ lightboxUrl }}"{% else %}data-vo-embed="{{ url }}"{% endif %}
                 aria-label="{{ facadeTitle ? video_optimizer_t('play_title', locale, {title: facadeTitle}) : video_optimizer_t('play', locale) }}">
             {{ posterImg }}

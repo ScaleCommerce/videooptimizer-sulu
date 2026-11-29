@@ -520,7 +520,7 @@
                 attachHls(video, baseUrl, {play: true, visitor: true});
                 video.removeAttribute('data-hls');
             } else {
-                slot.replaceChildren(embedIframe(trigger.getAttribute('data-vo-lightbox')));
+                slot.replaceChildren(embedIframe(trigger.getAttribute('data-vo-lightbox'), trigger.getAttribute('data-vo-title')));
             }
 
             if ('function' === typeof box.showModal) {
@@ -604,9 +604,11 @@
         });
     }
 
-    function embedIframe(url) {
+    // `title` names the frame for assistive technology (WCAG 4.1.2); without a video title a generic one is used.
+    function embedIframe(url, title) {
         var iframe = document.createElement('iframe');
         iframe.src = url;
+        iframe.title = title || label('dialog');
         iframe.allow = 'autoplay; fullscreen; picture-in-picture';
         iframe.allowFullscreen = true;
         return iframe;
@@ -626,8 +628,16 @@
                 return;
             }
             frame.removeAttribute('data-vo-autoload');
-            frame.replaceChildren(embedIframe(url));
+            frame.replaceChildren(embedIframe(url, frame.getAttribute('data-vo-title')));
         });
+    }
+
+    // The activated facade button disappears: the focus moves to the player instead of falling back to <body> (WCAG 2.4.3).
+    function focusPlayer(el) {
+        if (!el.hasAttribute('tabindex') && !el.controls && 'IFRAME' !== el.tagName) {
+            el.setAttribute('tabindex', '-1'); // a <video> without controls is not focusable otherwise
+        }
+        el.focus({preventScroll: true});
     }
 
     // Facade: replace a clicked poster with the player in place, keeping the frame layout. For the
@@ -642,12 +652,16 @@
                 }
                 if ('native' === trigger.getAttribute('data-vo-player')) {
                     var holder = frame.querySelector('.vo-native-holder');
-                    if (holder && revealNative(holder, baseUrl)) {
+                    var video = holder ? revealNative(holder, baseUrl) : null;
+                    if (video) {
                         trigger.hidden = true;
+                        focusPlayer(video);
                         return;
                     }
                 }
-                frame.replaceChildren(embedIframe(trigger.getAttribute('data-vo-embed')));
+                var iframe = embedIframe(trigger.getAttribute('data-vo-embed'), trigger.getAttribute('data-vo-title'));
+                frame.replaceChildren(iframe);
+                focusPlayer(iframe);
             });
         });
     }
@@ -689,7 +703,7 @@
         var iframe = frame.querySelector('iframe');
         if (!iframe) {
             frame.removeAttribute('data-vo-autoload');
-            iframe = embedIframe(url.toString());
+            iframe = embedIframe(url.toString(), frame.getAttribute('data-vo-title'));
             frame.replaceChildren(iframe);
             return;
         }

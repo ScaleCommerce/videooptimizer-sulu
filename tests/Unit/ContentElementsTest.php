@@ -195,6 +195,8 @@ class ContentElementsTest extends TestCase
         $untitled = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
 
         self::assertStringContainsString('aria-label="Play: Our story"', $titled);
+        self::assertStringContainsString('data-vo-title="Our story"', $titled, 'The script titles the iframe it inserts.');
+        self::assertStringNotContainsString('data-vo-title', $untitled);
         self::assertStringContainsString('aria-label="Play: Stored title"', $fromVideo);
         $both = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Headline', 'video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'facade']]);
         self::assertStringContainsString('aria-label="Play: Stored title"', $both, 'The video title wins over the block headline.');

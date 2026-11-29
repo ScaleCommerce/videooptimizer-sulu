@@ -118,6 +118,54 @@ describe('vo-blocks.js', () => {
         expect(iframe.allow).toContain('autoplay');
     });
 
+    it('gives the facade iframe the video title and moves the focus to it', () => {
+        mount(
+            '<div class="vo-frame"><button type="button" data-vo-title="Product tour" data-vo-embed="https://player.videooptimizer.eu/embed/abc">play</button></div>'
+        );
+
+        load();
+        const trigger = document.querySelector('[data-vo-embed]');
+        trigger.focus();
+        trigger.click();
+
+        const iframe = document.querySelector('.vo-frame iframe');
+        expect(iframe.title).toBe('Product tour');
+        expect(document.activeElement).toBe(iframe);
+    });
+
+    it('falls back to a generic iframe title without a video title', () => {
+        document.documentElement.lang = 'de';
+        mount('<div class="vo-frame"><button type="button" data-vo-embed="https://player.videooptimizer.eu/embed/abc">play</button></div>');
+
+        load();
+        document.querySelector('[data-vo-embed]').click();
+        document.documentElement.lang = '';
+
+        expect(document.querySelector('.vo-frame iframe').title).toBe('Videoplayer');
+    });
+
+    it('moves the focus to the native video when a native facade is activated', () => {
+        mount(
+            '<div class="vo-frame"><button type="button" data-vo-player="native" data-vo-embed="https://player.videooptimizer.eu/embed/abc">play</button>'
+            + '<div class="vo-native-holder" hidden><video class="vo-native" data-hls="https://cdn/x.m3u8"></video></div></div>'
+        );
+
+        load();
+        const trigger = document.querySelector('[data-vo-embed]');
+        trigger.focus();
+        trigger.click();
+
+        expect(document.activeElement).toBe(document.querySelector('video'));
+    });
+
+    it('titles the autoloaded iframe', () => {
+        mount('<div class="vo-frame" data-vo-title="Autoloaded" data-vo-autoload="https://player.videooptimizer.eu/embed/xyz"></div>');
+
+        load();
+
+        expect(document.querySelector('.vo-frame iframe').title).toBe('Autoloaded');
+    });
+
     it('loads a direct-mode frame without a click once it is near the viewport', () => {
         mount('<div class="vo-frame" data-vo-autoload="https://player.videooptimizer.eu/embed/xyz"></div>');
 
@@ -334,6 +382,15 @@ describe('vo-blocks.js', () => {
 
         const markup = '<div class="vo-frame"><button type="button" data-vo-lightbox="https://player.videooptimizer.eu/embed/abc">play</button></div>';
 
+        it('titles the lightbox iframe with the title of the trigger', () => {
+            mount('<div class="vo-frame"><button type="button" data-vo-title="Clip" data-vo-lightbox="https://player.videooptimizer.eu/embed/abc">play</button></div>');
+            load();
+
+            document.querySelector('[data-vo-lightbox]').click();
+
+            expect(document.querySelector('dialog.vo-lightbox iframe').title).toBe('Clip');
+        });
+
         it('opens the player in a native modal dialog and closes it again', () => {
             mount(markup);
             load();
@@ -496,6 +553,18 @@ describe('chapters and scenes', () => {
         expect(src.searchParams.get('autoplay')).toBe('1');
         expect(src.searchParams.get('controls')).toBe('1');
         expect(document.querySelectorAll('[data-vo-start]')[1].getAttribute('aria-current')).toBe('true');
+    });
+
+    it('titles the iframe a scene click creates', () => {
+        mount(
+            '<div data-vo-chapters data-vo-chapters-embed="https://videooptimizer.eu/embed/abc"><div class="vo-frame" data-vo-title="Chaptered" data-vo-autoload="https://videooptimizer.eu/embed/abc"></div>'
+            + scenes + '</div>'
+        );
+        load();
+
+        document.querySelectorAll('[data-vo-start]')[0].click();
+
+        expect(document.querySelector('.vo-frame iframe').title).toBe('Chaptered');
     });
 
     it('creates the hosted iframe when the lazy load has not happened yet and stops the autoload from overriding it', () => {

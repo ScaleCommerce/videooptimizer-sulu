@@ -41,7 +41,7 @@
                                 {% if item.duration %}<span class="vo-list__meta">{{ video_optimizer_duration(item.duration) }}</span>{% endif %}
                             </span>
                         {% else %}
-                            <button type="button" class="vo-list__card" data-vo-lightbox="{{ video_optimizer_embed_url({uuid: item.uuid}, playerOpts) }}" data-vo-player="hosted">
+                            <button type="button" class="vo-list__card" data-vo-lightbox="{{ video_optimizer_embed_url({uuid: item.uuid}, playerOpts) }}" data-vo-title="{{ title }}" data-vo-player="hosted">
                                 <span class="vo-list__thumb">{{ thumb }}</span>
                                 {{ body }}
                             </button>
