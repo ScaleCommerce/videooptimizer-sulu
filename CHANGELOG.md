@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.0] - 2026-11-29
 
 ### Upgrade
 - Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) so the new admin UI is served; without the rebuild, pages with list or detail blocks cannot be edited in the admin (unknown field type `video_optimizer_library`) ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
