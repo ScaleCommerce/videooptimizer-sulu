@@ -1,0 +1,13 @@
+{
+    "name": "videooptimizer-sulu-e2e",
+    "private": true,
+    "description": "Playwright E2E tests of the VideoOptimizer Sulu bundle against a fake API (development only, not part of the package)",
+    "scripts": {
+        "fake-api": "node fake-api/server.js",
+        "test": "playwright test"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.10.0",
+        "@playwright/test": "^1.55.0"
+    }
+}

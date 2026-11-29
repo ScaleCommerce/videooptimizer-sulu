@@ -2,8 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**', 'fix/**']
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -70,3 +77,112 @@ jobs:
       - name: Run the JavaScript tests
         working-directory: src/Resources/js
         run: npm test
+
+  e2e:
+    # Playwright against a fresh Sulu skeleton with the bundle and a fake VideoOptimizer API (see "End-to-end tests" in the README).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: su_e2e
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_ENV: e2e
+      APP_DEBUG: '0'
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/su_e2e?serverVersion=8.4&charset=utf8mb4
+      DEFAULT_URI: http://localhost:8096
+      E2E_BASE_URL: http://localhost:8096
+      FAKE_API_URL: http://localhost:4010
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, intl, gd, pdo_mysql, exif, zip
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: e2e-npm-${{ hashFiles('e2e/package-lock.json', 'src/Resources/js/package-lock.json') }}
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: e2e-composer-${{ hashFiles('composer.json') }}
+
+      - name: Start the fake API
+        run: |
+          (node e2e/fake-api/server.js > fake-api.log 2>&1 &)
+          for i in $(seq 1 15); do curl -sf http://localhost:4010/health && break; sleep 1; done
+
+      - name: Prepare the Sulu site
+        env:
+          BUNDLE_DIR: ${{ github.workspace }}
+          SITE_DIR: ${{ runner.temp }}/site
+        run: bash e2e/ci/prepare-site.sh
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Start the site
+        run: |
+          (cd "$RUNNER_TEMP/site" && PHP_CLI_SERVER_WORKERS=4 php -d variables_order=EGPCS -S 0.0.0.0:8096 -t public config/router.php > "$GITHUB_WORKSPACE/site.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8096/videooptimizer && break; sleep 2; done
+
+      - name: Check the site before the tests
+        run: |
+          curl -s -i -X POST -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}' http://localhost:8096/admin/login | head -20
+          curl -s -o /dev/null -w 'demo page %{http_code}\n' http://localhost:8096/videooptimizer
+
+      - name: Run the E2E tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            fake-api.log
+            site.log
+            ${{ runner.temp }}/site/var/log
+
+  # Optional: the same API flow against the real VideoOptimizer in a temporary library. Runs nightly and on demand,
+  # and only when the repository secret VO_E2E_TOKEN exists (Settings > Secrets and variables > Actions).
+  live-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VO_E2E_TOKEN: ${{ secrets.VO_E2E_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Skipped without VO_E2E_TOKEN
+        if: env.VO_E2E_TOKEN == ''
+        run: echo "No VO_E2E_TOKEN secret, live smoke skipped."
+      - name: Live smoke against the real API
+        if: env.VO_E2E_TOKEN != ''
+        run: node e2e/live-smoke.js

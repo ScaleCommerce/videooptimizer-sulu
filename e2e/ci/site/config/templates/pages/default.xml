@@ -1,0 +1,78 @@
+<?xml version="1.0" ?>
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>default</key>
+
+    <view>pages/default</view>
+    <controller>Sulu\Content\UserInterface\Controller\Website\ContentController::indexAction</controller>
+    <cacheLifetime>604800</cacheLifetime>
+
+    <meta>
+        <title lang="en">Default</title>
+        <title lang="de">Standard</title>
+    </meta>
+
+    <properties>
+        <property name="title" type="text_line" mandatory="true">
+            <meta>
+                <title lang="en">Title</title>
+                <title lang="de">Titel</title>
+            </meta>
+            <params>
+                <param name="headline" value="true"/>
+            </params>
+
+            <tag name="sulu.rlp.part"/>
+        </property>
+
+        <property name="url" type="route" mandatory="true">
+            <meta>
+                <title lang="en">Resourcelocator</title>
+                <title lang="de">Adresse</title>
+            </meta>
+
+            <tag name="sulu.rlp"/>
+        </property>
+
+        <property name="article" type="text_editor">
+            <meta>
+                <title lang="en">Article</title>
+                <title lang="de">Artikel</title>
+            </meta>
+        </property>
+
+        <block name="blocks" default-type="intro" minOccurs="0">
+            <meta>
+                <title lang="en">Content blocks</title>
+                <title lang="de">Inhaltsblöcke</title>
+            </meta>
+
+            <types>
+                <type name="intro">
+                    <meta>
+                        <title lang="en">Intro text</title>
+                        <title lang="de">Einleitungstext</title>
+                    </meta>
+                    <properties>
+                        <property name="text" type="text_editor">
+                            <meta>
+                                <title lang="en">Text</title>
+                                <title lang="de">Text</title>
+                            </meta>
+                        </property>
+                    </properties>
+                </type>
+                <type ref="vo_media_split"/>
+                <type ref="vo_background_hero"/>
+                <type ref="vo_spotlight"/>
+                <type ref="vo_video_grid"/>
+                <type ref="vo_single_video"/>
+                <type ref="vo_video_chapters"/>
+                <type ref="vo_video_list"/>
+                <type ref="vo_video_detail"/>
+            </types>
+        </block>
+    </properties>
+</template>

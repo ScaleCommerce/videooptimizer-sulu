@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    <section class="page-hero">
+        <div class="container">
+            <span class="eyebrow">Scale</span>
+            <h1>{{ content.title }}</h1>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container prose">
+            {{ content.article|raw }}
+        </div>
+    </section>
+
+    <div class="vo-blocks" data-vo-base="{{ asset('bundles/scalevideooptimizer/') }}">
+        {% for block in content.blocks %}
+            {% if block.type == 'intro' %}
+                <section class="vo-block vo-reveal">
+                    <div class="vo-container">{{ block.text|raw }}</div>
+                </section>
+            {% else %}
+                {% include '@ScaleVideoOptimizer/blocks/' ~ block.type ~ '.html.twig'
+                    with { block: block } only %}
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}
