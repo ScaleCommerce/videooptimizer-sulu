@@ -297,7 +297,7 @@ class OwnershipIndexTest extends TestCase
         for ($i = 0; $i < 10000; ++$i) {
             $videos[] = ['uuid' => sprintf('%08x-0000-4000-8000-%012d', $i, $i), 'library_id' => self::LIB, 'status' => 'ready'];
         }
-        $cache = new ArrayAdapter(storeSerialized: true);
+        $cache = new ArrayAdapter();
         $client = $this->prophesize(VideoOptimizerClient::class);
         $client->listVideosPage(null, null, 100, null, 15.0)->willReturn(['videos' => $videos, 'next_cursor' => null, 'has_more' => false, 'valid' => true]);
         $this->index($client->reveal(), $cache)->build();

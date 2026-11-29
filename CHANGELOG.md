@@ -2,6 +2,19 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.1] - 2026-11-29
+
+### Upgrade
+- Requires Sulu 3.0.8 (was 3.0.0): all earlier 3.0 releases have published security advisories; update Sulu first (`composer update sulu/sulu`) ([#50](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/50))
+- The service definitions moved from `Resources/config/services.xml` to `Resources/config/services.php` (service ids and arguments unchanged); a project that imports or copies the bundle's `services.xml` must follow ([#49](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/49))
+
+### Added
+- Symfony 8 support ([#49](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/49))
+- CI: PHPUnit on Sulu 3.0.8 with Symfony 6.4, PHPStan and PHPUnit on PHP 8.4 and 8.5 (Symfony 8), the E2E suite on Sulu 3.0.8 as well as on the latest 3.0 ([#49](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/49), [#50](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/50))
+
+### Changed
+- The DI extension extends `Symfony\Component\DependencyInjection\Extension\Extension` instead of the HttpKernel class deprecated in Symfony 8.1 ([#49](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/49))
+
 ## [2.4.0] - 2026-11-29
 
 ### Upgrade

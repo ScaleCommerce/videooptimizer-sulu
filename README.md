@@ -70,8 +70,8 @@ Compared to serving `.mp4` files from your own origin:
 | | |
 |---|---|
 | PHP | ≥ 8.2 with `ext-sodium` |
-| Sulu | ^3.0 |
-| Symfony | ^6.4 \|\| ^7.0 |
+| Sulu | ^3.0.8 |
+| Symfony | ^6.4 \|\| ^7.0 \|\| ^8.0 |
 | A VideoOptimizer account | grab an API token at [videooptimizer.eu](https://videooptimizer.eu/) → Account → API Tokens |
 
 ## 🚀 Quick start
@@ -593,7 +593,7 @@ The bundle only talks to the fake API in the `e2e` kernel environment with `scal
 
 - **Locally** (dev repo `videooptimizer-sulu-dev`): `just e2e` starts the fake API and a second Sulu instance in the
   `e2e` environment (own database) and runs the specs; `just e2e --grep axe` passes arguments to Playwright.
-- **CI**: the `e2e` job builds a fresh `sulu/skeleton` with this bundle (`e2e/ci/prepare-site.sh`) and runs the specs.
+- **CI**: the `e2e` job builds a fresh `sulu/skeleton` with this bundle (`e2e/ci/prepare-site.sh`) and runs the specs, on the latest Sulu 3.0 and on the minimum supported version (`SULU_VERSION=3.0.8`).
 - **Live smoke** (optional): the `live-smoke` job (nightly and on demand) creates a temporary
   "Plugin QA <date> sulu e2e" library on the real API, uploads a tiny video, waits for `ready` and deletes the library.
   It runs only when the repository secret `VO_E2E_TOKEN` exists (an API token with library and video permissions;
