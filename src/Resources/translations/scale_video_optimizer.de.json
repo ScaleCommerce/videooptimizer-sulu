@@ -1,6 +1,6 @@
 {
-    "scene": "Szene %n% · %time%",
-    "scene_title": "%title% · %time%",
+    "scene": "%time% Szene %n%",
+    "scene_title": "%time% %title%",
     "scenes": "Szenen",
     "not_found": "Dieses Video wurde nicht gefunden.",
     "no_videos": "Keine Videos gefunden.",
