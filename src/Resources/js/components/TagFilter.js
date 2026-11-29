@@ -1,5 +1,6 @@
 // @flow
 import React from 'react';
+import {SingleSelect} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 
 type Props = {
@@ -15,16 +16,13 @@ export default function TagFilter({tags, value, onChange}: Props) {
     }
 
     return (
-        <select
-            className="vo-input vo-input--auto"
-            aria-label={translate('scale_videooptimizer.filter_by_tag')}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-        >
-            <option value="">{translate('scale_videooptimizer.all_tags')}</option>
-            {tags.map((tag) => (
-                <option key={tag.name} value={tag.name}>{tag.name} ({tag.video_count || 0})</option>
-            ))}
-        </select>
+        <div className="vo-tag-filter" role="group" aria-label={translate('scale_videooptimizer.filter_by_tag')}>
+            <SingleSelect value={value} onChange={onChange}>
+                <SingleSelect.Option value="">{translate('scale_videooptimizer.all_tags')}</SingleSelect.Option>
+                {tags.map((tag) => (
+                    <SingleSelect.Option key={tag.name} value={tag.name}>{tag.name + ' (' + (tag.video_count || 0) + ')'}</SingleSelect.Option>
+                ))}
+            </SingleSelect>
+        </div>
     );
 }

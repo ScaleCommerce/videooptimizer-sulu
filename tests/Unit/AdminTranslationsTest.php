@@ -59,7 +59,8 @@ final class AdminTranslationsTest extends TestCase
             preg_match_all(self::KEY, (string) file_get_contents($path), $matches);
             foreach ($matches[0] as $key) {
                 // Keys assembled at runtime end in an underscore (e.g. 'option_' + name).
-                if (!str_ends_with($key, '_')) {
+                // Sulu view names (`scale_videooptimizer.settings`) share the prefix but are routes, not translations.
+                if (!str_ends_with($key, '_') && !\in_array($key, ['scale_videooptimizer.settings', 'scale_videooptimizer.libraries', 'scale_videooptimizer.videos'], true)) {
                     $used[$key] = basename($path);
                 }
             }

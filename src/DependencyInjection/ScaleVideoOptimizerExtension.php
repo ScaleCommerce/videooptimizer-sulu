@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scale\VideoOptimizerBundle\DependencyInjection;
 
 use Scale\VideoOptimizerBundle\Schedule\OwnershipIndexSchedule;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -21,6 +22,11 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
         $embedBaseUrl = \is_string($config['embed_base_url'] ?? null) ? $config['embed_base_url'] : Configuration::DEFAULT_EMBED_BASE_URL;
         $container->setParameter('scale_video_optimizer.api_base_url', $apiBaseUrl);
         $container->setParameter('scale_video_optimizer.embed_base_url', $embedBaseUrl);
+        $e2eMode = (bool) ($config['e2e_mode'] ?? false);
+        if ($e2eMode && 'e2e' !== $container->getParameter('kernel.environment')) {
+            throw new InvalidConfigurationException('scale_video_optimizer.e2e_mode is only accepted in the "e2e" kernel environment.');
+        }
+        $container->setParameter('scale_video_optimizer.e2e_mode', $e2eMode);
         $container->setParameter('scale_video_optimizer.auto_inject_assets', (bool) ($config['auto_inject_assets'] ?? true));
         // Kept as processed: an %env(int:…)% placeholder is resolved at runtime.
         $container->setParameter('scale_video_optimizer.lookup_budget_site', self::scalar($config['lookup_budget_site'] ?? null, 30));

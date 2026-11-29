@@ -2,7 +2,8 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Button} from 'sulu-admin-bundle/components';
+import {Button, Checkbox, FileUploadButton, SingleSelect} from 'sulu-admin-bundle/components';
+import FormField from './FormField';
 import {translate} from 'sulu-admin-bundle/utils';
 import {
     getSubtitles, getSubtitleLanguages, uploadSubtitle, deleteSubtitle, subtitleDownloadUrl, errorText,
@@ -15,15 +16,19 @@ class VideoSubtitles extends React.Component<*> {
     @observable languages = [];
     @observable loading = true;
     @observable busy = false;
-    @observable error = null;
-    @observable message = null;
     @observable language = '';
     @observable kind = 'subtitles';
     @observable isDefault = false;
     @observable file = null;
 
-    fileInput = React.createRef();
     _unmounted = false;
+
+    // Messages go to the top feedback region of the view, never to the bottom of the form.
+    report(message: ?Object) {
+        if (this.props.onMessage) {
+            this.props.onMessage(message);
+        }
+    }
 
     componentDidMount() {
         Promise.all([getSubtitles(this.props.uuid), getSubtitleLanguages()])
@@ -37,7 +42,7 @@ class VideoSubtitles extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.loading = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     }
 
@@ -54,18 +59,24 @@ class VideoSubtitles extends React.Component<*> {
         this.isDefault = !!(existing && existing.is_default);
     };
 
-    handleLanguage = (event) => { this.selectLanguage(event.target.value); };
-    @action handleKind = (event) => { this.kind = event.target.value; };
-    @action toggleDefault = () => { this.isDefault = !this.isDefault; };
-    @action handleFile = (event) => { this.file = (event.target.files && event.target.files[0]) || null; };
+    @action handleKind = (value) => { this.kind = value; };
+    @action handleDefault = (checked) => { this.isDefault = !!checked; };
+    @action handleFile = (file) => {
+        if (file && !/\.(srt|vtt)$/i.test(file.name)) {
+            this.report({type: 'error', text: translate('scale_videooptimizer.subtitle_file_type')});
+
+            return;
+        }
+        this.report(null);
+        this.file = file || null;
+    };
 
     @action upload = () => {
         if (!this.file || !this.language) {
             return;
         }
         this.busy = true;
-        this.error = null;
-        this.message = null;
+        this.report(null);
         uploadSubtitle(this.props.uuid, {file: this.file, language: this.language, kind: this.kind, isDefault: this.isDefault})
             .then((result) => getSubtitles(this.props.uuid).then((subtitles) => ({result, subtitles})))
             .then(action(({result, subtitles}) => {
@@ -74,23 +85,19 @@ class VideoSubtitles extends React.Component<*> {
                 this.subtitles = subtitles;
                 this.file = null;
                 this.selectLanguage(this.language);
-                if (this.fileInput.current) {
-                    this.fileInput.current.value = '';
-                }
                 const skipped = result && result.skipped_cues;
-                this.message = skipped ? translate('scale_videooptimizer.subtitle_saved_skipped', {count: skipped}) : translate('scale_videooptimizer.subtitle_saved');
+                this.report({type: 'success', text: skipped ? translate('scale_videooptimizer.subtitle_saved_skipped', {count: skipped}) : translate('scale_videooptimizer.subtitle_saved')});
             }))
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
     @action remove = (language) => {
         this.busy = true;
-        this.error = null;
-        this.message = null;
+        this.report(null);
         deleteSubtitle(this.props.uuid, language)
             .then(action(() => {
                 if (this._unmounted) { return; }
@@ -100,7 +107,7 @@ class VideoSubtitles extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -144,32 +151,40 @@ class VideoSubtitles extends React.Component<*> {
         }
 
         return (
-            <div className="vo-actions" style={{marginTop: 0, alignItems: 'center', flexWrap: 'wrap'}}>
-                <select className="vo-input vo-input--auto" value={this.language} onChange={this.handleLanguage} disabled={this.busy}>
-                    {this.languages.map((language) => (
-                        <option key={language.code} value={language.code}>{language.label || language.code} ({language.code})</option>
-                    ))}
-                </select>
-                <select className="vo-input vo-input--auto" value={this.kind} onChange={this.handleKind} disabled={this.busy}>
-                    <option value="subtitles">{translate('scale_videooptimizer.subtitle_kind_subtitles')}</option>
-                    <option value="captions">{translate('scale_videooptimizer.subtitle_kind_captions')}</option>
-                </select>
-                <label className="vo-check">
-                    <input type="checkbox" checked={this.isDefault} onChange={this.toggleDefault} disabled={this.busy} />
+            <div className="vo-subtitle-form">
+                <FormField id="vo-subtitle-language" label={translate('scale_videooptimizer.subtitle_language')} group>
+                    <SingleSelect value={this.language} onChange={this.selectLanguage} disabled={this.busy}>
+                        {this.languages.map((language) => (
+                            <SingleSelect.Option key={language.code} value={language.code}>{(language.label || language.code) + ' (' + language.code + ')'}</SingleSelect.Option>
+                        ))}
+                    </SingleSelect>
+                </FormField>
+                <FormField id="vo-subtitle-kind" label={translate('scale_videooptimizer.subtitle_kind')} group>
+                    <SingleSelect value={this.kind} onChange={this.handleKind} disabled={this.busy}>
+                        <SingleSelect.Option value="subtitles">{translate('scale_videooptimizer.subtitle_kind_subtitles')}</SingleSelect.Option>
+                        <SingleSelect.Option value="captions">{translate('scale_videooptimizer.subtitle_kind_captions')}</SingleSelect.Option>
+                    </SingleSelect>
+                </FormField>
+                <Checkbox checked={this.isDefault} onChange={this.handleDefault} disabled={this.busy}>
                     {translate('scale_videooptimizer.subtitle_default')}
-                </label>
-                <input ref={this.fileInput} type="file" accept=".srt,.vtt,text/vtt" disabled={this.busy} onChange={this.handleFile} />
-                <Button skin="secondary" onClick={this.upload} loading={this.busy} disabled={!this.file}>
-                    {translate('scale_videooptimizer.subtitle_upload')}
-                </Button>
+                </Checkbox>
+                <div className="vo-actions vo-actions--row">
+                    <FileUploadButton disabled={this.busy} onUpload={this.handleFile} icon="su-upload">
+                        {translate('scale_videooptimizer.subtitle_choose_file')}
+                    </FileUploadButton>
+                    {this.file && <span className="vo-file-name">{this.file.name}</span>}
+                    <Button skin="primary" onClick={this.upload} loading={this.busy} disabled={!this.file}>
+                        {translate('scale_videooptimizer.subtitle_upload')}
+                    </Button>
+                </div>
             </div>
         );
     }
 
     render() {
         return (
-            <div className="vo-subtitles-section">
-                <label className="vo-label">{translate('scale_videooptimizer.subtitles')}</label>
+            <div className="vo-subtitles-section" role="group" aria-labelledby="vo-subtitles-label">
+                <span className="vo-label" id="vo-subtitles-label">{translate('scale_videooptimizer.subtitles')}</span>
                 {this.loading ? null : (
                     <React.Fragment>
                         {this.renderList()}
@@ -177,8 +192,6 @@ class VideoSubtitles extends React.Component<*> {
                         <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.subtitle_help')}</div>
                     </React.Fragment>
                 )}
-                {this.message && <div className="vo-message vo-message--success">{this.message}</div>}
-                {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
             </div>
         );
     }

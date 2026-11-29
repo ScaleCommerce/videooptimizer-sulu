@@ -11,6 +11,18 @@ namespace Scale\VideoOptimizerBundle\Api;
  */
 final class BaseUrlGuard
 {
+    private static bool $e2eMode = false;
+
+    /**
+     * Test only: lets the E2E fake API (plain http, localhost) pass. Switched on by the bundle's boot() when the
+     * kernel runs in the `e2e` environment with `scale_video_optimizer.e2e_mode: true`, never in another one.
+     * Userinfo, query and fragment stay forbidden.
+     */
+    public static function setE2eMode(bool $enabled): void
+    {
+        self::$e2eMode = $enabled;
+    }
+
     /**
      * @throws \InvalidArgumentException when the URL is not acceptable
      */
@@ -25,11 +37,14 @@ final class BaseUrlGuard
 
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
-        if ('https' !== $scheme || '' === $host) {
+        if (('https' !== $scheme && !(self::$e2eMode && 'http' === $scheme)) || '' === $host) {
             throw new \InvalidArgumentException($message);
         }
         if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
             throw new \InvalidArgumentException($message);
+        }
+        if (self::$e2eMode) {
+            return;
         }
 
         $host = rtrim($host, '.');

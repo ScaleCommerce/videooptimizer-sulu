@@ -9,12 +9,14 @@
     </meta>
     <properties>
         <property name="video" type="video_optimizer">
+            <tag name="sulu.block_preview" priority="512"/>
             <meta><title lang="en">Video</title><title lang="de">Video</title></meta>
         </property>
         <property name="eyebrow" type="text_line">
             <meta><title lang="en">Eyebrow</title><title lang="de">Kicker</title></meta>
         </property>
         <property name="headline" type="text_line">
+            <tag name="sulu.block_preview" priority="256"/>
             <meta><title lang="en">Headline</title><title lang="de">Überschrift</title></meta>
         </property>
         <property name="caption" type="text_line">

@@ -4,7 +4,7 @@ require("core-js/modules/es.object.define-property.js");
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.SUBTITLE_MAX_BYTES = void 0;
+exports.SUBTITLE_MAX_BYTES = exports.PROCESSING_SLOW_MS = void 0;
 exports.abortError = abortError;
 exports.bumpCacheBust = bumpCacheBust;
 exports.bustCache = bustCache;
@@ -100,6 +100,9 @@ function messageForCode(code, serverMessage, upstream) {
   if ('subtitle_language_in_use' === code) {
     return (0, _utils.translate)('scale_videooptimizer.error_subtitle_language_in_use');
   }
+  if ('not_found' === code) {
+    return (0, _utils.translate)('scale_videooptimizer.error_not_found');
+  }
   if ('unreachable' === code) {
     return (0, _utils.translate)('scale_videooptimizer.error_unreachable');
   }
@@ -111,8 +114,8 @@ function messageForStatus(status, serverMessage, code, upstream) {
     return byCode;
   }
   if (404 === status) {
-    // The proxy routes are not registered — a missing installation step, not a runtime failure.
-    return 'The VideoOptimizer admin API is not reachable (404). Import its routes in ' + 'config/routes/sulu_admin.yaml — see the installation guide.';
+    // A 404 without the proxy's `not_found` code: the proxy routes are not registered, a missing installation step.
+    return (0, _utils.translate)('scale_videooptimizer.error_routes_missing');
   }
   return serverMessage || 'Request failed (' + (status || '?') + ')';
 }
@@ -501,6 +504,8 @@ function deletePoster(uuid) {
 }
 
 // Polls getVideo until predicate(video) is true (or it fails). Returns the final video.
+// After this long in "processing" the editor gets a hint (e.g. the library has no resolution at or below the source).
+var PROCESSING_SLOW_MS = exports.PROCESSING_SLOW_MS = 3 * 60 * 1000;
 function pollVideo(uuid, predicate) {
   var options = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
   var interval = options.interval || 3000;

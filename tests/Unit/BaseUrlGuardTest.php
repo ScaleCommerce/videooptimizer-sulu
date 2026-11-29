@@ -136,4 +136,35 @@ class BaseUrlGuardTest extends TestCase
         $this->expectExceptionMessage('unexpected redirect');
         (new VideoOptimizerClient($http, $settings, 'https://api.videooptimizer.eu/api/v1'))->getVideo('abc');
     }
+
+    public function testE2eModeAllowsAPlainHttpLocalFakeApiButNothingElse(): void
+    {
+        try {
+            BaseUrlGuard::setE2eMode(true);
+            BaseUrlGuard::assertHttps('http://localhost:4010/api/v1');
+            BaseUrlGuard::assertHttps('http://fakeapi:4010/api/v1');
+            foreach (['http://user:pw@localhost:4010', 'http://localhost:4010/?a=b', 'ftp://localhost/x'] as $url) {
+                try {
+                    BaseUrlGuard::assertHttps($url);
+                    self::fail($url . ' must stay rejected');
+                } catch (\InvalidArgumentException) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        } finally {
+            BaseUrlGuard::setE2eMode(false);
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+        BaseUrlGuard::assertHttps('http://localhost:4010/api/v1');
+    }
+
+    public function testE2eModeIsRefusedOutsideTheE2eEnvironment(): void
+    {
+        $container = new \Symfony\Component\DependencyInjection\ContainerBuilder();
+        $container->setParameter('kernel.environment', 'prod');
+        $container->setParameter('kernel.project_dir', '/tmp');
+        $this->expectException(\Symfony\Component\Config\Definition\Exception\InvalidConfigurationException::class);
+        (new \Scale\VideoOptimizerBundle\DependencyInjection\ScaleVideoOptimizerExtension())->load([['e2e_mode' => true]], $container);
+    }
 }

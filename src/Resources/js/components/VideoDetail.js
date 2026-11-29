@@ -2,11 +2,12 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action, reaction} from 'mobx';
-import {Button, Dialog} from 'sulu-admin-bundle/components';
+import {Button, Checkbox, Dialog, FileUploadButton, Input, Tabs} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import {userStore} from 'sulu-admin-bundle/stores';
 import VideoSubtitles from './VideoSubtitles';
 import Feedback from './Feedback';
+import FormField from './FormField';
 import SingleMediaSelectionOverlay from 'sulu-media-bundle/containers/SingleMediaSelectionOverlay';
 import {
     updateVideo, deleteVideo, getThumbnails, selectThumbnail,
@@ -15,7 +16,7 @@ import {
 } from '../services/api';
 import {can} from '../services/permissions';
 import {userLocale} from '../services/locale';
-import {parseTags, validateTags, metadataRows, validateMetadata, metadataPatch, sameTags, MAX_METADATA} from '../services/videoMeta';
+import {parseTags, validateTags, metadataRows, validateMetadata, metadataRowProblems, metadataPatch, sameTags, MAX_METADATA} from '../services/videoMeta';
 
 // Poster processing takes seconds; stop polling after ~3 minutes.
 const POSTER_POLL_ATTEMPTS = 60;
@@ -50,6 +51,7 @@ class VideoDetail extends React.Component<*> {
     @observable confirmDelete = false;
     @observable mediaOverlayOpen = false;
     @observable playing = false;
+    @observable tab = 0;
 
     // Locale for Sulu's media selection overlay: use the form's locale when embedded in a field,
     // otherwise fall back to the user's current content locale (standalone videos view).
@@ -101,6 +103,12 @@ class VideoDetail extends React.Component<*> {
 
     @action play = () => { this.playing = true; };
 
+    // Messages of the subtitle section: shown in the same top feedback region as everything else.
+    @action handleSubtitleMessage = (message) => {
+        this.error = message && 'error' === message.type ? message.text : null;
+        this.success = message && 'error' !== message.type ? message.text : null;
+    };
+
     @action clearFeedback = () => {
         this.error = null;
         this.success = null;
@@ -118,11 +126,26 @@ class VideoDetail extends React.Component<*> {
         }
     };
 
-    @action handleTitleChange = (event) => { this.title = event.target.value; };
+    @action handleTitleChange = (value) => { this.title = value || ''; };
 
-    @action toggleOption = (key) => { this.options = {...this.options, [key]: !this.options[key]}; };
+    @action setTab = (index) => { this.tab = index; };
 
-    @action handleTagsChange = (event) => { this.tagsText = event.target.value; };
+    // The tags or metadata are not valid (the toolbar's Save waits until they are).
+    get hasProblems() {
+        return !!(validateTags(parseTags(this.tagsText)) || validateMetadata(this.metadata));
+    }
+
+    // Adds a known tag to the tag field (a suggestion button).
+    @action addTag = (name) => {
+        const tags = parseTags(this.tagsText);
+        if (!tags.some((tag) => tag.toLowerCase() === name.toLowerCase())) {
+            this.tagsText = tags.concat([name]).join(', ');
+        }
+    };
+
+    @action setOption = (key, checked) => { this.options = {...this.options, [key]: !!checked}; };
+
+    @action handleTagsChange = (value) => { this.tagsText = value || ''; };
 
     @action handleMetadataChange = (index, field, value) => {
         this.metadata = this.metadata.map((row, i) => (i === index ? {...row, [field]: value} : row));
@@ -205,11 +228,17 @@ class VideoDetail extends React.Component<*> {
             }));
     };
 
-    handlePosterFile = (event) => {
-        const file = event.target.files && event.target.files[0];
-        if (file) {
-            this.uploadPosterBlob(file);
+    handlePosterFile = (file) => {
+        if (!file) {
+            return;
         }
+        const type = posterContentType(file.type, {name: file.name});
+        if (!type) {
+            action(() => { this.error = translate('scale_videooptimizer.poster_unsupported_type'); })();
+
+            return;
+        }
+        this.uploadPosterBlob(type === file.type ? file : new Blob([file], {type}));
     };
 
     @action openMediaOverlay = () => { this.mediaOverlayOpen = true; };
@@ -386,21 +415,14 @@ class VideoDetail extends React.Component<*> {
         );
     }
 
-    render() {
+    renderPosterTab(canEdit) {
         const source = this.video.poster && this.video.poster.source;
         const customStatus = this.video.poster && this.video.poster.custom_status;
         const customUrl = this.video.poster && this.video.poster.custom_url;
         const hasCustomPoster = customStatus === 'ready' && !!customUrl;
-        const OPTION_KEYS = ['responsive', 'autoplay', 'preload', 'loop', 'muted'];
-        const canEdit = can('videos', 'edit');
-        const canDelete = can('videos', 'delete');
 
         return (
-            <div className="vo-detail">
-                {!this.props.onMessage && <Feedback error={this.error} success={this.success} onClose={this.clearFeedback} />}
-                {this.renderPlayer()}
-                {this.renderMeta()}
-
+            <div className="vo-tabpanel">
                 <span className="vo-label" id="vo-thumbnails-label">{translate('scale_videooptimizer.thumbnails')}</span>
                 <div className="vo-thumbs" role="group" aria-labelledby="vo-thumbnails-label">
                     {hasCustomPoster && (
@@ -424,17 +446,127 @@ class VideoDetail extends React.Component<*> {
                     ))}
                 </div>
 
-                {canEdit && <label className="vo-label" htmlFor="vo-poster-file">{translate('scale_videooptimizer.custom_poster')}</label>}
-                {canEdit && <div className="vo-actions" style={{marginTop: 0, alignItems: 'center'}}>
-                    <input id="vo-poster-file" type="file" accept="image/jpeg,image/png,image/webp" disabled={this.busy === 'poster'} onChange={this.handlePosterFile} />
-                    <Button skin="secondary" onClick={this.openMediaOverlay} disabled={this.busy === 'poster'}>
-                        {translate('scale_videooptimizer.choose_from_media')}
-                    </Button>
-                    {hasCustomPoster && (
-                        <Button skin="link" onClick={this.removeCustomPoster}>{translate('scale_videooptimizer.remove_custom_poster')}</Button>
+                {canEdit && (
+                    <React.Fragment>
+                        <span className="vo-label" id="vo-poster-label">{translate('scale_videooptimizer.custom_poster')}</span>
+                        <div className="vo-actions vo-actions--row" role="group" aria-labelledby="vo-poster-label">
+                            <FileUploadButton accept="image/*" disabled={this.busy === 'poster'} onUpload={this.handlePosterFile} icon="su-upload">
+                                {translate('scale_videooptimizer.upload_poster')}
+                            </FileUploadButton>
+                            <Button skin="secondary" onClick={this.openMediaOverlay} disabled={this.busy === 'poster'}>
+                                {translate('scale_videooptimizer.choose_from_media')}
+                            </Button>
+                            {hasCustomPoster && (
+                                <Button skin="link" onClick={this.removeCustomPoster}>{translate('scale_videooptimizer.remove_custom_poster')}</Button>
+                            )}
+                        </div>
+                    </React.Fragment>
+                )}
+                {this.status && <div className="vo-upload-status" role="status">{this.status}</div>}
+            </div>
+        );
+    }
+
+    renderDetailsTab(canEdit) {
+        const OPTION_KEYS = ['responsive', 'autoplay', 'preload', 'loop', 'muted'];
+        const problems = metadataRowProblems(this.metadata);
+        const tags = parseTags(this.tagsText);
+        const tagProblem = validateTags(tags);
+        const suggestions = this.knownTags.filter((tag) => !tags.some((t) => t.toLowerCase() === tag.name.toLowerCase()));
+
+        return (
+            <div className="vo-tabpanel">
+                {this.renderPlayer()}
+                {this.renderMeta()}
+
+                <FormField id="vo-video-title" label={translate('sulu_admin.title')}>
+                    <Input id="vo-video-title" value={this.title} onChange={this.handleTitleChange} disabled={!canEdit} />
+                </FormField>
+
+                <FormField id="vo-video-tags" label={translate('scale_videooptimizer.tags')} help={translate('scale_videooptimizer.tags_help')} error={tagProblem ? translate(tagProblem) : null}>
+                    <Input
+                        id="vo-video-tags"
+                        value={this.tagsText}
+                        placeholder={translate('scale_videooptimizer.tags_placeholder')}
+                        onChange={this.handleTagsChange}
+                        valid={!tagProblem}
+                        disabled={!canEdit}
+                    />
+                    {canEdit && suggestions.length > 0 && (
+                        <div className="vo-tag-suggestions" role="group" aria-label={translate('scale_videooptimizer.tags_known')}>
+                            {suggestions.slice(0, 12).map((tag) => (
+                                <button key={tag.name} type="button" className="vo-chip" onClick={() => this.addTag(tag.name)}>{tag.name}</button>
+                            ))}
+                        </div>
                     )}
-                </div>}
-                {this.status && <div className="vo-upload-status">{this.status}</div>}
+                </FormField>
+
+                <span className="vo-label" id="vo-options-label">{translate('scale_videooptimizer.player_options')}</span>
+                <div className="vo-option-checks" role="group" aria-labelledby="vo-options-label">
+                    {OPTION_KEYS.map((key) => (
+                        <Checkbox key={key} checked={!!this.options[key]} disabled={!canEdit} onChange={(checked) => this.setOption(key, checked)}>
+                            {translate('scale_videooptimizer.option_' + key)}
+                        </Checkbox>
+                    ))}
+                </div>
+
+                <span className="vo-label" id="vo-metadata-label">{translate('scale_videooptimizer.metadata')}</span>
+                <div className="vo-metadata" role="group" aria-labelledby="vo-metadata-label">
+                    {this.metadata.map((row, index) => (
+                        <div key={index} className="vo-metadata__row">
+                            <Input
+                                id={'vo-metadata-key-' + index}
+                                value={row.key}
+                                placeholder={translate('scale_videooptimizer.metadata_key')}
+                                valid={!problems[index]}
+                                disabled={!canEdit}
+                                onChange={(value) => this.handleMetadataChange(index, 'key', value || '')}
+                            />
+                            <Input
+                                id={'vo-metadata-value-' + index}
+                                value={row.value}
+                                placeholder={translate('scale_videooptimizer.metadata_value')}
+                                valid={!problems[index]}
+                                disabled={!canEdit}
+                                onChange={(value) => this.handleMetadataChange(index, 'value', value || '')}
+                            />
+                            {canEdit && <Button skin="link" onClick={() => this.removeMetadataRow(index)}>{translate('scale_videooptimizer.remove_video')}</Button>}
+                            {problems[index] && <div id={'vo-metadata-problem-' + index} className="vo-field-error">{translate(problems[index])}</div>}
+                        </div>
+                    ))}
+                    {canEdit && (
+                        <Button skin="secondary" onClick={this.addMetadataRow} disabled={this.metadata.length >= MAX_METADATA}>
+                            {translate('scale_videooptimizer.metadata_add')}
+                        </Button>
+                    )}
+                </div>
+                <div className="vo-hint vo-hint--field">{translate('scale_videooptimizer.metadata_help')}</div>
+            </div>
+        );
+    }
+
+    render() {
+        const canEdit = can('videos', 'edit');
+        const canDelete = can('videos', 'delete');
+        const showActions = !this.props.hideActions;
+
+        return (
+            <div className="vo-detail">
+                {!this.props.onMessage && <Feedback error={this.error} success={this.success} onClose={this.clearFeedback} />}
+
+                <Tabs selectedIndex={this.tab} onSelect={this.setTab} type="inline">
+                    <Tabs.Tab>{translate('scale_videooptimizer.tab_details')}</Tabs.Tab>
+                    <Tabs.Tab>{translate('scale_videooptimizer.tab_poster')}</Tabs.Tab>
+                    <Tabs.Tab>{translate('scale_videooptimizer.subtitles')}</Tabs.Tab>
+                </Tabs>
+
+                {this.tab === 0 && this.renderDetailsTab(canEdit)}
+                {this.tab === 1 && this.renderPosterTab(canEdit)}
+                {this.tab === 2 && (
+                    <div className="vo-tabpanel">
+                        <VideoSubtitles uuid={this.video.uuid} readOnly={!canEdit} onMessage={this.handleSubtitleMessage} />
+                    </div>
+                )}
 
                 <SingleMediaSelectionOverlay
                     open={this.mediaOverlayOpen}
@@ -444,74 +576,13 @@ class VideoDetail extends React.Component<*> {
                     onConfirm={this.handleMediaSelect}
                 />
 
-                <VideoSubtitles uuid={this.video.uuid} readOnly={!canEdit} />
-
-                <fieldset className="vo-fieldset" disabled={!canEdit}>
-
-                <label className="vo-label" htmlFor="vo-video-title">{translate('sulu_admin.title')}</label>
-                <input id="vo-video-title" type="text" className="vo-input" value={this.title} onChange={this.handleTitleChange} />
-
-                <label className="vo-label" htmlFor="vo-video-tags">{translate('scale_videooptimizer.tags')}</label>
-                <input
-                    id="vo-video-tags"
-                    type="text"
-                    className="vo-input"
-                    list="vo-known-tags"
-                    value={this.tagsText}
-                    placeholder={translate('scale_videooptimizer.tags_placeholder')}
-                    onChange={this.handleTagsChange}
-                />
-                <datalist id="vo-known-tags">
-                    {this.knownTags.map((tag) => <option key={tag.name} value={tag.name} />)}
-                </datalist>
-                <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.tags_help')}</div>
-
-                <span className="vo-label" id="vo-metadata-label">{translate('scale_videooptimizer.metadata')}</span>
-                <div className="vo-metadata" role="group" aria-labelledby="vo-metadata-label">
-                    {this.metadata.map((row, index) => (
-                        <div key={index} className="vo-metadata__row">
-                            <input
-                                type="text"
-                                className="vo-input vo-input--auto"
-                                aria-label={translate('scale_videooptimizer.metadata_key')}
-                                placeholder={translate('scale_videooptimizer.metadata_key')}
-                                value={row.key}
-                                onChange={(event) => this.handleMetadataChange(index, 'key', event.target.value)}
-                            />
-                            <input
-                                type="text"
-                                className="vo-input vo-input--auto"
-                                aria-label={translate('scale_videooptimizer.metadata_value')}
-                                placeholder={translate('scale_videooptimizer.metadata_value')}
-                                value={row.value}
-                                onChange={(event) => this.handleMetadataChange(index, 'value', event.target.value)}
-                            />
-                            <Button skin="link" onClick={() => this.removeMetadataRow(index)}>{translate('scale_videooptimizer.remove_video')}</Button>
-                        </div>
-                    ))}
-                    <Button skin="secondary" onClick={this.addMetadataRow} disabled={this.metadata.length >= MAX_METADATA}>
-                        {translate('scale_videooptimizer.metadata_add')}
-                    </Button>
-                </div>
-                <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.metadata_help')}</div>
-
-                <span className="vo-label" id="vo-options-label">{translate('scale_videooptimizer.player_options')}</span>
-                <div className="vo-option-checks" role="group" aria-labelledby="vo-options-label">
-                    {OPTION_KEYS.map((key) => (
-                        <label key={key} className="vo-check">
-                            <input type="checkbox" checked={!!this.options[key]} onChange={() => this.toggleOption(key)} />
-                            {translate('scale_videooptimizer.option_' + key)}
-                        </label>
-                    ))}
-                </div>
-
-                </fieldset>
-
-                <div className="vo-actions">
-                    {canEdit && <Button skin="primary" onClick={this.save} loading={this.busy === 'save'}>{translate('sulu_admin.save')}</Button>}
-                    {this.props.onUse && <Button skin="primary" onClick={() => this.props.onUse(this.video)}>{translate('scale_videooptimizer.use_video')}</Button>}
-                    {canDelete && <Button skin="link" onClick={this.askDelete}>{translate('scale_videooptimizer.delete')}</Button>}
-                </div>
+                {(showActions || this.props.onUse) && (
+                    <div className="vo-actions">
+                        {showActions && canEdit && <Button skin="primary" onClick={this.save} loading={this.busy === 'save'} disabled={this.hasProblems}>{translate('sulu_admin.save')}</Button>}
+                        {this.props.onUse && <Button skin="primary" onClick={() => this.props.onUse(this.video)}>{translate('scale_videooptimizer.use_video')}</Button>}
+                        {showActions && canDelete && <Button skin="link" onClick={this.askDelete}>{translate('scale_videooptimizer.delete')}</Button>}
+                    </div>
+                )}
 
                 <Dialog open={this.confirmDelete} title={translate('scale_videooptimizer.delete')}
                     confirmText={translate('scale_videooptimizer.delete')} cancelText={translate('sulu_admin.cancel')}

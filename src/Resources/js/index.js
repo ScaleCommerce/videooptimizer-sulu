@@ -5,7 +5,10 @@ import fieldRegistry from 'sulu-admin-bundle/containers/Form/registries/fieldReg
 import Settings from './views/Settings';
 import Libraries from './views/Libraries';
 import Videos from './views/Videos';
+import {blockPreviewTransformerRegistry} from 'sulu-admin-bundle/containers/FieldBlocks';
 import VideoOptimizerField from './fields/VideoOptimizerField';
+import LibrarySelectField from './fields/LibrarySelectField';
+import VideoBlockPreviewTransformer from './fields/VideoBlockPreviewTransformer';
 import {setPermissions} from './services/permissions';
 import './styles.css';
 
@@ -21,3 +24,7 @@ initializer.addUpdateConfigHook('scale_videooptimizer', (config) => {
 
 // Content field type used by the `video_optimizer` property in page templates.
 fieldRegistry.add('video_optimizer', VideoOptimizerField);
+// Library select for the `libraryId` properties of the list and detail blocks (instead of a UUID text field).
+fieldRegistry.add('video_optimizer_library', LibrarySelectField);
+// Collapsed blocks show the picked video (poster and title) instead of the first select.
+blockPreviewTransformerRegistry.add('video_optimizer', new VideoBlockPreviewTransformer());

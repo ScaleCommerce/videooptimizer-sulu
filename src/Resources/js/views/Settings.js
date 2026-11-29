@@ -2,13 +2,15 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Button, Dialog, Loader} from 'sulu-admin-bundle/components';
+import {Button, Dialog, Input, Loader, SingleSelect} from 'sulu-admin-bundle/components';
+import {withToolbar} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
 import {can} from '../services/permissions';
 import SubtitleLanguages from '../components/SubtitleLanguages';
 import WebhookSettings from '../components/WebhookSettings';
 import Feedback from '../components/Feedback';
-import {getSettings, saveSettings, testConnection, clearToken} from '../services/api';
+import FormField from '../components/FormField';
+import {getSettings, getLibraries, saveSettings, testConnection, clearToken} from '../services/api';
 
 @observer
 class Settings extends React.Component<*> {
@@ -23,12 +25,22 @@ class Settings extends React.Component<*> {
     @observable token = '';
     @observable defaultLibraryId = '';
     @observable defaultPlayer = 'hosted';
+    // Libraries for the default-library select (empty when the token is missing or the API is not reachable).
+    @observable libraries = [];
     // Last settings returned by the API (webhook state); the secret input is write-only.
     @observable settings = {};
     @observable webhookSecret = '';
     @observable message = null;
 
+    // Fills the default-library select; called again after a token was saved (before, the list was empty).
+    loadLibraries() {
+        getLibraries()
+            .then(action((libraries) => { this.libraries = libraries; }))
+            .catch(() => {});
+    }
+
     componentDidMount() {
+        this.loadLibraries();
         getSettings()
             .then(action((data) => {
                 this.settings = data;
@@ -46,16 +58,16 @@ class Settings extends React.Component<*> {
             }));
     }
 
-    @action handleTokenChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.token = event.target.value;
+    @action handleTokenChange = (value: ?string) => {
+        this.token = value || '';
     };
 
-    @action handleLibraryChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.defaultLibraryId = event.target.value;
+    @action handleLibraryChange = (value: string) => {
+        this.defaultLibraryId = value;
     };
 
-    @action handlePlayerChange = (event: SyntheticInputEvent<HTMLSelectElement>) => {
-        this.defaultPlayer = event.target.value;
+    @action handlePlayerChange = (value: string) => {
+        this.defaultPlayer = value;
     };
 
     @action handleWebhookSecretChange = (value) => {
@@ -77,6 +89,7 @@ class Settings extends React.Component<*> {
                 this.webhookSecret = '';
                 this.saving = false;
                 this.message = {type: 'success', text: translate('scale_videooptimizer.saved')};
+                this.loadLibraries();
             }))
             .catch(action((error) => {
                 this.saving = false;
@@ -151,6 +164,23 @@ class Settings extends React.Component<*> {
             }));
     };
 
+    // Options of the default-library select: "none", the token's libraries and (if it is not among them) the stored id.
+    libraryOptions() {
+        const options = [
+            <SingleSelect.Option key="" value="">{translate('scale_videooptimizer.default_library_none')}</SingleSelect.Option>,
+        ];
+        let known = this.defaultLibraryId === '';
+        this.libraries.forEach((library) => {
+            known = known || library.id === this.defaultLibraryId;
+            options.push(<SingleSelect.Option key={library.id} value={library.id}>{library.name}</SingleSelect.Option>);
+        });
+        if (!known) {
+            options.push(<SingleSelect.Option key={this.defaultLibraryId} value={this.defaultLibraryId}>{this.defaultLibraryId}</SingleSelect.Option>);
+        }
+
+        return options;
+    }
+
     render() {
         if (this.loading) {
             return <div className="vo-page"><Loader /></div>;
@@ -175,53 +205,30 @@ class Settings extends React.Component<*> {
                             : translate('scale_videooptimizer.token_missing')}
                     </div>
 
-                    <fieldset className="vo-fieldset" disabled={!canEdit}>
-                    <label className="vo-label" htmlFor="vo-api-token">{translate('scale_videooptimizer.api_token')}</label>
-                    <input
-                        id="vo-api-token"
-                        type="password"
-                        className="vo-input"
-                        value={this.token}
-                        placeholder={translate('scale_videooptimizer.api_token_placeholder')}
-                        onChange={this.handleTokenChange}
-                        autoComplete="off"
-                    />
+                    <FormField id="vo-api-token" label={translate('scale_videooptimizer.api_token')}>
+                        <Input
+                            id="vo-api-token"
+                            type="password"
+                            value={this.token}
+                            placeholder={translate('scale_videooptimizer.api_token_placeholder')}
+                            onChange={this.handleTokenChange}
+                            autocomplete="off"
+                            disabled={!canEdit}
+                        />
+                    </FormField>
 
-                    <label className="vo-label" htmlFor="vo-default-library">{translate('scale_videooptimizer.default_library')}</label>
-                    <input
-                        id="vo-default-library"
-                        type="text"
-                        className="vo-input"
-                        value={this.defaultLibraryId}
-                        onChange={this.handleLibraryChange}
-                    />
+                    <FormField id="vo-default-library" label={translate('scale_videooptimizer.default_library')} help={translate('scale_videooptimizer.default_library_help')} group>
+                        <SingleSelect value={this.defaultLibraryId} onChange={this.handleLibraryChange} disabled={!canEdit}>
+                            {this.libraryOptions()}
+                        </SingleSelect>
+                    </FormField>
 
-                    <label className="vo-label" htmlFor="vo-default-player">{translate('scale_videooptimizer.default_player')}</label>
-                    <select
-                        id="vo-default-player"
-                        className="vo-input"
-                        value={this.defaultPlayer}
-                        onChange={this.handlePlayerChange}
-                    >
-                        <option value="hosted">{translate('scale_videooptimizer.player_hosted')}</option>
-                        <option value="native">{translate('scale_videooptimizer.player_native')}</option>
-                    </select>
-                    </fieldset>
-
-                    {canEdit && <div className="vo-actions">
-                        <Button skin="primary" onClick={this.handleSave} loading={this.saving}>
-                            {translate('scale_videooptimizer.save')}
-                        </Button>
-                        <Button skin="secondary" onClick={this.handleTest} disabled={!this.configured}>
-                            {translate('scale_videooptimizer.test_connection')}
-                        </Button>
-                        {this.configured && (
-                            <Button skin="link" onClick={this.handleRemoveClick} disabled={this.removing}>
-                                {translate('scale_videooptimizer.remove_token')}
-                            </Button>
-                        )}
-                    </div>}
-
+                    <FormField id="vo-default-player" label={translate('scale_videooptimizer.default_player')} group>
+                        <SingleSelect value={this.defaultPlayer} onChange={this.handlePlayerChange} disabled={!canEdit}>
+                            <SingleSelect.Option value="hosted">{translate('scale_videooptimizer.player_hosted')}</SingleSelect.Option>
+                            <SingleSelect.Option value="native">{translate('scale_videooptimizer.player_native')}</SingleSelect.Option>
+                        </SingleSelect>
+                    </FormField>
                 </div>
 
                 <WebhookSettings
@@ -235,7 +242,7 @@ class Settings extends React.Component<*> {
                     onMessage={this.handleMessage}
                 />
 
-                {this.configured && <SubtitleLanguages />}
+                {this.configured && <SubtitleLanguages onMessage={this.handleMessage} />}
 
                 <Dialog
                     cancelText={translate('sulu_admin.cancel')}
@@ -253,4 +260,38 @@ class Settings extends React.Component<*> {
     }
 }
 
-export default Settings;
+// Save, test and remove live in the Sulu toolbar like in any core form view.
+export default withToolbar(Settings, function() {
+    if (this.loading || !can('settings', 'edit')) {
+        return {items: []};
+    }
+
+    const items = [
+        {
+            type: 'button',
+            label: translate('scale_videooptimizer.save'),
+            icon: 'su-save',
+            primary: true,
+            loading: this.saving,
+            onClick: this.handleSave,
+        },
+        {
+            type: 'button',
+            label: translate('scale_videooptimizer.test_connection'),
+            icon: 'su-check-circle',
+            disabled: !this.configured,
+            onClick: this.handleTest,
+        },
+    ];
+    if (this.configured) {
+        items.push({
+            type: 'button',
+            label: translate('scale_videooptimizer.remove_token'),
+            icon: 'su-trash-alt',
+            disabled: this.removing,
+            onClick: this.handleRemoveClick,
+        });
+    }
+
+    return {items};
+});

@@ -1,0 +1,67 @@
+<?xml version="1.0" ?>
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>homepage</key>
+
+    <view>pages/homepage</view>
+    <controller>Sulu\Content\UserInterface\Controller\Website\ContentController::indexAction</controller>
+    <cacheLifetime>86400</cacheLifetime>
+
+    <meta>
+        <title lang="en">Homepage</title>
+        <title lang="de">Startseite</title>
+    </meta>
+
+    <properties>
+        <property name="title" type="text_line" mandatory="true">
+            <meta>
+                <title lang="en">Hero headline</title>
+                <title lang="de">Hero-Überschrift</title>
+            </meta>
+            <params>
+                <param name="headline" value="true"/>
+            </params>
+
+            <tag name="sulu.rlp.part"/>
+        </property>
+
+        <property name="url" type="route" mandatory="true">
+            <meta>
+                <title lang="en">Resourcelocator</title>
+                <title lang="de">Adresse</title>
+            </meta>
+
+            <tag name="sulu.rlp"/>
+        </property>
+
+        <property name="heroEyebrow" type="text_line">
+            <meta>
+                <title lang="en">Hero eyebrow</title>
+                <title lang="de">Hero-Kicker</title>
+            </meta>
+        </property>
+
+        <property name="heroLead" type="text_area">
+            <meta>
+                <title lang="en">Hero lead text</title>
+                <title lang="de">Hero-Einleitung</title>
+            </meta>
+        </property>
+
+        <property name="video" type="video_optimizer">
+            <meta>
+                <title lang="en">Showcase video</title>
+                <title lang="de">Showcase-Video</title>
+            </meta>
+        </property>
+
+        <property name="article" type="text_editor">
+            <meta>
+                <title lang="en">Article</title>
+                <title lang="de">Artikel</title>
+            </meta>
+        </property>
+    </properties>
+</template>

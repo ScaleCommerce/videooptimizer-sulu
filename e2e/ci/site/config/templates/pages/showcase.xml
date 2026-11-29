@@ -1,0 +1,66 @@
+<?xml version="1.0" ?>
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>showcase</key>
+
+    <view>pages/showcase</view>
+    <controller>Sulu\Content\UserInterface\Controller\Website\ContentController::indexAction</controller>
+    <cacheLifetime>86400</cacheLifetime>
+
+    <meta>
+        <title lang="en">Video showcase</title>
+        <title lang="de">Video-Showcase</title>
+    </meta>
+
+    <properties>
+        <property name="title" type="text_line" mandatory="true">
+            <meta>
+                <title lang="en">Title</title>
+                <title lang="de">Titel</title>
+            </meta>
+            <tag name="sulu.rlp.part"/>
+        </property>
+
+        <property name="url" type="route" mandatory="true">
+            <meta>
+                <title lang="en">Resourcelocator</title>
+                <title lang="de">Adresse</title>
+            </meta>
+            <tag name="sulu.rlp"/>
+        </property>
+
+        <block name="blocks" default-type="intro" minOccurs="0">
+            <meta>
+                <title lang="en">Content blocks</title>
+                <title lang="de">Inhaltsblöcke</title>
+            </meta>
+
+            <types>
+                <type name="intro">
+                    <meta>
+                        <title lang="en">Intro text</title>
+                        <title lang="de">Einleitungstext</title>
+                    </meta>
+                    <properties>
+                        <property name="text" type="text_editor">
+                            <meta>
+                                <title lang="en">Text</title>
+                                <title lang="de">Text</title>
+                            </meta>
+                        </property>
+                    </properties>
+                </type>
+                <type ref="vo_media_split"/>
+                <type ref="vo_background_hero"/>
+                <type ref="vo_spotlight"/>
+                <type ref="vo_video_grid"/>
+                <type ref="vo_single_video"/>
+                <type ref="vo_video_chapters"/>
+                <type ref="vo_video_list"/>
+                <type ref="vo_video_detail"/>
+            </types>
+        </block>
+    </properties>
+</template>

@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    {# ---------------- Hero ---------------- #}
+    <section class="hero">
+        <div class="container hero__inner">
+            <div class="hero__copy">
+                <span class="eyebrow reveal">{{ content.heroEyebrow|default('Video-Delivery für Commerce') }}</span>
+                <h1 class="reveal" data-delay="1">
+                    {% if content.title %}
+                        {{ content.title }}
+                    {% else %}
+                        Videos, die <em>blitzschnell</em> laden.
+                    {% endif %}
+                </h1>
+                <p class="hero__lead reveal" data-delay="2">
+                    {{ content.heroLead|default('VideoOptimizer hostet, transkodiert und liefert deine Videos adaptiv aus — und lässt sich direkt im CMS einbinden. Kein Zwischenspeichern, kein Ruckeln.') }}
+                </p>
+                <div class="hero__actions reveal" data-delay="3">
+                    <a class="btn btn--primary" href="#kontakt">Kostenlos testen
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </a>
+                    <a class="btn btn--ghost" href="#showcase">Live-Demo ansehen</a>
+                </div>
+                <div class="hero__stats reveal" data-delay="3">
+                    <div class="hero__stat"><b>&lt;1s</b><span>Time to first frame</span></div>
+                    <div class="hero__stat"><b>4K</b><span>Adaptive Bitrate</span></div>
+                    <div class="hero__stat"><b>99,9%</b><span>CDN-Uptime</span></div>
+                </div>
+            </div>
+            <div class="hero__visual reveal" data-delay="2">
+                <div class="player-card">
+                    <span class="player-card__badge">Live</span>
+                    <span class="player-card__play">▶</span>
+                    <span class="player-card__bar"></span>
+                </div>
+                <div class="hero__float">⚡ <span>Ausgeliefert in <b>0.6s</b></span></div>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------- Logo strip ---------------- #}
+    <section class="logos">
+        <div class="container logos__inner">
+            <p>Vertrauen von</p>
+            <ul>
+                <li>Northwind</li>
+                <li>Kaufkraft</li>
+                <li>Mediakern</li>
+                <li>Voltura</li>
+                <li>Sortimo</li>
+            </ul>
+        </div>
+    </section>
+
+    {# ---------------- Feature cards ---------------- #}
+    <section class="section" id="features">
+        <div class="container">
+            <div class="section__head">
+                <span class="eyebrow">Warum VideoOptimizer</span>
+                <h2>Eine Plattform für dein gesamtes Video-Delivery.</h2>
+                <p>Von der Aufnahme bis zum Player — optimiert für Performance, Reichweite und einfache Integration.</p>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__icon">⚡</div>
+                    <h3>Adaptives Streaming</h3>
+                    <p>Automatische HLS-Bitrate-Leiter. Jeder Zuschauer bekommt die beste Qualität für seine Bandbreite.</p>
+                    <a class="card__link" href="#">Mehr erfahren</a>
+                </article>
+                <article class="card">
+                    <div class="card__icon">🌍</div>
+                    <h3>Globales CDN</h3>
+                    <p>Edge-Auslieferung weltweit mit stabiler Uptime und niedriger Latenz — nah an deinem Publikum.</p>
+                    <a class="card__link" href="#">Mehr erfahren</a>
+                </article>
+                <article class="card">
+                    <div class="card__icon">🧩</div>
+                    <h3>CMS-Integration</h3>
+                    <p>Videos direkt aus Sulu einbinden und hochladen. Kein zweites Login, kein Copy-Paste von Embed-Codes.</p>
+                    <a class="card__link" href="#">Mehr erfahren</a>
+                </article>
+                <article class="card">
+                    <div class="card__icon">📊</div>
+                    <h3>Analytics</h3>
+                    <p>Verstehe, wie deine Videos performen — Views, Watch-Time und Engagement auf einen Blick.</p>
+                    <a class="card__link" href="#">Mehr erfahren</a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------- Process steps ---------------- #}
+    <section class="section section--mist">
+        <div class="container">
+            <div class="section__head">
+                <span class="eyebrow">In drei Schritten</span>
+                <h2>Vom Upload zum Player — in Minuten.</h2>
+            </div>
+            <div class="steps">
+                <div class="step">
+                    <h3>Hochladen</h3>
+                    <p>Ziehe dein Video in den Dialog — direkt im CMS. VideoOptimizer übernimmt den Rest.</p>
+                </div>
+                <div class="step">
+                    <h3>Optimieren</h3>
+                    <p>Automatische Transkodierung in eine adaptive Qualitätsleiter samt Poster und Thumbnails.</p>
+                </div>
+                <div class="step">
+                    <h3>Ausspielen</h3>
+                    <p>Wähle das Video aus deiner Bibliothek und veröffentliche die Seite. Fertig.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------- Video showcase (VideoOptimizer embed goes here in a later phase) ---------------- #}
+    <section class="section" id="showcase">
+        <div class="container showcase__grid">
+            <div>
+                <span class="eyebrow">Live-Showcase</span>
+                <h2>So sieht schnelles Video aus.</h2>
+                <ul class="feature-list">
+                    <li>Sofortiger Start ohne Buffering</li>
+                    <li>Automatische Qualität je nach Verbindung</li>
+                    <li>Responsiver Player mit 16:9-Rahmen</li>
+                    <li>Vom Redakteur mit einem Klick eingebunden</li>
+                </ul>
+                <a class="btn btn--dark" href="#kontakt">Eigene Bibliothek starten</a>
+            </div>
+            <div class="showcase__media">
+                {% if content.video and content.video.uuid %}
+                    {{ video_optimizer_embed(content.video, content.title) }}
+                {% else %}
+                    <div class="showcase__placeholder">
+                        <div>
+                            <span class="player-card__play" style="position:static;transform:none;margin:0 auto .8rem">▶</span>
+                            VideoOptimizer-Embed erscheint hier,<br>sobald ein Redakteur ein Video auswählt.
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# ---------------- Testimonial ---------------- #}
+    <section class="section section--mist">
+        <div class="container quote">
+            <span class="eyebrow center">Kundenstimme</span>
+            <blockquote>Seit wir VideoOptimizer nutzen, laden unsere Produktvideos dreimal schneller — und unser Team pflegt sie direkt im CMS.</blockquote>
+            <div class="quote__author">
+                <span class="quote__avatar"></span>
+                <span style="text-align:left">
+                    <b>Lena Brandt</b>
+                    <span>Head of E-Commerce, Northwind</span>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------- Optional editor article ---------------- #}
+    {% if content.article %}
+        <section class="section">
+            <div class="container prose">
+                {{ content.article|raw }}
+            </div>
+        </section>
+    {% endif %}
+
+    {# ---------------- CTA band ---------------- #}
+    <section class="section" id="kontakt">
+        <div class="container">
+            <div class="cta-band">
+                <h2>Bereit für schnelleres Video?</h2>
+                <p>Starte deine erste Bibliothek und binde dein erstes Video in wenigen Minuten ein — ganz ohne separates VideoOptimizer-Login für deine Redaktion.</p>
+                <div class="hero__actions">
+                    <a class="btn btn--primary" href="https://videooptimizer.eu/">Jetzt kostenlos starten</a>
+                    <a class="btn btn--ghost" href="https://api.videooptimizer.eu/">API-Doku</a>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

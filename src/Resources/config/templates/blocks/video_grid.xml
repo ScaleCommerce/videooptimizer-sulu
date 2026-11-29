@@ -9,6 +9,7 @@
     </meta>
     <properties>
         <property name="headline" type="text_line">
+            <tag name="sulu.block_preview" priority="256"/>
             <meta><title lang="en">Headline</title><title lang="de">Überschrift</title></meta>
         </property>
         <property name="intro" type="text_area">
@@ -24,6 +25,7 @@
                     <meta><title lang="en">Video</title><title lang="de">Video</title></meta>
                     <properties>
                         <property name="video" type="video_optimizer">
+            <tag name="sulu.block_preview" priority="512"/>
                             <meta><title lang="en">Video</title><title lang="de">Video</title></meta>
                         </property>
                         <property name="label" type="text_line">

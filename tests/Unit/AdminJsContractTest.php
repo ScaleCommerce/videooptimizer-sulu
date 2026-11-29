@@ -129,8 +129,11 @@ final class AdminJsContractTest extends TestCase
     {
         self::assertStringContainsString('loadFailed', self::read($root . 'views/Videos.js'));
         self::assertStringContainsString('loadFailed', self::read($root . 'views/Libraries.js'));
-        self::assertStringContainsString('scale_videooptimizer.retry', self::read($root . 'views/Videos.js'));
-        self::assertStringContainsString('scale_videooptimizer.retry', self::read($root . 'views/Libraries.js'));
+        // One shared error state (reason, link to the settings, retry) instead of empty states next to an error.
+        self::assertStringContainsString('ApiNotice', self::read($root . 'views/Videos.js'));
+        self::assertStringContainsString('ApiNotice', self::read($root . 'views/Libraries.js'));
+        self::assertStringContainsString('scale_videooptimizer.retry', self::read($root . 'components/ApiNotice.js'));
+        self::assertStringContainsString('scale_videooptimizer.open_settings', self::read($root . 'components/ApiNotice.js'));
     }
 
     #[DataProvider('roots')]
@@ -148,7 +151,8 @@ final class AdminJsContractTest extends TestCase
     {
         $detail = self::read($root . 'components/VideoDetail.js');
         self::assertStringContainsString("scale_videooptimizer.play_video'", $detail, 'The preview button plays; it does not "use" the video.');
-        self::assertMatchesRegularExpression('/htmlFor[=:]\s*["\']vo-video-title["\']/', $detail);
+        self::assertMatchesRegularExpression('/FormField.{0,40}id[=:]\s*["\']vo-video-title["\']/s', $detail);
+        self::assertMatchesRegularExpression('/htmlFor[=:]\s*\{?id\}?/', self::read($root . 'components/FormField.js'));
         self::assertStringContainsString('aria-pressed', $detail);
         self::assertStringContainsString('thumbnail_n', $detail);
         self::assertStringContainsString('aria-pressed', self::read($root . 'views/Libraries.js'));

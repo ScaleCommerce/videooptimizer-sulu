@@ -1,8 +1,10 @@
 // @flow
 import React from 'react';
 import {observer} from 'mobx-react';
-import {observable, action, computed} from 'mobx';
-import {Button, Loader, Dialog} from 'sulu-admin-bundle/components';
+import {observable, action, computed, reaction} from 'mobx';
+import {Button, Checkbox, Dialog, Input, Loader, SingleSelect} from 'sulu-admin-bundle/components';
+import Hint from 'sulu-admin-bundle/components/Hint';
+import {withToolbar} from 'sulu-admin-bundle/containers';
 import FolderList from 'sulu-admin-bundle/components/FolderList';
 import {translate} from 'sulu-admin-bundle/utils';
 import {
@@ -14,10 +16,13 @@ import {
     reprocessLibrary,
 } from '../services/api';
 import {can} from '../services/permissions';
+import {replaceRoute} from '../services/routing';
 import {formatBytes} from '../services/format';
 import {userLocale} from '../services/locale';
 import SavingsSummary from '../components/SavingsSummary';
 import Feedback from '../components/Feedback';
+import ApiNotice from '../components/ApiNotice';
+import FormField from '../components/FormField';
 
 const CREATE_ID = '__new__';
 
@@ -46,8 +51,10 @@ class Libraries extends React.Component<*> {
     // {codecs: [{key,label,access,available}], resolutions: [...]} — org-wide encoding options.
     @observable encodings = {codecs: [], resolutions: []};
 
-    // null = nothing selected; a library id = its cockpit; CREATE_ID = the "new library" form.
-    @observable activeId = null;
+    // The open library lives in the URL (?library=<id>, or `__new__` for the create form), bound to the router, so
+    // the browser's back button and links work: null = the list.
+    activeBox = observable.box(undefined);
+    disposers = [];
 
     // Shared cockpit form state (create and edit).
     @observable formName = '';
@@ -69,9 +76,42 @@ class Libraries extends React.Component<*> {
     @observable forceReprocess = false;
     @observable forceReprocessSuggestedFor = null;
 
+    get activeId(): ?string {
+        return this.activeBox.get();
+    }
+
     componentDidMount() {
+        const {router} = this.props;
+        if (router) {
+            router.bind('library', this.activeBox, undefined);
+        }
+        this.disposers = [reaction(() => this.activeBox.get(), this.handleRoute)];
         this.load();
     }
+
+    componentWillUnmount() {
+        this.disposers.forEach((dispose) => dispose());
+        this.disposers = [];
+    }
+
+    // The URL changed (back button, link, toolbar): fill the form for the library it names.
+    handleRoute = () => {
+        const keep = this.keepFeedback;
+        this.keepFeedback = false;
+        if (!this.loading) {
+            this.fillForm(keep);
+        }
+    };
+
+    // The next route change was caused by a save/delete here: its success message must survive the refill.
+    keepFeedback = false;
+
+    openSettings = () => {
+        const {router} = this.props;
+        if (router) {
+            router.navigate('scale_videooptimizer.settings');
+        }
+    };
 
     @action load = () => {
         this.loading = true;
@@ -81,6 +121,7 @@ class Libraries extends React.Component<*> {
             .then(action((libraries) => {
                 this.libraries = libraries;
                 this.loading = false;
+                this.fillForm();
             }))
             .catch(action((e) => {
                 this.loading = false;
@@ -111,47 +152,66 @@ class Libraries extends React.Component<*> {
         return !library || library.media_managed !== false;
     }
 
+    // Opening a library or the create form only changes the URL; the reaction fills the form.
     @action selectLibrary = (id: string | number) => {
-        if (id === CREATE_ID) {
-            this.startCreate();
+        this.activeBox.set(String(id));
+    };
 
+    @action startCreate = () => {
+        this.activeBox.set(CREATE_ID);
+    };
+
+    @action closeCockpit = () => {
+        this.activeBox.set(undefined);
+    };
+
+    // Fills the form from the library named by the URL (an unknown id falls back to the list).
+    @action fillForm(keepFeedback: boolean = false) {
+        const id = this.activeBox.get();
+        if (!keepFeedback) {
+            this.success = null;
+            this.error = null;
+        }
+        if (id === CREATE_ID) {
+            if (!can('libraries', 'add')) {
+                replaceRoute(this.props.router, () => this.activeBox.set(undefined));
+
+                return;
+            }
+            this.formName = '';
+            this.formDescription = '';
+            this.selectedCodecs = [];
+            this.selectedResolutions = [];
+            this.formQuality = 'performance';
+
+            return;
+        }
+        if (!id) {
             return;
         }
         const library = this.libraries.find((l) => l.id === id);
         if (!library) {
+            replaceRoute(this.props.router, () => this.activeBox.set(undefined));
+
             return;
         }
-        this.activeId = library.id;
         this.formName = library.name || '';
         this.formDescription = library.description || '';
         this.selectedCodecs = splitKeys(library.codec);
         this.selectedResolutions = splitKeys(library.resolutions);
         this.formQuality = library.encoding_quality || 'performance';
-        this.success = null;
-        this.error = null;
+    }
+
+    @action handleNameChange = (value: ?string) => {
+        this.formName = value || '';
     };
 
-    @action startCreate = () => {
-        this.activeId = CREATE_ID;
-        this.formName = '';
-        this.formDescription = '';
-        this.selectedCodecs = [];
-        this.selectedResolutions = [];
-        this.formQuality = 'performance';
-        this.success = null;
-        this.error = null;
+    @action handleDescriptionChange = (value: ?string) => {
+        this.formDescription = value || '';
     };
 
-    @action handleNameChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.formName = event.target.value;
-    };
-
-    @action handleDescriptionChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.formDescription = event.target.value;
-    };
-
-    @action handleQualityChange = (event: SyntheticInputEvent<HTMLSelectElement>) => {
-        this.formQuality = event.target.value;
+    @action handleQualityChange = (value: string) => {
+        this.formQuality = value;
     };
 
     @action toggleCodec = (key: string) => {
@@ -200,10 +260,14 @@ class Libraries extends React.Component<*> {
         getLibraries()
             .then(action((libraries) => {
                 this.libraries = libraries;
-                if (selectId && libraries.some((l) => l.id === selectId)) {
-                    this.selectLibrary(selectId);
+                const target = selectId && libraries.some((l) => l.id === selectId) ? selectId : undefined;
+                if (this.activeBox.get() === target) {
+                    // No route change: the form is refilled here.
+                    this.fillForm(true);
                 } else {
-                    this.activeId = null;
+                    this.keepFeedback = true;
+                    // After a delete the library's page must not stay in the history.
+                    replaceRoute(this.props.router, () => this.activeBox.set(target));
                 }
                 this.success = success;
             }))
@@ -288,7 +352,7 @@ class Libraries extends React.Component<*> {
         this.success = null;
         this.error = null;
     };
-    @action toggleForceReprocess = () => { this.forceReprocess = !this.forceReprocess; };
+    @action setForceReprocess = (checked: boolean) => { this.forceReprocess = !!checked; };
     @action cancelReprocess = () => { this.reprocessId = null; };
     @action confirmReprocess = () => {
         const id = this.reprocessId;
@@ -316,23 +380,9 @@ class Libraries extends React.Component<*> {
                 key={library.id}
                 id={library.id}
                 title={library.name}
-                info={
-                    (library.id === this.activeId ? '✓ ' : '')
-                    + translate('scale_videooptimizer.library_videos_count', {count: library.video_count || 0})
-                }
+                info={translate('scale_videooptimizer.library_videos_count', {count: library.video_count || 0})}
             />
         ));
-
-        if (can('libraries', 'add') && !this.loadFailed) {
-            folders.push(
-                <FolderList.Folder
-                    key={CREATE_ID}
-                    id={CREATE_ID}
-                    title={'＋ ' + translate('scale_videooptimizer.new_library')}
-                    info=""
-                />
-            );
-        }
 
         return <FolderList onFolderClick={this.selectLibrary}>{folders}</FolderList>;
     }
@@ -341,7 +391,7 @@ class Libraries extends React.Component<*> {
         const options = this.encodings[group] || [];
         const known = new Set(options.map((option) => option.key));
         const allowed = (Array.isArray(availableKeys) && availableKeys.length) ? availableKeys : null;
-        const readOnly = !this.mediaManaged;
+        const readOnly = !this.mediaManaged || !can('libraries', this.activeId === CREATE_ID ? 'add' : 'edit');
         // In edit mode the library's available_* list decides what's selectable; without it (or on
         // create) fall back to the org-wide "available" flag.
         const isSelectable = (option) => (allowed ? allowed.includes(option.key) : !!option.available);
@@ -409,15 +459,10 @@ class Libraries extends React.Component<*> {
             <div className="vo-cockpit">
                 <div className="vo-list-header">
                     <h1>{isNew ? translate('scale_videooptimizer.new_library') : (library ? library.name : '')}</h1>
-                    {!isNew && can('libraries', 'delete') && (
-                        <Button skin="link" onClick={this.askDelete}>
-                            {translate('scale_videooptimizer.delete')}
-                        </Button>
-                    )}
                 </div>
 
                 {library && (
-                    <div className="vo-meta">
+                    <dl className="vo-meta">
                         <div className="vo-meta__row">
                             <dt>{translate('scale_videooptimizer.videos_label')}</dt>
                             <dd>{library.video_count || 0}</dd>
@@ -430,20 +475,21 @@ class Libraries extends React.Component<*> {
                             <dt>{translate('scale_videooptimizer.created')}</dt>
                             <dd>{formatDate(library.created_at)}</dd>
                         </div>
-                        {!mediaManaged && (
-                            <span className="vo-badge vo-badge--muted">
-                                {translate('scale_videooptimizer.delivery_only')}
-                            </span>
-                        )}
-                    </div>
+                    </dl>
+                )}
+                {library && !mediaManaged && (
+                    <span className="vo-badge vo-badge--muted">
+                        {translate('scale_videooptimizer.delivery_only')}
+                    </span>
                 )}
 
-                <fieldset className="vo-fieldset" disabled={!canSave}>
-                <label className="vo-label" htmlFor="vo-library-name">{translate('scale_videooptimizer.library_name')}</label>
-                <input id="vo-library-name" type="text" className="vo-input" value={this.formName} onChange={this.handleNameChange} />
+                <FormField id="vo-library-name" label={translate('scale_videooptimizer.library_name')}>
+                    <Input id="vo-library-name" value={this.formName} onChange={this.handleNameChange} disabled={!canSave} />
+                </FormField>
 
-                <label className="vo-label" htmlFor="vo-library-description">{translate('scale_videooptimizer.library_description')}</label>
-                <input id="vo-library-description" type="text" className="vo-input" value={this.formDescription} onChange={this.handleDescriptionChange} />
+                <FormField id="vo-library-description" label={translate('scale_videooptimizer.library_description')}>
+                    <Input id="vo-library-description" value={this.formDescription} onChange={this.handleDescriptionChange} disabled={!canSave} />
+                </FormField>
 
                 {!mediaManaged ? (
                     <div className="vo-hint" style={{padding: '16px 0 0'}}>
@@ -467,23 +513,20 @@ class Libraries extends React.Component<*> {
                             this.toggleResolution
                         )}
 
-                        <label className="vo-label" htmlFor="vo-library-quality">{translate('scale_videooptimizer.encoding_quality')}</label>
-                        <select id="vo-library-quality" className="vo-input" value={this.formQuality} onChange={this.handleQualityChange}>
-                            {['performance', 'quality'].map((value) => (
-                                <option key={value} value={value}>
-                                    {translate('scale_videooptimizer.encoding_quality_' + value)}
-                                </option>
-                            ))}
-                        </select>
-                        <div className="vo-hint" style={{padding: '4px 0 0'}}>
-                            {translate('scale_videooptimizer.encoding_quality_help')}
-                        </div>
-
-                        {!isNew && (
-                            <div className="vo-hint" style={{padding: '4px 0 0'}}>
-                                {translate('scale_videooptimizer.encoding_quality_apply_note')}
-                            </div>
-                        )}
+                        <FormField
+                            id="vo-library-quality"
+                            label={translate('scale_videooptimizer.encoding_quality')}
+                            help={translate('scale_videooptimizer.encoding_quality_help') + (isNew ? '' : ' ' + translate('scale_videooptimizer.encoding_quality_apply_note'))}
+                            group
+                        >
+                            <SingleSelect value={this.formQuality} onChange={this.handleQualityChange} disabled={!canSave}>
+                                {['performance', 'quality'].map((value) => (
+                                    <SingleSelect.Option key={value} value={value}>
+                                        {translate('scale_videooptimizer.encoding_quality_' + value)}
+                                    </SingleSelect.Option>
+                                ))}
+                            </SingleSelect>
+                        </FormField>
 
                         {!isNew && (this.qualityChanged() || this.forceReprocessSuggestedFor === this.activeId) && (
                             <div className="vo-hint" style={{padding: '12px 0 0'}}>
@@ -499,19 +542,6 @@ class Libraries extends React.Component<*> {
                     </React.Fragment>
                 )}
 
-                </fieldset>
-
-                <div className="vo-actions">
-                    {canSave && <Button skin="primary" onClick={this.save} loading={this.saving} disabled={!this.formName.trim()}>
-                        {isNew ? translate('scale_videooptimizer.create') : translate('scale_videooptimizer.save')}
-                    </Button>}
-                    {!isNew && mediaManaged && can('libraries', 'edit') && (
-                        <Button skin="secondary" onClick={this.askReprocess}>
-                            {translate('scale_videooptimizer.reprocess')}
-                        </Button>
-                    )}
-                </div>
-
             </div>
         );
     }
@@ -521,30 +551,37 @@ class Libraries extends React.Component<*> {
             return <div className="vo-page vo-page--wide"><Loader /></div>;
         }
 
+        if (this.loadFailed) {
+            return (
+                <div className="vo-page vo-page--wide">
+                    <ApiNotice message={this.error} onRetry={this.load} onOpenSettings={this.openSettings} />
+                </div>
+            );
+        }
+
         return (
             <div className="vo-page vo-page--wide">
                 <Feedback error={this.error} success={this.success} onClose={this.clearFeedback} />
-                <div className="vo-list-header">
-                    <h1>{translate('scale_videooptimizer.libraries_nav')}</h1>
-                </div>
-
-                <SavingsSummary />
-
-                <div className="vo-rail">{this.renderRail()}</div>
-
-                <hr className="vo-divider" />
 
                 {this.activeId ? (
                     this.renderCockpit()
-                ) : this.loadFailed ? (
-                    <div className="vo-empty">
-                        {translate('scale_videooptimizer.load_failed')}
-                        <div className="vo-actions"><Button skin="secondary" onClick={this.load}>{translate('scale_videooptimizer.retry')}</Button></div>
-                    </div>
                 ) : (
-                    <div className="vo-empty">{translate('scale_videooptimizer.select_or_create_hint')}</div>
-                )}
+                    <React.Fragment>
+                        <div className="vo-list-header">
+                            <h1>{translate('scale_videooptimizer.libraries_nav')}</h1>
+                        </div>
 
+                        <SavingsSummary />
+
+                        {this.libraries.length === 0 ? (
+                            <div className="vo-empty">
+                                <Hint icon="su-folder" title={translate('scale_videooptimizer.no_libraries')} />
+                            </div>
+                        ) : (
+                            <div className="vo-rail">{this.renderRail()}</div>
+                        )}
+                    </React.Fragment>
+                )}
 
                 <Dialog
                     open={!!this.deleteId}
@@ -568,14 +605,67 @@ class Libraries extends React.Component<*> {
                     confirmLoading={this.reprocessing}
                 >
                     {translate('scale_videooptimizer.confirm_reprocess')}
-                    <label className="vo-check" style={{display: 'block', marginTop: '16px'}}>
-                        <input type="checkbox" checked={this.forceReprocess} onChange={this.toggleForceReprocess} />
-                        {translate('scale_videooptimizer.reprocess_force')}
-                    </label>
+                    <div className="vo-dialog-check">
+                        <Checkbox checked={this.forceReprocess} onChange={this.setForceReprocess}>
+                            {translate('scale_videooptimizer.reprocess_force')}
+                        </Checkbox>
+                    </div>
                 </Dialog>
             </div>
         );
     }
 }
 
-export default Libraries;
+// Sulu toolbar: "Add library" in the list; Back, Save, Delete and Reprocess in a library, like a core form view.
+export default withToolbar(Libraries, function() {
+    const config = {items: []};
+    if (this.loading || this.loadFailed) {
+        return config;
+    }
+
+    if (!this.activeId) {
+        if (can('libraries', 'add')) {
+            config.items.push({
+                type: 'button',
+                label: translate('scale_videooptimizer.new_library'),
+                icon: 'su-plus-circle',
+                primary: true,
+                onClick: this.startCreate,
+            });
+        }
+
+        return config;
+    }
+
+    const isNew = this.activeId === CREATE_ID;
+    config.backButton = {onClick: this.closeCockpit};
+    if (can('libraries', isNew ? 'add' : 'edit')) {
+        config.items.push({
+            type: 'button',
+            label: isNew ? translate('scale_videooptimizer.create') : translate('scale_videooptimizer.save'),
+            icon: 'su-save',
+            primary: true,
+            loading: this.saving,
+            disabled: !this.formName.trim(),
+            onClick: this.save,
+        });
+    }
+    if (!isNew && this.mediaManaged && can('libraries', 'edit')) {
+        config.items.push({
+            type: 'button',
+            label: translate('scale_videooptimizer.reprocess'),
+            icon: 'su-sync',
+            onClick: this.askReprocess,
+        });
+    }
+    if (!isNew && can('libraries', 'delete')) {
+        config.items.push({
+            type: 'button',
+            label: translate('scale_videooptimizer.delete'),
+            icon: 'su-trash-alt',
+            onClick: this.askDelete,
+        });
+    }
+
+    return config;
+});

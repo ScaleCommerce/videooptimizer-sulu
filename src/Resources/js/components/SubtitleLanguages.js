@@ -2,7 +2,7 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Button, Dialog, Loader} from 'sulu-admin-bundle/components';
+import {Button, Dialog, Input, Loader} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import {can} from '../services/permissions';
 import {getSubtitleLanguages, createSubtitleLanguage, deleteSubtitleLanguage, errorText} from '../services/api';
@@ -17,9 +17,15 @@ class SubtitleLanguages extends React.Component<*> {
     @observable code = '';
     @observable label = '';
     @observable pendingDelete = null;
-    @observable message = null;
 
     _unmounted = false;
+
+    // Messages go to the top feedback region of the view (Settings), never to the bottom of the card.
+    report(message: ?Object) {
+        if (this.props.onMessage) {
+            this.props.onMessage(message);
+        }
+    }
 
     componentDidMount() {
         getSubtitleLanguages()
@@ -31,7 +37,7 @@ class SubtitleLanguages extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.loading = false;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     }
 
@@ -39,8 +45,8 @@ class SubtitleLanguages extends React.Component<*> {
         this._unmounted = true;
     }
 
-    @action handleCode = (event) => { this.code = event.target.value; };
-    @action handleLabel = (event) => { this.label = event.target.value; };
+    @action handleCode = (value) => { this.code = value || ''; };
+    @action handleLabel = (value) => { this.label = value || ''; };
 
     @action add = () => {
         const code = this.code.trim();
@@ -48,7 +54,7 @@ class SubtitleLanguages extends React.Component<*> {
             return;
         }
         this.busy = true;
-        this.message = null;
+        this.report(null);
         createSubtitleLanguage(code, this.label.trim())
             .then(() => getSubtitleLanguages())
             .then(action((languages) => {
@@ -61,7 +67,7 @@ class SubtitleLanguages extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -74,7 +80,7 @@ class SubtitleLanguages extends React.Component<*> {
             return;
         }
         this.busy = true;
-        this.message = null;
+        this.report(null);
         deleteSubtitleLanguage(language.code)
             .then(action(() => {
                 if (this._unmounted) { return; }
@@ -86,7 +92,7 @@ class SubtitleLanguages extends React.Component<*> {
                 if (this._unmounted) { return; }
                 this.busy = false;
                 this.pendingDelete = null;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -119,32 +125,30 @@ class SubtitleLanguages extends React.Component<*> {
                                     ))}
                                 </ul>
                             )}
-                        {canEdit && <div className="vo-actions" style={{alignItems: 'center', flexWrap: 'wrap'}}>
-                            <input
-                                type="text"
-                                className="vo-input vo-input--auto"
-                                placeholder={translate('scale_videooptimizer.subtitle_language_code')}
-                                value={this.code}
-                                disabled={this.busy}
-                                onChange={this.handleCode}
-                            />
-                            <input
-                                type="text"
-                                className="vo-input vo-input--auto"
-                                placeholder={translate('scale_videooptimizer.subtitle_language_label')}
-                                value={this.label}
-                                disabled={this.busy}
-                                onChange={this.handleLabel}
-                            />
-                            <Button skin="secondary" onClick={this.add} loading={this.busy} disabled={!this.code.trim()}>
-                                {translate('scale_videooptimizer.subtitle_language_add')}
-                            </Button>
-                        </div>}
-                        {canEdit && <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.subtitle_language_help')}</div>}
+                        {canEdit && (
+                            <div className="vo-actions vo-actions--row">
+                                <Input
+                                    id="vo-subtitle-language-code"
+                                    placeholder={translate('scale_videooptimizer.subtitle_language_code')}
+                                    value={this.code}
+                                    disabled={this.busy}
+                                    onChange={this.handleCode}
+                                />
+                                <Input
+                                    id="vo-subtitle-language-label"
+                                    placeholder={translate('scale_videooptimizer.subtitle_language_label')}
+                                    value={this.label}
+                                    disabled={this.busy}
+                                    onChange={this.handleLabel}
+                                />
+                                <Button skin="secondary" onClick={this.add} loading={this.busy} disabled={!this.code.trim()}>
+                                    {translate('scale_videooptimizer.subtitle_language_add')}
+                                </Button>
+                            </div>
+                        )}
+                        {canEdit && <div className="vo-hint vo-hint--field">{translate('scale_videooptimizer.subtitle_language_help')}</div>}
                     </React.Fragment>
                 )}
-
-                {this.message && <div className={'vo-message vo-message--' + this.message.type}>{this.message.text}</div>}
 
                 <Dialog
                     open={!!this.pendingDelete}

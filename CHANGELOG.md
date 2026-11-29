@@ -2,6 +2,28 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.0] - 2026-11-29
+
+### Upgrade
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) so the new admin UI is served; without the rebuild, pages with list or detail blocks cannot be edited in the admin (unknown field type `video_optimizer_library`) ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- The `libraryId` property of the "Video list" and "Video detail" blocks has the field type `video_optimizer_library` (a library select) instead of `text_line`; the stored value stays the library id, a project that copies the block XML should switch the type ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- The block templates mark the focal point fields (`visibleCondition` on `format`), the mini player (`presentation`) and the block preview (`sulu.block_preview` tag); projects that copy the block XML get the same behaviour by taking these attributes over ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- New admin translation keys: `open_settings`, `default_library_help`, `default_library_none`, `upload_poster`, `tags_known`, `tab_details`, `tab_poster`, `subtitle_choose_file`, `subtitle_file_type`, `search_loaded_only`, `no_libraries`, `library_all`, `subtitle_language`, `subtitle_kind`, `error_not_found`, `error_routes_missing`; `select_or_create_hint` is gone ([#46](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/46), [#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- New bundle option `e2e_mode` (default off, refused outside the `e2e` kernel environment); nothing to do unless you run the E2E tests ([#48](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/48))
+
+### Added
+- Admin: library and video detail are deep links (`?library=…&video=…`) and work with the browser's back button ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- Admin: `video_optimizer_library` field (library select) for the list and detail blocks; blocks show the picked video's poster and title when collapsed ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- Admin: slow-processing hint in the video picker's upload dialog; inline validation of metadata keys and values while typing ([#46](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/46))
+- Playwright E2E tests with a fake API (admin, editor, frontend, axe-core), `e2e` CI job, optional nightly live smoke against a temporary library ([#48](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/48))
+
+### Changed
+- Admin: an unknown video or library (HTTP 404 of the proxy, code `not_found`) is reported as such, the "routes missing" hint only appears for a 404 without it; a deep link to a deleted or unknown video or library is corrected without leaving the invalid address in the browser history ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- Admin: all views use Sulu components (Input, SingleSelect, Checkbox, FileUploadButton, Tabs); Save, Delete, Back, Upload, Reprocess and "New library" are in the Sulu toolbar; a library opens as its own page; the video detail has Details, Poster and Subtitles tabs ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- Admin: the default library is a select; one error state (reason, link to the settings, retry) when the token is missing or rejected instead of empty states and actions; the video picker has a search hint, tabs and top feedback ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+- Admin: subtitle messages appear in the top feedback region; labels of the subtitle and picker fields are associated ([#46](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/46))
+- Block forms hide the focal point fields for the original format and the mini player unless the presentation is direct ([#47](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/47))
+
 ## [2.3.1] - 2026-11-29
 
 ### Upgrade

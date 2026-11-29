@@ -1,0 +1,5 @@
+# Only for the "e2e" kernel environment: the bundle talks to the local fake API (plain http, localhost).
+scale_video_optimizer:
+    e2e_mode: true
+    api_base_url: 'http://localhost:4010/api/v1'
+    embed_base_url: 'http://localhost:4010'
