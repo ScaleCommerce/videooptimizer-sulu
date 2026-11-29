@@ -93,6 +93,47 @@ class EmbedPageCacheListenerTest extends TestCase
         self::assertFalse($state->isTemporary());
     }
 
+    public function testANotFoundVideoAnswers404WithNoindex(): void
+    {
+        $state = new EmbedRenderState();
+        $state->markNotFound();
+        $response = $this->response();
+
+        $this->fire($state, $response);
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
+        self::assertSame('300', $response->headers->getCacheControlDirective('s-maxage'), 'Like the not-found verdict.');
+        self::assertSame('300', $response->headers->get('X-Reverse-Proxy-TTL'));
+        self::assertFalse($state->isNotFound(), 'State is reset after the response.');
+    }
+
+    public function testAPageWithAnotherDetailBlockThatShowsAVideoIsNotA404(): void
+    {
+        $state = new EmbedRenderState();
+        $state->markNotFound();
+        $state->markVideoShown();
+        $response = $this->response();
+
+        $this->fire($state, $response);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertFalse($response->headers->has('X-Robots-Tag'));
+    }
+
+    public function testATemporaryStateWinsOverNotFound(): void
+    {
+        $state = new EmbedRenderState();
+        $state->markNotFound();
+        $state->markTemporary();
+        $response = $this->response();
+
+        $this->fire($state, $response);
+
+        self::assertSame(503, $response->getStatusCode());
+        self::assertFalse($response->headers->has('X-Robots-Tag'));
+    }
+
     public function testHealthyPageHasNoRobotsHeader(): void
     {
         $response = $this->response();

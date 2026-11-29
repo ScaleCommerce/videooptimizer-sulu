@@ -17,6 +17,8 @@ class EmbedRenderState implements ResetInterface
 
     private ?int $maxLifetime = null;
     private bool $temporary = false;
+    private bool $notFound = false;
+    private bool $videoShown = false;
 
     /**
      * The page shows a temporary state (e.g. a video that is unavailable right now): it answers 503 with
@@ -30,6 +32,29 @@ class EmbedRenderState implements ResetInterface
     public function isTemporary(): bool
     {
         return $this->temporary;
+    }
+
+    /**
+     * The page shows a verified "not found" for a video named in the URL: it answers 404 with `X-Robots-Tag: noindex`,
+     * so random uuids do not become indexable pages.
+     */
+    public function markNotFound(): void
+    {
+        $this->notFound = true;
+    }
+
+    /**
+     * A detail block of the page shows a verified video: a page with several detail blocks is only "not found"
+     * when none of them does.
+     */
+    public function markVideoShown(): void
+    {
+        $this->videoShown = true;
+    }
+
+    public function isNotFound(): bool
+    {
+        return $this->notFound && !$this->videoShown;
     }
 
     /**
@@ -60,5 +85,7 @@ class EmbedRenderState implements ResetInterface
         $this->degraded = false;
         $this->maxLifetime = null;
         $this->temporary = false;
+        $this->notFound = false;
+        $this->videoShown = false;
     }
 }

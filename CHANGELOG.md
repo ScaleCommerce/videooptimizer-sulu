@@ -2,6 +2,14 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- A video detail page with an invalid or unknown `?vo_video=` uuid now answers 404 with `X-Robots-Tag: noindex` instead of 200; adjust monitoring or tests that expect 200 there ([#43](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/43))
+
+### Fixed
+- Unknown or invalid video detail uuids are no longer indexable soft 404 pages: 404 with `noindex`, cached for at most five minutes, and only when no detail block of the page shows a video; a detail block whose Library ID is not one of the token's libraries logs a warning ([#43](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/43))
+
 ## [2.3.0] - 2026-11-29
 
 ### Upgrade

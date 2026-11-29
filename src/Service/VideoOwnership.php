@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scale\VideoOptimizerBundle\Service;
 
+use Psr\Log\LoggerInterface;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerClient;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerException;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStoreInterface;
@@ -49,6 +50,7 @@ class VideoOwnership
         private int $budgetSite = self::MAX_NEW_PER_MINUTE,
         private int $budgetClient = self::MAX_NEW_PER_CLIENT_PER_MINUTE,
         private ?OwnershipIndex $index = null,
+        private ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -111,6 +113,57 @@ class VideoOwnership
      * @return string one of OK, MISSING, UNAVAILABLE
      */
     public function check(string $uuid, ?string $libraryId = null): string
+    {
+        $verdict = $this->decide($uuid, $libraryId);
+        if (self::MISSING === $verdict && null !== $libraryId && '' !== trim($libraryId)) {
+            $this->warnIfLibraryIsUnknown($libraryId);
+        }
+
+        return $verdict;
+    }
+
+    /**
+     * A detail block whose Library ID is not one of the token's libraries answers "not found" for every video:
+     * log that once per ten minutes (the library list is cached for that long) so a mistyped ID is found.
+     */
+    private function warnIfLibraryIsUnknown(string $libraryId): void
+    {
+        if (null === $this->logger) {
+            return;
+        }
+        $library = strtolower(trim($libraryId));
+        try {
+            /** @var list<string> $ids */
+            $ids = $this->cache->get('vo_libs_v1_' . substr(sha1((string) $this->settings?->getApiToken()), 0, 12), function (ItemInterface $item): array {
+                $item->expiresAfter(600);
+                $ids = [];
+                foreach ($this->client->listLibraries() as $row) {
+                    if (\is_string($row['id'] ?? null)) {
+                        $ids[] = strtolower($row['id']);
+                    }
+                }
+
+                return $ids;
+            });
+        } catch (\Throwable) {
+            return; // cannot tell: no warning
+        }
+        if ([] !== $ids && !\in_array($library, $ids, true)) {
+            $logger = $this->logger;
+            try {
+                $this->cache->get('vo_libwarn_v1_' . $library, static function (ItemInterface $item) use ($logger, $library): bool {
+                    $item->expiresAfter(600); // once per ten minutes
+                    $logger->warning('A VideoOptimizer video detail block names the Library ID "{library}", which is not one of the token\'s libraries: every video detail URL answers "not found".', ['library' => $library]);
+
+                    return true;
+                });
+            } catch (\Throwable) {
+                // Logging is best effort.
+            }
+        }
+    }
+
+    private function decide(string $uuid, ?string $libraryId): string
     {
         $uuid = VideoListProvider::uuid($uuid);
         if (null === $uuid) {

@@ -19,6 +19,9 @@ class EmbedPageCacheListener
 {
     public const MAX_TTL = 60;
 
+    /** A "not found" page: the snapshot may be behind, so a new video appears within this time. */
+    public const NOT_FOUND_TTL = 300;
+
     private const REVERSE_PROXY_TTL_HEADER = 'X-Reverse-Proxy-TTL';
 
     public function __construct(private EmbedRenderState $state)
@@ -31,15 +34,24 @@ class EmbedPageCacheListener
             return;
         }
 
+        $notFound = false;
         if ($this->state->isTemporary()) {
             // Temporary (budget, rate limit, outage, not ready): 503 so crawlers retry; never noindex, which would de-index the page.
             $response = $event->getResponse();
             $response->setStatusCode(Response::HTTP_SERVICE_UNAVAILABLE);
             $response->headers->set('Retry-After', (string) self::MAX_TTL);
             $this->state->markDegraded(); // the page lifetime is capped at 60 s below
+        } elseif ($notFound = $this->state->isNotFound()) {
+            // A verified "not found" for a uuid from the URL: not a page to index (any uuid would make one).
+            $response = $event->getResponse();
+            $response->setStatusCode(Response::HTTP_NOT_FOUND);
+            $response->headers->set('X-Robots-Tag', 'noindex');
         }
 
         $max = $this->state->maxLifetime();
+        if ($notFound) {
+            $max = null === $max ? self::NOT_FOUND_TTL : min($max, self::NOT_FOUND_TTL); // like the "not found" verdict
+        }
         if ($this->state->isDegraded()) {
             $max = null === $max ? self::MAX_TTL : min($max, self::MAX_TTL);
         }
