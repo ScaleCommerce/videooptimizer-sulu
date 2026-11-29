@@ -587,10 +587,12 @@ class VideoOptimizerExtension extends AbstractExtension
      * the above-the-fold 'direct' + priority case, which keeps autoplay+muted (when requested) and
      * preload="auto".
      *
+     * The `<video>` is named for assistive technology: `aria-label` is the video's title, else `$label`, else the translated "Video".
+     *
      * @param array<string, mixed>|null $video
      * @param array<string, string|int> $options
      */
-    public function renderNative(?array $video, array $options = [], bool $eager = false, bool $autoload = false): string
+    public function renderNative(?array $video, array $options = [], bool $eager = false, bool $autoload = false, ?string $label = null, ?string $locale = null): string
     {
         $uuid = self::uuidOf($video);
         if (null === $uuid) {
@@ -636,7 +638,9 @@ class VideoOptimizerExtension extends AbstractExtension
             $preload = 'none' === $themePreload ? 'none' : 'metadata';
         }
 
-        $attrs = 'class="vo-native' . ($interactive ? '' : ' vo-native--static') . '" playsinline' . ($controls ? ' controls' : '') . ' preload="' . $preload . '"';
+        $storedTitle = self::str($video['title'] ?? '');
+        $name = '' !== trim($storedTitle) ? $storedTitle : ('' !== trim((string) $label) ? (string) $label : $this->translate('video', $locale));
+        $attrs = 'aria-label="' . htmlspecialchars($name, \ENT_QUOTES) . '" class="vo-native' . ($interactive ? '' : ' vo-native--static') . '" playsinline' . ($controls ? ' controls' : '') . ' preload="' . $preload . '"';
         if ($autoplay) {
             $attrs .= ' autoplay muted';
         } elseif ($muted) {

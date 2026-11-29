@@ -148,7 +148,7 @@ class ContentElementsTest extends TestCase
         $html = $twig->render('@ScaleVideoOptimizer/blocks/vo_video_list.html.twig', ['block' => [], 'app' => (object) ['request' => Request::create('/videos')]]);
 
         self::assertSame(2, substr_count($html, 'class="vo-list__card"'));
-        self::assertStringContainsString('Play video', $html, 'A card without a title still has a label.');
+        self::assertStringContainsString('>Video<', $html, 'A card without a title still has a label.');
     }
 
     public function testPagerKeepsTheBasePathAndOtherQueryParameters(): void
@@ -168,6 +168,20 @@ class ContentElementsTest extends TestCase
         self::assertSame('/videos', VideoOptimizerExtension::cursorUrl('/videos?vo_cursor=a', null));
         self::assertSame('/videos?vo_cursor=b', VideoOptimizerExtension::cursorUrl('/videos', 'b'));
         self::assertSame('/x/videos?a=1&vo_cursor=b', VideoOptimizerExtension::cursorUrl('/x/videos?a=1&vo_cursor=a#frag', 'b'));
+    }
+
+    public function testTheFacadeButtonIsNamedWithTheActionAndTheTitle(): void
+    {
+        $titled = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Our story', 'video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
+        $fromVideo = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'lightbox']]);
+        $untitled = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
+
+        self::assertStringContainsString('aria-label="Play: Our story"', $titled);
+        self::assertStringContainsString('aria-label="Play: Stored title"', $fromVideo);
+        $both = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Headline', 'video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'facade']]);
+        self::assertStringContainsString('aria-label="Play: Stored title"', $both, 'The video title wins over the block headline.');
+        self::assertStringContainsString('class="vo-facade"', $untitled);
+        self::assertStringContainsString('aria-label="Play"', $untitled);
     }
 
     public function testCursorUrlDropsTrackingParameters(): void

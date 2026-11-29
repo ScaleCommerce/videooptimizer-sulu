@@ -495,6 +495,18 @@ class VideoOptimizerBlockRenderTest extends TestCase
         self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme(['controls' => false, 'autoplay' => true], [], false));
     }
 
+    public function testEveryNativePlayerIsNamed(): void
+    {
+        $resolver = $this->resolver();
+        $resolver->getPlayable('abc')->willReturn($this->playable());
+        $extension = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+
+        self::assertStringContainsString('<video aria-label="Stored &quot;title&quot;" class="vo-native"', $extension->renderNative(['uuid' => 'abc', 'title' => 'Stored "title"'], [], true, false, 'Headline'));
+        self::assertStringContainsString('aria-label="Headline"', $extension->renderNative(['uuid' => 'abc'], [], false, false, 'Headline'));
+        self::assertStringContainsString('aria-label="Video"', $extension->renderNative(['uuid' => 'abc'], [], true));
+        self::assertStringContainsString('aria-label="Video"', $extension->renderNative(['uuid' => 'abc', 'title' => '  '], [], false, true, '', 'de'));
+    }
+
     public function testBlockControlsOptionWinsOverTheme(): void
     {
         self::assertStringNotContainsString(' controls', $this->nativeWithTheme(['controls' => true], ['controls' => '0']));

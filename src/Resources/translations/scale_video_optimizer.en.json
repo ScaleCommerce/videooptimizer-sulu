@@ -8,6 +8,8 @@
     "pagination": "Video pages",
     "first": "First page",
     "next": "More videos",
-    "play": "Play video",
+    "play": "Play",
+    "play_title": "Play: %title%",
+    "video": "Video",
     "temporarily_unavailable": "This video is temporarily unavailable."
 }
