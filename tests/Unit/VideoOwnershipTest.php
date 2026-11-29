@@ -395,4 +395,63 @@ class VideoOwnershipTest extends TestCase
         self::assertTrue($item->isHit());
         self::assertSame(2, $item->get());
     }
+
+    public function testARejectedCursorShowsTheFirstPageLikeAnInvalidCursor(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->listVideosPage(null, 'stale-cursor', \Prophecy\Argument::cetera())->willThrow(new VideoOptimizerException('invalid cursor', 400));
+        $client->listVideosPage(null, null, \Prophecy\Argument::cetera())->willReturn(['videos' => [
+            ['uuid' => self::UUID, 'status' => 'ready', 'title' => 'First'],
+        ], 'next_cursor' => null, 'has_more' => false]);
+        $state = new EmbedRenderState();
+
+        $page = (new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), new ArrayAdapter(), $state))->page(null, null, 'stale-cursor');
+
+        self::assertFalse($page['error']);
+        self::assertSame('First', $page['items'][0]['title']);
+        self::assertFalse($state->isTemporary());
+        self::assertFalse($state->isDegraded());
+    }
+
+    public function testOtherCursorFailuresStayTemporary(): void
+    {
+        foreach ([429, 503] as $status) {
+            $client = $this->prophesize(VideoOptimizerClient::class);
+            $client->listVideosPage(\Prophecy\Argument::cetera())->willThrow(new VideoOptimizerException('x', $status));
+            $state = new EmbedRenderState();
+
+            $page = (new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), new ArrayAdapter(), $state))->page(null, null, 'abc');
+
+            self::assertTrue($page['error']);
+            self::assertTrue($state->isTemporary());
+        }
+    }
+
+    public function testAnEmbedLookupThatAnswers404DropsTheOwnershipVerdict(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->getVideo(self::UUID)->willReturn(['status' => 'ready', 'library_id' => self::LIBRARY])->shouldBeCalledTimes(2);
+        $client->getEmbed(self::UUID)->willThrow(new VideoOptimizerException('gone', 404));
+        $cache = new ArrayAdapter();
+        $ownership = new VideoOwnership($client->reveal(), $cache);
+        $resolver = new \Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver($client->reveal(), $cache, null, null, $ownership);
+
+        self::assertSame('ok', $ownership->check(self::UUID));
+        $resolver->getSources(self::UUID); // the video was deleted outside the site
+        self::assertSame('ok', $ownership->check(self::UUID), 'The second check looks the video up again (getVideo called twice).');
+    }
+
+    public function testAnEmbedOutageKeepsTheOwnershipVerdict(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->getVideo(self::UUID)->willReturn(['status' => 'ready', 'library_id' => self::LIBRARY])->shouldBeCalledTimes(1);
+        $client->getEmbed(self::UUID)->willThrow(new VideoOptimizerException('down', 503));
+        $cache = new ArrayAdapter();
+        $ownership = new VideoOwnership($client->reveal(), $cache);
+        $resolver = new \Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver($client->reveal(), $cache, null, null, $ownership);
+
+        $ownership->check(self::UUID);
+        $resolver->getSources(self::UUID);
+        $ownership->check(self::UUID);
+    }
 }
