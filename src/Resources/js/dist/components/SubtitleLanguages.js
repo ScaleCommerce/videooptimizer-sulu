@@ -43,7 +43,7 @@ var _components = require("sulu-admin-bundle/components");
 var _utils = require("sulu-admin-bundle/utils");
 var _permissions = require("../services/permissions");
 var _api = require("../services/api");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _initializerDefineProperty(e, i, r, l) { r && Object.defineProperty(e, i, { enumerable: r.enumerable, configurable: r.configurable, writable: r.writable, value: r.initializer ? r.initializer.call(l) : void 0 }); }
 function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
@@ -76,18 +76,26 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
     _initializerDefineProperty(_this, "code", _descriptor4, _this);
     _initializerDefineProperty(_this, "label", _descriptor5, _this);
     _initializerDefineProperty(_this, "pendingDelete", _descriptor6, _this);
-    _initializerDefineProperty(_this, "message", _descriptor7, _this);
     _this._unmounted = false;
-    _initializerDefineProperty(_this, "handleCode", _descriptor8, _this);
-    _initializerDefineProperty(_this, "handleLabel", _descriptor9, _this);
-    _initializerDefineProperty(_this, "add", _descriptor0, _this);
-    _initializerDefineProperty(_this, "askDelete", _descriptor1, _this);
-    _initializerDefineProperty(_this, "cancelDelete", _descriptor10, _this);
-    _initializerDefineProperty(_this, "confirmDelete", _descriptor11, _this);
+    _initializerDefineProperty(_this, "handleCode", _descriptor7, _this);
+    _initializerDefineProperty(_this, "handleLabel", _descriptor8, _this);
+    _initializerDefineProperty(_this, "add", _descriptor9, _this);
+    _initializerDefineProperty(_this, "askDelete", _descriptor0, _this);
+    _initializerDefineProperty(_this, "cancelDelete", _descriptor1, _this);
+    _initializerDefineProperty(_this, "confirmDelete", _descriptor10, _this);
     return _this;
   }
   _inherits(SubtitleLanguages, _React$Component);
   return _createClass(SubtitleLanguages, [{
+    key: "report",
+    value:
+    // Messages go to the top feedback region of the view (Settings), never to the bottom of the card.
+    function report(message) {
+      if (this.props.onMessage) {
+        this.props.onMessage(message);
+      }
+    }
+  }, {
     key: "componentDidMount",
     value: function componentDidMount() {
       var _this2 = this;
@@ -102,10 +110,10 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
           return;
         }
         _this2.loading = false;
-        _this2.message = {
+        _this2.report({
           type: 'error',
           text: (0, _api.errorText)(e)
-        };
+        });
       }));
     }
   }, {
@@ -144,21 +152,15 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
           }
         }, (0, _utils.translate)('scale_videooptimizer.delete')));
       })), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-actions",
-        style: {
-          alignItems: 'center',
-          flexWrap: 'wrap'
-        }
-      }, /*#__PURE__*/_react["default"].createElement("input", {
-        type: "text",
-        className: "vo-input vo-input--auto",
+        className: "vo-actions vo-actions--row"
+      }, /*#__PURE__*/_react["default"].createElement(_components.Input, {
+        id: "vo-subtitle-language-code",
         placeholder: (0, _utils.translate)('scale_videooptimizer.subtitle_language_code'),
         value: this.code,
         disabled: this.busy,
         onChange: this.handleCode
-      }), /*#__PURE__*/_react["default"].createElement("input", {
-        type: "text",
-        className: "vo-input vo-input--auto",
+      }), /*#__PURE__*/_react["default"].createElement(_components.Input, {
+        id: "vo-subtitle-language-label",
         placeholder: (0, _utils.translate)('scale_videooptimizer.subtitle_language_label'),
         value: this.label,
         disabled: this.busy,
@@ -169,13 +171,8 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
         loading: this.busy,
         disabled: !this.code.trim()
       }, (0, _utils.translate)('scale_videooptimizer.subtitle_language_add'))), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-hint",
-        style: {
-          padding: '4px 0 0'
-        }
-      }, (0, _utils.translate)('scale_videooptimizer.subtitle_language_help'))), this.message && /*#__PURE__*/_react["default"].createElement("div", {
-        className: 'vo-message vo-message--' + this.message.type
-      }, this.message.text), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
+        className: "vo-hint vo-hint--field"
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_language_help'))), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         open: !!this.pendingDelete,
         title: (0, _utils.translate)('scale_videooptimizer.subtitle_language_delete'),
         confirmText: (0, _utils.translate)('scale_videooptimizer.delete'),
@@ -230,34 +227,27 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
   initializer: function initializer() {
     return null;
   }
-}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "message", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return null;
-  }
-}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "handleCode", [_mobx.action], {
+}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "handleCode", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this4 = this;
-    return function (event) {
-      _this4.code = event.target.value;
+    return function (value) {
+      _this4.code = value || '';
     };
   }
-}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "handleLabel", [_mobx.action], {
+}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "handleLabel", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this5 = this;
-    return function (event) {
-      _this5.label = event.target.value;
+    return function (value) {
+      _this5.label = value || '';
     };
   }
-}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "add", [_mobx.action], {
+}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "add", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -269,7 +259,7 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
         return;
       }
       _this6.busy = true;
-      _this6.message = null;
+      _this6.report(null);
       (0, _api.createSubtitleLanguage)(code, _this6.label.trim()).then(function () {
         return (0, _api.getSubtitleLanguages)();
       }).then((0, _mobx.action)(function (languages) {
@@ -285,14 +275,14 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
           return;
         }
         _this6.busy = false;
-        _this6.message = {
+        _this6.report({
           type: 'error',
           text: (0, _api.errorText)(e)
-        };
+        });
       }));
     };
   }
-}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
+}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -302,7 +292,7 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
       _this7.pendingDelete = language;
     };
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
+}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -312,7 +302,7 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
       _this8.pendingDelete = null;
     };
   }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.action], {
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -324,7 +314,7 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
         return;
       }
       _this9.busy = true;
-      _this9.message = null;
+      _this9.report(null);
       (0, _api.deleteSubtitleLanguage)(language.code).then((0, _mobx.action)(function () {
         if (_this9._unmounted) {
           return;
@@ -340,10 +330,10 @@ var SubtitleLanguages = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__
         }
         _this9.busy = false;
         _this9.pendingDelete = null;
-        _this9.message = {
+        _this9.report({
           type: 'error',
           text: (0, _api.errorText)(e)
-        };
+        });
       }));
     };
   }

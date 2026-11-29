@@ -11,7 +11,6 @@ require("core-js/modules/es.array.is-array.js");
 require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.array.reduce.js");
 require("core-js/modules/es.array.reverse.js");
-require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.date.to-primitive.js");
 require("core-js/modules/es.function.bind.js");
 require("core-js/modules/es.number.constructor.js");
@@ -40,6 +39,8 @@ require("core-js/modules/es.array.concat.js");
 require("core-js/modules/es.array.filter.js");
 require("core-js/modules/es.array.join.js");
 require("core-js/modules/es.array.map.js");
+require("core-js/modules/es.array.slice.js");
+require("core-js/modules/es.array.some.js");
 require("core-js/modules/es.date.to-string.js");
 require("core-js/modules/es.function.name.js");
 require("core-js/modules/es.number.is-nan.js");
@@ -51,6 +52,7 @@ require("core-js/modules/es.string.trim.js");
 require("core-js/modules/esnext.iterator.constructor.js");
 require("core-js/modules/esnext.iterator.filter.js");
 require("core-js/modules/esnext.iterator.map.js");
+require("core-js/modules/esnext.iterator.some.js");
 var _react = _interopRequireDefault(require("react"));
 var _mobxReact = require("mobx-react");
 var _mobx = require("mobx");
@@ -59,12 +61,13 @@ var _utils = require("sulu-admin-bundle/utils");
 var _stores = require("sulu-admin-bundle/stores");
 var _VideoSubtitles = _interopRequireDefault(require("./VideoSubtitles"));
 var _Feedback = _interopRequireDefault(require("./Feedback"));
+var _FormField = _interopRequireDefault(require("./FormField"));
 var _SingleMediaSelectionOverlay = _interopRequireDefault(require("sulu-media-bundle/containers/SingleMediaSelectionOverlay"));
 var _api = require("../services/api");
 var _permissions = require("../services/permissions");
 var _locale = require("../services/locale");
 var _videoMeta = require("../services/videoMeta");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32, _descriptor33, _descriptor34, _descriptor35, _descriptor36;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
@@ -127,43 +130,60 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
     _initializerDefineProperty(_this, "confirmDelete", _descriptor10, _this);
     _initializerDefineProperty(_this, "mediaOverlayOpen", _descriptor11, _this);
     _initializerDefineProperty(_this, "playing", _descriptor12, _this);
+    _initializerDefineProperty(_this, "tab", _descriptor13, _this);
     // Locale for Sulu's media selection overlay: use the form's locale when embedded in a field,
     // otherwise fall back to the user's current content locale (standalone videos view).
     _this.mediaLocale = _this.props.locale || _mobx.observable.box(_stores.userStore.contentLocale);
     // Plain (non-observable) flag — guards async continuations after unmount, no @action needed.
     _this._unmounted = false;
     _this.disposeMessages = null;
-    _initializerDefineProperty(_this, "play", _descriptor13, _this);
-    _initializerDefineProperty(_this, "clearFeedback", _descriptor14, _this);
-    _initializerDefineProperty(_this, "refresh", _descriptor15, _this);
-    _initializerDefineProperty(_this, "handleTitleChange", _descriptor16, _this);
-    _initializerDefineProperty(_this, "toggleOption", _descriptor17, _this);
-    _initializerDefineProperty(_this, "handleTagsChange", _descriptor18, _this);
-    _initializerDefineProperty(_this, "handleMetadataChange", _descriptor19, _this);
-    _initializerDefineProperty(_this, "addMetadataRow", _descriptor20, _this);
-    _initializerDefineProperty(_this, "removeMetadataRow", _descriptor21, _this);
-    _initializerDefineProperty(_this, "save", _descriptor22, _this);
-    _initializerDefineProperty(_this, "pickThumbnail", _descriptor23, _this);
+    _initializerDefineProperty(_this, "play", _descriptor14, _this);
+    // Messages of the subtitle section: shown in the same top feedback region as everything else.
+    _initializerDefineProperty(_this, "handleSubtitleMessage", _descriptor15, _this);
+    _initializerDefineProperty(_this, "clearFeedback", _descriptor16, _this);
+    _initializerDefineProperty(_this, "refresh", _descriptor17, _this);
+    _initializerDefineProperty(_this, "handleTitleChange", _descriptor18, _this);
+    _initializerDefineProperty(_this, "setTab", _descriptor19, _this);
+    // Adds a known tag to the tag field (a suggestion button).
+    _initializerDefineProperty(_this, "addTag", _descriptor20, _this);
+    _initializerDefineProperty(_this, "setOption", _descriptor21, _this);
+    _initializerDefineProperty(_this, "handleTagsChange", _descriptor22, _this);
+    _initializerDefineProperty(_this, "handleMetadataChange", _descriptor23, _this);
+    _initializerDefineProperty(_this, "addMetadataRow", _descriptor24, _this);
+    _initializerDefineProperty(_this, "removeMetadataRow", _descriptor25, _this);
+    _initializerDefineProperty(_this, "save", _descriptor26, _this);
+    _initializerDefineProperty(_this, "pickThumbnail", _descriptor27, _this);
     // Re-activates the already-uploaded custom poster (source='custom') so the editor can switch
     // back to it after picking a generated thumbnail — without re-uploading.
-    _initializerDefineProperty(_this, "pickCustomPoster", _descriptor24, _this);
-    _this.handlePosterFile = function (event) {
-      var file = event.target.files && event.target.files[0];
-      if (file) {
-        _this.uploadPosterBlob(file);
+    _initializerDefineProperty(_this, "pickCustomPoster", _descriptor28, _this);
+    _this.handlePosterFile = function (file) {
+      if (!file) {
+        return;
       }
+      var type = (0, _api.posterContentType)(file.type, {
+        name: file.name
+      });
+      if (!type) {
+        (0, _mobx.action)(function () {
+          _this.error = (0, _utils.translate)('scale_videooptimizer.poster_unsupported_type');
+        })();
+        return;
+      }
+      _this.uploadPosterBlob(type === file.type ? file : new Blob([file], {
+        type: type
+      }));
     };
-    _initializerDefineProperty(_this, "openMediaOverlay", _descriptor25, _this);
-    _initializerDefineProperty(_this, "closeMediaOverlay", _descriptor26, _this);
+    _initializerDefineProperty(_this, "openMediaOverlay", _descriptor29, _this);
+    _initializerDefineProperty(_this, "closeMediaOverlay", _descriptor30, _this);
     // Picks an image from the Sulu media library and uploads it as the custom poster: the browser
     // fetches the (same-origin) media file and feeds it through the presigned poster pipeline.
-    _initializerDefineProperty(_this, "handleMediaSelect", _descriptor27, _this);
+    _initializerDefineProperty(_this, "handleMediaSelect", _descriptor31, _this);
     // Runs the presigned custom-poster pipeline for any File/Blob; the API activates it once processed.
-    _initializerDefineProperty(_this, "uploadPosterBlob", _descriptor28, _this);
-    _initializerDefineProperty(_this, "removeCustomPoster", _descriptor29, _this);
-    _initializerDefineProperty(_this, "askDelete", _descriptor30, _this);
-    _initializerDefineProperty(_this, "cancelDelete", _descriptor31, _this);
-    _initializerDefineProperty(_this, "doDelete", _descriptor32, _this);
+    _initializerDefineProperty(_this, "uploadPosterBlob", _descriptor32, _this);
+    _initializerDefineProperty(_this, "removeCustomPoster", _descriptor33, _this);
+    _initializerDefineProperty(_this, "askDelete", _descriptor34, _this);
+    _initializerDefineProperty(_this, "cancelDelete", _descriptor35, _this);
+    _initializerDefineProperty(_this, "doDelete", _descriptor36, _this);
     return _this;
   }
   _inherits(VideoDetail, _React$Component);
@@ -222,6 +242,13 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         }
         _this3.error = e.message || String(e);
       }));
+    }
+  }, {
+    key: "hasProblems",
+    get:
+    // The tags or metadata are not valid (the toolbar's Save waits until they are).
+    function get() {
+      return !!((0, _videoMeta.validateTags)((0, _videoMeta.parseTags)(this.tagsText)) || (0, _videoMeta.validateMetadata)(this.metadata));
     }
   }, {
     key: "renderPlayer",
@@ -304,23 +331,16 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }));
     }
   }, {
-    key: "render",
-    value: function render() {
+    key: "renderPosterTab",
+    value: function renderPosterTab(canEdit) {
       var _this4 = this;
       var source = this.video.poster && this.video.poster.source;
       var customStatus = this.video.poster && this.video.poster.custom_status;
       var customUrl = this.video.poster && this.video.poster.custom_url;
       var hasCustomPoster = customStatus === 'ready' && !!customUrl;
-      var OPTION_KEYS = ['responsive', 'autoplay', 'preload', 'loop', 'muted'];
-      var canEdit = (0, _permissions.can)('videos', 'edit');
-      var canDelete = (0, _permissions.can)('videos', 'delete');
       return /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-detail"
-      }, !this.props.onMessage && /*#__PURE__*/_react["default"].createElement(_Feedback["default"], {
-        error: this.error,
-        success: this.success,
-        onClose: this.clearFeedback
-      }), this.renderPlayer(), this.renderMeta(), /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-tabpanel"
+      }, /*#__PURE__*/_react["default"].createElement("span", {
         className: "vo-label",
         id: "vo-thumbnails-label"
       }, (0, _utils.translate)('scale_videooptimizer.thumbnails')), /*#__PURE__*/_react["default"].createElement("div", {
@@ -354,75 +374,95 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
             number: t.index + 1
           })
         }));
-      })), canEdit && /*#__PURE__*/_react["default"].createElement("label", {
+      })), canEdit && /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, /*#__PURE__*/_react["default"].createElement("span", {
         className: "vo-label",
-        htmlFor: "vo-poster-file"
-      }, (0, _utils.translate)('scale_videooptimizer.custom_poster')), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-actions",
-        style: {
-          marginTop: 0,
-          alignItems: 'center'
-        }
-      }, /*#__PURE__*/_react["default"].createElement("input", {
-        id: "vo-poster-file",
-        type: "file",
-        accept: "image/jpeg,image/png,image/webp",
+        id: "vo-poster-label"
+      }, (0, _utils.translate)('scale_videooptimizer.custom_poster')), /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-actions vo-actions--row",
+        role: "group",
+        "aria-labelledby": "vo-poster-label"
+      }, /*#__PURE__*/_react["default"].createElement(_components.FileUploadButton, {
+        accept: "image/*",
         disabled: this.busy === 'poster',
-        onChange: this.handlePosterFile
-      }), /*#__PURE__*/_react["default"].createElement(_components.Button, {
+        onUpload: this.handlePosterFile,
+        icon: "su-upload"
+      }, (0, _utils.translate)('scale_videooptimizer.upload_poster')), /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "secondary",
         onClick: this.openMediaOverlay,
         disabled: this.busy === 'poster'
       }, (0, _utils.translate)('scale_videooptimizer.choose_from_media')), hasCustomPoster && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "link",
         onClick: this.removeCustomPoster
-      }, (0, _utils.translate)('scale_videooptimizer.remove_custom_poster'))), this.status && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-upload-status"
-      }, this.status), /*#__PURE__*/_react["default"].createElement(_SingleMediaSelectionOverlay["default"], {
-        open: this.mediaOverlayOpen,
-        locale: this.mediaLocale,
-        types: ['image'],
-        onClose: this.closeMediaOverlay,
-        onConfirm: this.handleMediaSelect
-      }), /*#__PURE__*/_react["default"].createElement(_VideoSubtitles["default"], {
-        uuid: this.video.uuid,
-        readOnly: !canEdit
-      }), /*#__PURE__*/_react["default"].createElement("fieldset", {
-        className: "vo-fieldset",
-        disabled: !canEdit
-      }, /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label",
-        htmlFor: "vo-video-title"
-      }, (0, _utils.translate)('sulu_admin.title')), /*#__PURE__*/_react["default"].createElement("input", {
+      }, (0, _utils.translate)('scale_videooptimizer.remove_custom_poster')))), this.status && /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-upload-status",
+        role: "status"
+      }, this.status));
+    }
+  }, {
+    key: "renderDetailsTab",
+    value: function renderDetailsTab(canEdit) {
+      var _this5 = this;
+      var OPTION_KEYS = ['responsive', 'autoplay', 'preload', 'loop', 'muted'];
+      var problems = (0, _videoMeta.metadataRowProblems)(this.metadata);
+      var tags = (0, _videoMeta.parseTags)(this.tagsText);
+      var tagProblem = (0, _videoMeta.validateTags)(tags);
+      var suggestions = this.knownTags.filter(function (tag) {
+        return !tags.some(function (t) {
+          return t.toLowerCase() === tag.name.toLowerCase();
+        });
+      });
+      return /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-tabpanel"
+      }, this.renderPlayer(), this.renderMeta(), /*#__PURE__*/_react["default"].createElement(_FormField["default"], {
         id: "vo-video-title",
-        type: "text",
-        className: "vo-input",
+        label: (0, _utils.translate)('sulu_admin.title')
+      }, /*#__PURE__*/_react["default"].createElement(_components.Input, {
+        id: "vo-video-title",
         value: this.title,
-        onChange: this.handleTitleChange
-      }), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label",
-        htmlFor: "vo-video-tags"
-      }, (0, _utils.translate)('scale_videooptimizer.tags')), /*#__PURE__*/_react["default"].createElement("input", {
+        onChange: this.handleTitleChange,
+        disabled: !canEdit
+      })), /*#__PURE__*/_react["default"].createElement(_FormField["default"], {
         id: "vo-video-tags",
-        type: "text",
-        className: "vo-input",
-        list: "vo-known-tags",
+        label: (0, _utils.translate)('scale_videooptimizer.tags'),
+        help: (0, _utils.translate)('scale_videooptimizer.tags_help'),
+        error: tagProblem ? (0, _utils.translate)(tagProblem) : null
+      }, /*#__PURE__*/_react["default"].createElement(_components.Input, {
+        id: "vo-video-tags",
         value: this.tagsText,
         placeholder: (0, _utils.translate)('scale_videooptimizer.tags_placeholder'),
-        onChange: this.handleTagsChange
-      }), /*#__PURE__*/_react["default"].createElement("datalist", {
-        id: "vo-known-tags"
-      }, this.knownTags.map(function (tag) {
-        return /*#__PURE__*/_react["default"].createElement("option", {
+        onChange: this.handleTagsChange,
+        valid: !tagProblem,
+        disabled: !canEdit
+      }), canEdit && suggestions.length > 0 && /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-tag-suggestions",
+        role: "group",
+        "aria-label": (0, _utils.translate)('scale_videooptimizer.tags_known')
+      }, suggestions.slice(0, 12).map(function (tag) {
+        return /*#__PURE__*/_react["default"].createElement("button", {
           key: tag.name,
-          value: tag.name
-        });
-      })), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-hint",
-        style: {
-          padding: '4px 0 0'
-        }
-      }, (0, _utils.translate)('scale_videooptimizer.tags_help')), /*#__PURE__*/_react["default"].createElement("span", {
+          type: "button",
+          className: "vo-chip",
+          onClick: function onClick() {
+            return _this5.addTag(tag.name);
+          }
+        }, tag.name);
+      }))), /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-label",
+        id: "vo-options-label"
+      }, (0, _utils.translate)('scale_videooptimizer.player_options')), /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-option-checks",
+        role: "group",
+        "aria-labelledby": "vo-options-label"
+      }, OPTION_KEYS.map(function (key) {
+        return /*#__PURE__*/_react["default"].createElement(_components.Checkbox, {
+          key: key,
+          checked: !!_this5.options[key],
+          disabled: !canEdit,
+          onChange: function onChange(checked) {
+            return _this5.setOption(key, checked);
+          }
+        }, (0, _utils.translate)('scale_videooptimizer.option_' + key));
+      })), /*#__PURE__*/_react["default"].createElement("span", {
         className: "vo-label",
         id: "vo-metadata-label"
       }, (0, _utils.translate)('scale_videooptimizer.metadata')), /*#__PURE__*/_react["default"].createElement("div", {
@@ -433,69 +473,83 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         return /*#__PURE__*/_react["default"].createElement("div", {
           key: index,
           className: "vo-metadata__row"
-        }, /*#__PURE__*/_react["default"].createElement("input", {
-          type: "text",
-          className: "vo-input vo-input--auto",
-          "aria-label": (0, _utils.translate)('scale_videooptimizer.metadata_key'),
-          placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_key'),
+        }, /*#__PURE__*/_react["default"].createElement(_components.Input, {
+          id: 'vo-metadata-key-' + index,
           value: row.key,
-          onChange: function onChange(event) {
-            return _this4.handleMetadataChange(index, 'key', event.target.value);
+          placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_key'),
+          valid: !problems[index],
+          disabled: !canEdit,
+          onChange: function onChange(value) {
+            return _this5.handleMetadataChange(index, 'key', value || '');
           }
-        }), /*#__PURE__*/_react["default"].createElement("input", {
-          type: "text",
-          className: "vo-input vo-input--auto",
-          "aria-label": (0, _utils.translate)('scale_videooptimizer.metadata_value'),
-          placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_value'),
+        }), /*#__PURE__*/_react["default"].createElement(_components.Input, {
+          id: 'vo-metadata-value-' + index,
           value: row.value,
-          onChange: function onChange(event) {
-            return _this4.handleMetadataChange(index, 'value', event.target.value);
+          placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_value'),
+          valid: !problems[index],
+          disabled: !canEdit,
+          onChange: function onChange(value) {
+            return _this5.handleMetadataChange(index, 'value', value || '');
           }
-        }), /*#__PURE__*/_react["default"].createElement(_components.Button, {
+        }), canEdit && /*#__PURE__*/_react["default"].createElement(_components.Button, {
           skin: "link",
           onClick: function onClick() {
-            return _this4.removeMetadataRow(index);
+            return _this5.removeMetadataRow(index);
           }
-        }, (0, _utils.translate)('scale_videooptimizer.remove_video')));
-      }), /*#__PURE__*/_react["default"].createElement(_components.Button, {
+        }, (0, _utils.translate)('scale_videooptimizer.remove_video')), problems[index] && /*#__PURE__*/_react["default"].createElement("div", {
+          id: 'vo-metadata-problem-' + index,
+          className: "vo-field-error"
+        }, (0, _utils.translate)(problems[index])));
+      }), canEdit && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "secondary",
         onClick: this.addMetadataRow,
         disabled: this.metadata.length >= _videoMeta.MAX_METADATA
       }, (0, _utils.translate)('scale_videooptimizer.metadata_add'))), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-hint",
-        style: {
-          padding: '4px 0 0'
-        }
-      }, (0, _utils.translate)('scale_videooptimizer.metadata_help')), /*#__PURE__*/_react["default"].createElement("span", {
-        className: "vo-label",
-        id: "vo-options-label"
-      }, (0, _utils.translate)('scale_videooptimizer.player_options')), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-option-checks",
-        role: "group",
-        "aria-labelledby": "vo-options-label"
-      }, OPTION_KEYS.map(function (key) {
-        return /*#__PURE__*/_react["default"].createElement("label", {
-          key: key,
-          className: "vo-check"
-        }, /*#__PURE__*/_react["default"].createElement("input", {
-          type: "checkbox",
-          checked: !!_this4.options[key],
-          onChange: function onChange() {
-            return _this4.toggleOption(key);
-          }
-        }), (0, _utils.translate)('scale_videooptimizer.option_' + key));
-      }))), /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-hint vo-hint--field"
+      }, (0, _utils.translate)('scale_videooptimizer.metadata_help')));
+    }
+  }, {
+    key: "render",
+    value: function render() {
+      var _this6 = this;
+      var canEdit = (0, _permissions.can)('videos', 'edit');
+      var canDelete = (0, _permissions.can)('videos', 'delete');
+      var showActions = !this.props.hideActions;
+      return /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-detail"
+      }, !this.props.onMessage && /*#__PURE__*/_react["default"].createElement(_Feedback["default"], {
+        error: this.error,
+        success: this.success,
+        onClose: this.clearFeedback
+      }), /*#__PURE__*/_react["default"].createElement(_components.Tabs, {
+        selectedIndex: this.tab,
+        onSelect: this.setTab,
+        type: "inline"
+      }, /*#__PURE__*/_react["default"].createElement(_components.Tabs.Tab, null, (0, _utils.translate)('scale_videooptimizer.tab_details')), /*#__PURE__*/_react["default"].createElement(_components.Tabs.Tab, null, (0, _utils.translate)('scale_videooptimizer.tab_poster')), /*#__PURE__*/_react["default"].createElement(_components.Tabs.Tab, null, (0, _utils.translate)('scale_videooptimizer.subtitles'))), this.tab === 0 && this.renderDetailsTab(canEdit), this.tab === 1 && this.renderPosterTab(canEdit), this.tab === 2 && /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-tabpanel"
+      }, /*#__PURE__*/_react["default"].createElement(_VideoSubtitles["default"], {
+        uuid: this.video.uuid,
+        readOnly: !canEdit,
+        onMessage: this.handleSubtitleMessage
+      })), /*#__PURE__*/_react["default"].createElement(_SingleMediaSelectionOverlay["default"], {
+        open: this.mediaOverlayOpen,
+        locale: this.mediaLocale,
+        types: ['image'],
+        onClose: this.closeMediaOverlay,
+        onConfirm: this.handleMediaSelect
+      }), (showActions || this.props.onUse) && /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-actions"
-      }, canEdit && /*#__PURE__*/_react["default"].createElement(_components.Button, {
+      }, showActions && canEdit && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "primary",
         onClick: this.save,
-        loading: this.busy === 'save'
+        loading: this.busy === 'save',
+        disabled: this.hasProblems
       }, (0, _utils.translate)('sulu_admin.save')), this.props.onUse && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "primary",
         onClick: function onClick() {
-          return _this4.props.onUse(_this4.video);
+          return _this6.props.onUse(_this6.video);
         }
-      }, (0, _utils.translate)('scale_videooptimizer.use_video')), canDelete && /*#__PURE__*/_react["default"].createElement(_components.Button, {
+      }, (0, _utils.translate)('scale_videooptimizer.use_video')), showActions && canDelete && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "link",
         onClick: this.askDelete
       }, (0, _utils.translate)('scale_videooptimizer.delete'))), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
@@ -607,355 +661,245 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
   initializer: function initializer() {
     return false;
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "play", [_mobx.action], {
+}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "tab", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this5 = this;
-    return function () {
-      _this5.playing = true;
-    };
+    return 0;
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "clearFeedback", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this6 = this;
-    return function () {
-      _this6.error = null;
-      _this6.success = null;
-    };
-  }
-}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "refresh", [_mobx.action], {
+}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "play", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this7 = this;
-    return function (video) {
-      // The stable poster/thumbnail CDN URLs are cached; bump the cache-buster so the preview
-      // reflects the just-changed image instead of the browser's stale copy.
-      (0, _api.bumpCacheBust)();
-      // Drop back to the (updated) poster so a just-changed thumbnail is visible immediately.
-      _this7.playing = false;
-      _this7.video = video;
-      if (_this7.props.onChanged) {
-        _this7.props.onChanged(video);
-      }
+    return function () {
+      _this7.playing = true;
     };
   }
-}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "handleTitleChange", [_mobx.action], {
+}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "handleSubtitleMessage", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this8 = this;
-    return function (event) {
-      _this8.title = event.target.value;
+    return function (message) {
+      _this8.error = message && 'error' === message.type ? message.text : null;
+      _this8.success = message && 'error' !== message.type ? message.text : null;
     };
   }
-}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "toggleOption", [_mobx.action], {
+}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "clearFeedback", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this9 = this;
-    return function (key) {
-      _this9.options = _objectSpread(_objectSpread({}, _this9.options), {}, _defineProperty({}, key, !_this9.options[key]));
+    return function () {
+      _this9.error = null;
+      _this9.success = null;
     };
   }
-}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "handleTagsChange", [_mobx.action], {
+}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "refresh", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this0 = this;
-    return function (event) {
-      _this0.tagsText = event.target.value;
+    return function (video) {
+      // The stable poster/thumbnail CDN URLs are cached; bump the cache-buster so the preview
+      // reflects the just-changed image instead of the browser's stale copy.
+      (0, _api.bumpCacheBust)();
+      // Drop back to the (updated) poster so a just-changed thumbnail is visible immediately.
+      _this0.playing = false;
+      _this0.video = video;
+      if (_this0.props.onChanged) {
+        _this0.props.onChanged(video);
+      }
     };
   }
-}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "handleMetadataChange", [_mobx.action], {
+}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "handleTitleChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this1 = this;
-    return function (index, field, value) {
-      _this1.metadata = _this1.metadata.map(function (row, i) {
-        return i === index ? _objectSpread(_objectSpread({}, row), {}, _defineProperty({}, field, value)) : row;
-      });
+    return function (value) {
+      _this1.title = value || '';
     };
   }
-}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "addMetadataRow", [_mobx.action], {
+}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "setTab", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this10 = this;
-    return function () {
-      _this10.metadata = _this10.metadata.concat([{
-        key: '',
-        value: ''
-      }]);
+    return function (index) {
+      _this10.tab = index;
     };
   }
-}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "removeMetadataRow", [_mobx.action], {
+}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "addTag", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this11 = this;
-    return function (index) {
-      _this11.metadata = _this11.metadata.filter(function (row, i) {
-        return i !== index;
-      });
+    return function (name) {
+      var tags = (0, _videoMeta.parseTags)(_this11.tagsText);
+      if (!tags.some(function (tag) {
+        return tag.toLowerCase() === name.toLowerCase();
+      })) {
+        _this11.tagsText = tags.concat([name]).join(', ');
+      }
     };
   }
-}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
+}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "setOption", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this12 = this;
-    return function () {
-      var tags = (0, _videoMeta.parseTags)(_this12.tagsText);
-      var problem = (0, _videoMeta.validateTags)(tags) || (0, _videoMeta.validateMetadata)(_this12.metadata);
-      if (problem) {
-        _this12.error = (0, _utils.translate)(problem);
-        return;
-      }
-      // Tags replace the whole set and metadata is merged by the API: send only what changed.
-      var payload = {
-        title: _this12.title,
-        option: _this12.options
-      };
-      if (!(0, _videoMeta.sameTags)(tags, _this12.video.tags || [])) {
-        payload.tags = tags;
-      }
-      var patch = (0, _videoMeta.metadataPatch)(_this12.video.metadata, _this12.metadata);
-      if (patch) {
-        payload.metadata = patch;
-      }
-      _this12.busy = 'save';
-      _this12.error = null;
-      _this12.success = null;
-      (0, _api.updateVideo)(_this12.video.uuid, payload).then((0, _mobx.action)(function (video) {
-        if (_this12._unmounted) {
-          return;
-        }
-        _this12.busy = null;
-        _this12.tagsText = (video.tags || []).join(', ');
-        _this12.metadata = (0, _videoMeta.metadataRows)(video.metadata);
-        _this12.refresh(video);
-        _this12.success = (0, _utils.translate)('scale_videooptimizer.video_saved');
-      }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this12._unmounted) {
-          return;
-        }
-        _this12.busy = null;
-        _this12.error = e.message || String(e);
-      }));
+    return function (key, checked) {
+      _this12.options = _objectSpread(_objectSpread({}, _this12.options), {}, _defineProperty({}, key, !!checked));
     };
   }
-}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "pickThumbnail", [_mobx.action], {
+}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "handleTagsChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this13 = this;
-    return function (index) {
-      _this13.busy = 'thumb';
-      _this13.error = null;
-      (0, _api.selectThumbnail)(_this13.video.uuid, index).then(function () {
-        return (0, _api.pollVideo)(_this13.video.uuid, function (v) {
-          return (v.poster && v.poster.source) === 'thumbnail';
-        }, {
-          maxAttempts: POSTER_POLL_ATTEMPTS
-        });
-      }).then((0, _mobx.action)(function (video) {
-        if (_this13._unmounted) {
-          return;
-        }
-        _this13.busy = null;
-        _this13.refresh(video);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this13._unmounted) {
-          return;
-        }
-        _this13.busy = null;
-        _this13.error = e.message || String(e);
-      }));
+    return function (value) {
+      _this13.tagsText = value || '';
     };
   }
-}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "pickCustomPoster", [_mobx.action], {
+}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "handleMetadataChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this14 = this;
-    return function () {
-      _this14.busy = 'thumb';
-      _this14.error = null;
-      (0, _api.selectPoster)(_this14.video.uuid, {
-        source: 'custom'
-      }).then(function () {
-        return (0, _api.pollVideo)(_this14.video.uuid, function (v) {
-          return (v.poster && v.poster.source) === 'custom';
-        }, {
-          maxAttempts: POSTER_POLL_ATTEMPTS
-        });
-      }).then((0, _mobx.action)(function (video) {
-        if (_this14._unmounted) {
-          return;
-        }
-        _this14.busy = null;
-        _this14.refresh(video);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this14._unmounted) {
-          return;
-        }
-        _this14.busy = null;
-        _this14.error = e.message || String(e);
-      }));
+    return function (index, field, value) {
+      _this14.metadata = _this14.metadata.map(function (row, i) {
+        return i === index ? _objectSpread(_objectSpread({}, row), {}, _defineProperty({}, field, value)) : row;
+      });
     };
   }
-}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "openMediaOverlay", [_mobx.action], {
+}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "addMetadataRow", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this15 = this;
     return function () {
-      _this15.mediaOverlayOpen = true;
+      _this15.metadata = _this15.metadata.concat([{
+        key: '',
+        value: ''
+      }]);
     };
   }
-}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "closeMediaOverlay", [_mobx.action], {
+}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "removeMetadataRow", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this16 = this;
-    return function () {
-      _this16.mediaOverlayOpen = false;
+    return function (index) {
+      _this16.metadata = _this16.metadata.filter(function (row, i) {
+        return i !== index;
+      });
     };
   }
-}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "handleMediaSelect", [_mobx.action], {
+}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this17 = this;
-    return function (media) {
-      _this17.mediaOverlayOpen = false;
-      if (!media || !media.url) {
+    return function () {
+      var tags = (0, _videoMeta.parseTags)(_this17.tagsText);
+      var problem = (0, _videoMeta.validateTags)(tags) || (0, _videoMeta.validateMetadata)(_this17.metadata);
+      if (problem) {
+        _this17.error = (0, _utils.translate)(problem);
         return;
       }
-      _this17.busy = 'poster';
+      // Tags replace the whole set and metadata is merged by the API: send only what changed.
+      var payload = {
+        title: _this17.title,
+        option: _this17.options
+      };
+      if (!(0, _videoMeta.sameTags)(tags, _this17.video.tags || [])) {
+        payload.tags = tags;
+      }
+      var patch = (0, _videoMeta.metadataPatch)(_this17.video.metadata, _this17.metadata);
+      if (patch) {
+        payload.metadata = patch;
+      }
+      _this17.busy = 'save';
       _this17.error = null;
-      _this17.status = (0, _utils.translate)('scale_videooptimizer.uploading');
-      fetch(media.url, {
-        credentials: 'same-origin'
-      }).then(function (response) {
-        if (!response.ok) {
-          throw new Error('Could not load media (' + response.status + ')');
-        }
-        return response.blob();
-      }).then(function (blob) {
-        var type = (0, _api.posterContentType)(blob.type, media);
-        if (!type) {
-          throw new Error((0, _utils.translate)('scale_videooptimizer.poster_unsupported_type'));
-        }
-        return _this17.uploadPosterBlob(type === blob.type ? blob : new Blob([blob], {
-          type: type
-        }));
-      })["catch"]((0, _mobx.action)(function (e) {
+      _this17.success = null;
+      (0, _api.updateVideo)(_this17.video.uuid, payload).then((0, _mobx.action)(function (video) {
         if (_this17._unmounted) {
           return;
         }
         _this17.busy = null;
-        _this17.status = null;
+        _this17.tagsText = (video.tags || []).join(', ');
+        _this17.metadata = (0, _videoMeta.metadataRows)(video.metadata);
+        _this17.refresh(video);
+        _this17.success = (0, _utils.translate)('scale_videooptimizer.video_saved');
+      }))["catch"]((0, _mobx.action)(function (e) {
+        if (_this17._unmounted) {
+          return;
+        }
+        _this17.busy = null;
         _this17.error = e.message || String(e);
       }));
     };
   }
-}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "uploadPosterBlob", [_mobx.action], {
+}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "pickThumbnail", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this18 = this;
-    return function (blob) {
-      _this18.busy = 'poster';
+    return function (index) {
+      _this18.busy = 'thumb';
       _this18.error = null;
-      _this18.status = (0, _utils.translate)('scale_videooptimizer.uploading');
-      (0, _api.initiatePosterUpload)(_this18.video.uuid, {
-        contentType: blob.type,
-        fileSize: blob.size
-      }).then(function (data) {
-        return (0, _api.uploadPoster)(data.uploadUrl, blob).then(function () {
-          return (0, _api.completePosterUpload)(_this18.video.uuid, data.key);
-        });
-      }).then((0, _mobx.action)(function () {
-        if (_this18._unmounted) {
-          return;
-        }
-        _this18.status = (0, _utils.translate)('scale_videooptimizer.processing');
-      })).then(function () {
+      (0, _api.selectThumbnail)(_this18.video.uuid, index).then(function () {
         return (0, _api.pollVideo)(_this18.video.uuid, function (v) {
-          var status = v.poster && v.poster.custom_status;
-          return status === 'ready' || status === 'failed';
+          return (v.poster && v.poster.source) === 'thumbnail';
         }, {
           maxAttempts: POSTER_POLL_ATTEMPTS
-        });
-      }).then(function (video) {
-        if (video.poster && video.poster.custom_status === 'failed') {
-          throw new Error((0, _utils.translate)('scale_videooptimizer.poster_failed'));
-        }
-        // A processed custom poster normally becomes the active one on its own. Only if it did
-        // not, activate it once explicitly.
-        if ((video.poster && video.poster.source) === 'custom') {
-          return video;
-        }
-        return (0, _api.selectPoster)(_this18.video.uuid, {
-          source: 'custom'
-        }).then(function () {
-          return (0, _api.pollVideo)(_this18.video.uuid, function (v) {
-            return (v.poster && v.poster.source) === 'custom';
-          }, {
-            maxAttempts: POSTER_POLL_ATTEMPTS
-          });
         });
       }).then((0, _mobx.action)(function (video) {
         if (_this18._unmounted) {
           return;
         }
         _this18.busy = null;
-        _this18.status = null;
         _this18.refresh(video);
       }))["catch"]((0, _mobx.action)(function (e) {
         if (_this18._unmounted) {
           return;
         }
         _this18.busy = null;
-        _this18.status = null;
         _this18.error = e.message || String(e);
       }));
     };
   }
-}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "removeCustomPoster", [_mobx.action], {
+}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "pickCustomPoster", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this19 = this;
     return function () {
-      _this19.busy = 'poster';
+      _this19.busy = 'thumb';
       _this19.error = null;
-      (0, _api.deletePoster)(_this19.video.uuid).then(function () {
+      (0, _api.selectPoster)(_this19.video.uuid, {
+        source: 'custom'
+      }).then(function () {
         return (0, _api.pollVideo)(_this19.video.uuid, function (v) {
-          return (v.poster && v.poster.source) !== 'custom';
+          return (v.poster && v.poster.source) === 'custom';
         }, {
           maxAttempts: POSTER_POLL_ATTEMPTS
         });
@@ -974,50 +918,203 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }));
     };
   }
-}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
+}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "openMediaOverlay", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this20 = this;
     return function () {
-      _this20.confirmDelete = true;
+      _this20.mediaOverlayOpen = true;
     };
   }
-}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
+}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "closeMediaOverlay", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this21 = this;
     return function () {
-      _this21.confirmDelete = false;
+      _this21.mediaOverlayOpen = false;
     };
   }
-}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "doDelete", [_mobx.action], {
+}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "handleMediaSelect", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this22 = this;
-    return function () {
-      _this22.busy = 'delete';
-      (0, _api.deleteVideo)(_this22.video.uuid).then((0, _mobx.action)(function () {
+    return function (media) {
+      _this22.mediaOverlayOpen = false;
+      if (!media || !media.url) {
+        return;
+      }
+      _this22.busy = 'poster';
+      _this22.error = null;
+      _this22.status = (0, _utils.translate)('scale_videooptimizer.uploading');
+      fetch(media.url, {
+        credentials: 'same-origin'
+      }).then(function (response) {
+        if (!response.ok) {
+          throw new Error('Could not load media (' + response.status + ')');
+        }
+        return response.blob();
+      }).then(function (blob) {
+        var type = (0, _api.posterContentType)(blob.type, media);
+        if (!type) {
+          throw new Error((0, _utils.translate)('scale_videooptimizer.poster_unsupported_type'));
+        }
+        return _this22.uploadPosterBlob(type === blob.type ? blob : new Blob([blob], {
+          type: type
+        }));
+      })["catch"]((0, _mobx.action)(function (e) {
         if (_this22._unmounted) {
           return;
         }
         _this22.busy = null;
-        _this22.confirmDelete = false;
-        if (_this22.props.onDeleted) {
-          _this22.props.onDeleted();
+        _this22.status = null;
+        _this22.error = e.message || String(e);
+      }));
+    };
+  }
+}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "uploadPosterBlob", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this23 = this;
+    return function (blob) {
+      _this23.busy = 'poster';
+      _this23.error = null;
+      _this23.status = (0, _utils.translate)('scale_videooptimizer.uploading');
+      (0, _api.initiatePosterUpload)(_this23.video.uuid, {
+        contentType: blob.type,
+        fileSize: blob.size
+      }).then(function (data) {
+        return (0, _api.uploadPoster)(data.uploadUrl, blob).then(function () {
+          return (0, _api.completePosterUpload)(_this23.video.uuid, data.key);
+        });
+      }).then((0, _mobx.action)(function () {
+        if (_this23._unmounted) {
+          return;
+        }
+        _this23.status = (0, _utils.translate)('scale_videooptimizer.processing');
+      })).then(function () {
+        return (0, _api.pollVideo)(_this23.video.uuid, function (v) {
+          var status = v.poster && v.poster.custom_status;
+          return status === 'ready' || status === 'failed';
+        }, {
+          maxAttempts: POSTER_POLL_ATTEMPTS
+        });
+      }).then(function (video) {
+        if (video.poster && video.poster.custom_status === 'failed') {
+          throw new Error((0, _utils.translate)('scale_videooptimizer.poster_failed'));
+        }
+        // A processed custom poster normally becomes the active one on its own. Only if it did
+        // not, activate it once explicitly.
+        if ((video.poster && video.poster.source) === 'custom') {
+          return video;
+        }
+        return (0, _api.selectPoster)(_this23.video.uuid, {
+          source: 'custom'
+        }).then(function () {
+          return (0, _api.pollVideo)(_this23.video.uuid, function (v) {
+            return (v.poster && v.poster.source) === 'custom';
+          }, {
+            maxAttempts: POSTER_POLL_ATTEMPTS
+          });
+        });
+      }).then((0, _mobx.action)(function (video) {
+        if (_this23._unmounted) {
+          return;
+        }
+        _this23.busy = null;
+        _this23.status = null;
+        _this23.refresh(video);
+      }))["catch"]((0, _mobx.action)(function (e) {
+        if (_this23._unmounted) {
+          return;
+        }
+        _this23.busy = null;
+        _this23.status = null;
+        _this23.error = e.message || String(e);
+      }));
+    };
+  }
+}), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "removeCustomPoster", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this24 = this;
+    return function () {
+      _this24.busy = 'poster';
+      _this24.error = null;
+      (0, _api.deletePoster)(_this24.video.uuid).then(function () {
+        return (0, _api.pollVideo)(_this24.video.uuid, function (v) {
+          return (v.poster && v.poster.source) !== 'custom';
+        }, {
+          maxAttempts: POSTER_POLL_ATTEMPTS
+        });
+      }).then((0, _mobx.action)(function (video) {
+        if (_this24._unmounted) {
+          return;
+        }
+        _this24.busy = null;
+        _this24.refresh(video);
+      }))["catch"]((0, _mobx.action)(function (e) {
+        if (_this24._unmounted) {
+          return;
+        }
+        _this24.busy = null;
+        _this24.error = e.message || String(e);
+      }));
+    };
+  }
+}), _descriptor34 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this25 = this;
+    return function () {
+      _this25.confirmDelete = true;
+    };
+  }
+}), _descriptor35 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this26 = this;
+    return function () {
+      _this26.confirmDelete = false;
+    };
+  }
+}), _descriptor36 = _applyDecoratedDescriptor(_class2.prototype, "doDelete", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this27 = this;
+    return function () {
+      _this27.busy = 'delete';
+      (0, _api.deleteVideo)(_this27.video.uuid).then((0, _mobx.action)(function () {
+        if (_this27._unmounted) {
+          return;
+        }
+        _this27.busy = null;
+        _this27.confirmDelete = false;
+        if (_this27.props.onDeleted) {
+          _this27.props.onDeleted();
         }
       }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this22._unmounted) {
+        if (_this27._unmounted) {
           return;
         }
-        _this22.busy = null;
-        _this22.confirmDelete = false;
-        _this22.error = e.message || String(e);
+        _this27.busy = null;
+        _this27.confirmDelete = false;
+        _this27.error = e.message || String(e);
       }));
     };
   }

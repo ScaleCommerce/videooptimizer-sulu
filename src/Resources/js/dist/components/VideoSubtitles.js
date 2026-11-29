@@ -14,7 +14,6 @@ require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.date.to-primitive.js");
 require("core-js/modules/es.date.to-string.js");
 require("core-js/modules/es.function.bind.js");
-require("core-js/modules/es.function.name.js");
 require("core-js/modules/es.number.constructor.js");
 require("core-js/modules/es.object.create.js");
 require("core-js/modules/es.object.define-property.js");
@@ -22,8 +21,6 @@ require("core-js/modules/es.object.get-prototype-of.js");
 require("core-js/modules/es.object.keys.js");
 require("core-js/modules/es.object.set-prototype-of.js");
 require("core-js/modules/es.reflect.construct.js");
-require("core-js/modules/es.regexp.exec.js");
-require("core-js/modules/es.regexp.test.js");
 require("core-js/modules/es.regexp.to-string.js");
 require("core-js/modules/esnext.iterator.for-each.js");
 require("core-js/modules/esnext.iterator.reduce.js");
@@ -37,8 +34,11 @@ require("core-js/modules/es.array.filter.js");
 require("core-js/modules/es.array.find.js");
 require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.array.map.js");
+require("core-js/modules/es.function.name.js");
 require("core-js/modules/es.object.to-string.js");
 require("core-js/modules/es.promise.js");
+require("core-js/modules/es.regexp.exec.js");
+require("core-js/modules/es.regexp.test.js");
 require("core-js/modules/es.string.iterator.js");
 require("core-js/modules/esnext.iterator.constructor.js");
 require("core-js/modules/esnext.iterator.filter.js");
@@ -49,9 +49,10 @@ var _react = _interopRequireDefault(require("react"));
 var _mobxReact = require("mobx-react");
 var _mobx = require("mobx");
 var _components = require("sulu-admin-bundle/components");
+var _FormField = _interopRequireDefault(require("./FormField"));
 var _utils = require("sulu-admin-bundle/utils");
 var _api = require("../services/api");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
 function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
@@ -87,29 +88,32 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
     _initializerDefineProperty(_this, "languages", _descriptor2, _this);
     _initializerDefineProperty(_this, "loading", _descriptor3, _this);
     _initializerDefineProperty(_this, "busy", _descriptor4, _this);
-    _initializerDefineProperty(_this, "error", _descriptor5, _this);
-    _initializerDefineProperty(_this, "message", _descriptor6, _this);
-    _initializerDefineProperty(_this, "language", _descriptor7, _this);
-    _initializerDefineProperty(_this, "kind", _descriptor8, _this);
-    _initializerDefineProperty(_this, "isDefault", _descriptor9, _this);
-    _initializerDefineProperty(_this, "file", _descriptor0, _this);
-    _this.fileInput = /*#__PURE__*/_react["default"].createRef();
+    _initializerDefineProperty(_this, "language", _descriptor5, _this);
+    _initializerDefineProperty(_this, "kind", _descriptor6, _this);
+    _initializerDefineProperty(_this, "isDefault", _descriptor7, _this);
+    _initializerDefineProperty(_this, "file", _descriptor8, _this);
     _this._unmounted = false;
     // Picking a language that already has a track pre-fills its kind and default flag, so replacing the file
     // does not silently change them.
-    _initializerDefineProperty(_this, "selectLanguage", _descriptor1, _this);
-    _this.handleLanguage = function (event) {
-      _this.selectLanguage(event.target.value);
-    };
-    _initializerDefineProperty(_this, "handleKind", _descriptor10, _this);
-    _initializerDefineProperty(_this, "toggleDefault", _descriptor11, _this);
-    _initializerDefineProperty(_this, "handleFile", _descriptor12, _this);
-    _initializerDefineProperty(_this, "upload", _descriptor13, _this);
-    _initializerDefineProperty(_this, "remove", _descriptor14, _this);
+    _initializerDefineProperty(_this, "selectLanguage", _descriptor9, _this);
+    _initializerDefineProperty(_this, "handleKind", _descriptor0, _this);
+    _initializerDefineProperty(_this, "handleDefault", _descriptor1, _this);
+    _initializerDefineProperty(_this, "handleFile", _descriptor10, _this);
+    _initializerDefineProperty(_this, "upload", _descriptor11, _this);
+    _initializerDefineProperty(_this, "remove", _descriptor12, _this);
     return _this;
   }
   _inherits(VideoSubtitles, _React$Component);
   return _createClass(VideoSubtitles, [{
+    key: "report",
+    value:
+    // Messages go to the top feedback region of the view, never to the bottom of the form.
+    function report(message) {
+      if (this.props.onMessage) {
+        this.props.onMessage(message);
+      }
+    }
+  }, {
     key: "componentDidMount",
     value: function componentDidMount() {
       var _this2 = this;
@@ -129,7 +133,10 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
           return;
         }
         _this2.loading = false;
-        _this2.error = (0, _api.errorText)(e);
+        _this2.report({
+          type: 'error',
+          text: (0, _api.errorText)(e)
+        });
       }));
     }
   }, {
@@ -183,68 +190,67 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
         }, (0, _utils.translate)('scale_videooptimizer.subtitle_languages_missing'));
       }
       return /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-actions",
-        style: {
-          marginTop: 0,
-          alignItems: 'center',
-          flexWrap: 'wrap'
-        }
-      }, /*#__PURE__*/_react["default"].createElement("select", {
-        className: "vo-input vo-input--auto",
+        className: "vo-subtitle-form"
+      }, /*#__PURE__*/_react["default"].createElement(_FormField["default"], {
+        id: "vo-subtitle-language",
+        label: (0, _utils.translate)('scale_videooptimizer.subtitle_language'),
+        group: true
+      }, /*#__PURE__*/_react["default"].createElement(_components.SingleSelect, {
         value: this.language,
-        onChange: this.handleLanguage,
+        onChange: this.selectLanguage,
         disabled: this.busy
       }, this.languages.map(function (language) {
-        return /*#__PURE__*/_react["default"].createElement("option", {
+        return /*#__PURE__*/_react["default"].createElement(_components.SingleSelect.Option, {
           key: language.code,
           value: language.code
-        }, language.label || language.code, " (", language.code, ")");
-      })), /*#__PURE__*/_react["default"].createElement("select", {
-        className: "vo-input vo-input--auto",
+        }, (language.label || language.code) + ' (' + language.code + ')');
+      }))), /*#__PURE__*/_react["default"].createElement(_FormField["default"], {
+        id: "vo-subtitle-kind",
+        label: (0, _utils.translate)('scale_videooptimizer.subtitle_kind'),
+        group: true
+      }, /*#__PURE__*/_react["default"].createElement(_components.SingleSelect, {
         value: this.kind,
         onChange: this.handleKind,
         disabled: this.busy
-      }, /*#__PURE__*/_react["default"].createElement("option", {
+      }, /*#__PURE__*/_react["default"].createElement(_components.SingleSelect.Option, {
         value: "subtitles"
-      }, (0, _utils.translate)('scale_videooptimizer.subtitle_kind_subtitles')), /*#__PURE__*/_react["default"].createElement("option", {
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_kind_subtitles')), /*#__PURE__*/_react["default"].createElement(_components.SingleSelect.Option, {
         value: "captions"
-      }, (0, _utils.translate)('scale_videooptimizer.subtitle_kind_captions'))), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-check"
-      }, /*#__PURE__*/_react["default"].createElement("input", {
-        type: "checkbox",
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_kind_captions')))), /*#__PURE__*/_react["default"].createElement(_components.Checkbox, {
         checked: this.isDefault,
-        onChange: this.toggleDefault,
+        onChange: this.handleDefault,
         disabled: this.busy
-      }), (0, _utils.translate)('scale_videooptimizer.subtitle_default')), /*#__PURE__*/_react["default"].createElement("input", {
-        ref: this.fileInput,
-        type: "file",
-        accept: ".srt,.vtt,text/vtt",
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_default')), /*#__PURE__*/_react["default"].createElement("div", {
+        className: "vo-actions vo-actions--row"
+      }, /*#__PURE__*/_react["default"].createElement(_components.FileUploadButton, {
         disabled: this.busy,
-        onChange: this.handleFile
-      }), /*#__PURE__*/_react["default"].createElement(_components.Button, {
-        skin: "secondary",
+        onUpload: this.handleFile,
+        icon: "su-upload"
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_choose_file')), this.file && /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-file-name"
+      }, this.file.name), /*#__PURE__*/_react["default"].createElement(_components.Button, {
+        skin: "primary",
         onClick: this.upload,
         loading: this.busy,
         disabled: !this.file
-      }, (0, _utils.translate)('scale_videooptimizer.subtitle_upload')));
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_upload'))));
     }
   }, {
     key: "render",
     value: function render() {
       return /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-subtitles-section"
-      }, /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-subtitles-section",
+        role: "group",
+        "aria-labelledby": "vo-subtitles-label"
+      }, /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-label",
+        id: "vo-subtitles-label"
       }, (0, _utils.translate)('scale_videooptimizer.subtitles')), this.loading ? null : /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, this.renderList(), this.renderForm(), /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-hint",
         style: {
           padding: '4px 0 0'
         }
-      }, (0, _utils.translate)('scale_videooptimizer.subtitle_help'))), this.message && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-message vo-message--success"
-      }, this.message), this.error && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-message vo-message--error"
-      }, this.error));
+      }, (0, _utils.translate)('scale_videooptimizer.subtitle_help'))));
     }
   }]);
 }(_react["default"].Component), _descriptor = _applyDecoratedDescriptor(_class2.prototype, "subtitles", [_mobx.observable], {
@@ -275,49 +281,35 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
   initializer: function initializer() {
     return false;
   }
-}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "error", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return null;
-  }
-}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "message", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return null;
-  }
-}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "language", [_mobx.observable], {
+}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "language", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "kind", [_mobx.observable], {
+}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "kind", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return 'subtitles';
   }
-}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "isDefault", [_mobx.observable], {
+}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "isDefault", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "file", [_mobx.observable], {
+}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "file", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "selectLanguage", [_mobx.action], {
+}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "selectLanguage", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -332,37 +324,45 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
       _this4.isDefault = !!(existing && existing.is_default);
     };
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "handleKind", [_mobx.action], {
+}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "handleKind", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this5 = this;
-    return function (event) {
-      _this5.kind = event.target.value;
+    return function (value) {
+      _this5.kind = value;
     };
   }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "toggleDefault", [_mobx.action], {
+}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "handleDefault", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this6 = this;
-    return function () {
-      _this6.isDefault = !_this6.isDefault;
+    return function (checked) {
+      _this6.isDefault = !!checked;
     };
   }
-}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "handleFile", [_mobx.action], {
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "handleFile", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this7 = this;
-    return function (event) {
-      _this7.file = event.target.files && event.target.files[0] || null;
+    return function (file) {
+      if (file && !/\.(srt|vtt)$/i.test(file.name)) {
+        _this7.report({
+          type: 'error',
+          text: (0, _utils.translate)('scale_videooptimizer.subtitle_file_type')
+        });
+        return;
+      }
+      _this7.report(null);
+      _this7.file = file || null;
     };
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "upload", [_mobx.action], {
+}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "upload", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -373,8 +373,7 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
         return;
       }
       _this8.busy = true;
-      _this8.error = null;
-      _this8.message = null;
+      _this8.report(null);
       (0, _api.uploadSubtitle)(_this8.props.uuid, {
         file: _this8.file,
         language: _this8.language,
@@ -397,23 +396,26 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
         _this8.subtitles = subtitles;
         _this8.file = null;
         _this8.selectLanguage(_this8.language);
-        if (_this8.fileInput.current) {
-          _this8.fileInput.current.value = '';
-        }
         var skipped = result && result.skipped_cues;
-        _this8.message = skipped ? (0, _utils.translate)('scale_videooptimizer.subtitle_saved_skipped', {
-          count: skipped
-        }) : (0, _utils.translate)('scale_videooptimizer.subtitle_saved');
+        _this8.report({
+          type: 'success',
+          text: skipped ? (0, _utils.translate)('scale_videooptimizer.subtitle_saved_skipped', {
+            count: skipped
+          }) : (0, _utils.translate)('scale_videooptimizer.subtitle_saved')
+        });
       }))["catch"]((0, _mobx.action)(function (e) {
         if (_this8._unmounted) {
           return;
         }
         _this8.busy = false;
-        _this8.error = (0, _api.errorText)(e);
+        _this8.report({
+          type: 'error',
+          text: (0, _api.errorText)(e)
+        });
       }));
     };
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "remove", [_mobx.action], {
+}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "remove", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -421,8 +423,7 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
     var _this9 = this;
     return function (language) {
       _this9.busy = true;
-      _this9.error = null;
-      _this9.message = null;
+      _this9.report(null);
       (0, _api.deleteSubtitle)(_this9.props.uuid, language).then((0, _mobx.action)(function () {
         if (_this9._unmounted) {
           return;
@@ -436,7 +437,10 @@ var VideoSubtitles = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
           return;
         }
         _this9.busy = false;
-        _this9.error = (0, _api.errorText)(e);
+        _this9.report({
+          type: 'error',
+          text: (0, _api.errorText)(e)
+        });
       }));
     };
   }

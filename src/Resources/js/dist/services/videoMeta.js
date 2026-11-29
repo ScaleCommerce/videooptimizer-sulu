@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.MAX_TAGS = exports.MAX_METADATA = void 0;
 exports.metadataPatch = metadataPatch;
+exports.metadataRowProblems = metadataRowProblems;
 exports.metadataRows = metadataRows;
 exports.parseTags = parseTags;
 exports.sameTags = sameTags;
@@ -94,6 +95,33 @@ function validateMetadata(rows) {
     return 'scale_videooptimizer.metadata_too_many';
   }
   return null;
+}
+
+// Translation key of the problem of each row (same order as `rows`), or null: lets the form mark a bad key or
+// value right while typing instead of only on save. Completely empty rows are fine (they are ignored on save).
+function metadataRowProblems(rows) {
+  var counts = {};
+  rows.forEach(function (row) {
+    var key = row.key.trim();
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return rows.map(function (row) {
+    var key = row.key.trim();
+    var value = row.value.trim();
+    if (key === '' && value === '') {
+      return null;
+    }
+    if (!KEY_PATTERN.test(key)) {
+      return 'scale_videooptimizer.metadata_key_invalid';
+    }
+    if (counts[key] > 1) {
+      return 'scale_videooptimizer.metadata_key_duplicate';
+    }
+    if (value === '' || value.length > 64) {
+      return 'scale_videooptimizer.metadata_value_invalid';
+    }
+    return null;
+  });
 }
 
 // The API merges metadata: a key sent is set, a key with null is removed, keys left out stay.

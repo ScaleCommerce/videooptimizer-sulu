@@ -462,7 +462,7 @@ class Libraries extends React.Component<*> {
                 </div>
 
                 {library && (
-                    <div className="vo-meta">
+                    <dl className="vo-meta">
                         <div className="vo-meta__row">
                             <dt>{translate('scale_videooptimizer.videos_label')}</dt>
                             <dd>{library.video_count || 0}</dd>
@@ -475,12 +475,12 @@ class Libraries extends React.Component<*> {
                             <dt>{translate('scale_videooptimizer.created')}</dt>
                             <dd>{formatDate(library.created_at)}</dd>
                         </div>
-                        {!mediaManaged && (
-                            <span className="vo-badge vo-badge--muted">
-                                {translate('scale_videooptimizer.delivery_only')}
-                            </span>
-                        )}
-                    </div>
+                    </dl>
+                )}
+                {library && !mediaManaged && (
+                    <span className="vo-badge vo-badge--muted">
+                        {translate('scale_videooptimizer.delivery_only')}
+                    </span>
                 )}
 
                 <FormField id="vo-library-name" label={translate('scale_videooptimizer.library_name')}>
