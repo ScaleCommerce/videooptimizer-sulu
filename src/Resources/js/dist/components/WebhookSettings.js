@@ -32,14 +32,16 @@ Object.defineProperty(exports, "__esModule", {
 exports["default"] = void 0;
 require("core-js/modules/es.array.concat.js");
 require("core-js/modules/es.date.to-string.js");
+require("core-js/modules/es.string.trim.js");
 var _react = _interopRequireDefault(require("react"));
 var _mobxReact = require("mobx-react");
 var _mobx = require("mobx");
 var _components = require("sulu-admin-bundle/components");
 var _utils = require("sulu-admin-bundle/utils");
 var _permissions = require("../services/permissions");
+var _locale = require("../services/locale");
 var _api = require("../services/api");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _initializerDefineProperty(e, i, r, l) { r && Object.defineProperty(e, i, { enumerable: r.enumerable, configurable: r.configurable, writable: r.writable, value: r.initializer ? r.initializer.call(l) : void 0 }); }
 function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
@@ -57,7 +59,7 @@ function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf 
 function _applyDecoratedDescriptor(i, e, r, n, l) { var a = {}; return Object.keys(n).forEach(function (i) { a[i] = n[i]; }), a.enumerable = !!a.enumerable, a.configurable = !!a.configurable, ("value" in a || a.initializer) && (a.writable = !0), a = r.slice().reverse().reduce(function (r, n) { return n(i, e, r) || r; }, a), l && void 0 !== a.initializer && (a.value = a.initializer ? a.initializer.call(l) : void 0, a.initializer = void 0), void 0 === a.initializer ? (Object.defineProperty(i, e, a), null) : a; }
 function _initializerWarningHelper(r, e) { throw Error("Decorating class property failed. Please ensure that transform-class-properties is enabled and runs after the decorators transform."); }
 // Webhook receiver: shows the URL to enter in the VideoOptimizer app and takes its signing secret (write-only,
-// stored encrypted like the API token). The secret is saved together with the other settings.
+// stored encrypted like the API token) and has its own Save.
 var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/function (_React$Component) {
   function WebhookSettings() {
     var _this;
@@ -69,12 +71,11 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
     _initializerDefineProperty(_this, "copied", _descriptor, _this);
     _initializerDefineProperty(_this, "removing", _descriptor2, _this);
     _initializerDefineProperty(_this, "confirmRemove", _descriptor3, _this);
-    _initializerDefineProperty(_this, "error", _descriptor4, _this);
     _this.urlInput = /*#__PURE__*/_react["default"].createRef();
-    _initializerDefineProperty(_this, "copyUrl", _descriptor5, _this);
-    _initializerDefineProperty(_this, "askRemove", _descriptor6, _this);
-    _initializerDefineProperty(_this, "cancelRemove", _descriptor7, _this);
-    _initializerDefineProperty(_this, "doRemove", _descriptor8, _this);
+    _initializerDefineProperty(_this, "copyUrl", _descriptor4, _this);
+    _initializerDefineProperty(_this, "askRemove", _descriptor5, _this);
+    _initializerDefineProperty(_this, "cancelRemove", _descriptor6, _this);
+    _initializerDefineProperty(_this, "doRemove", _descriptor7, _this);
     return _this;
   }
   _inherits(WebhookSettings, _React$Component);
@@ -91,7 +92,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
         className: "vo-hint"
       }, (0, _utils.translate)('scale_videooptimizer.webhook_last', {
         event: last.event,
-        time: new Date(last.time * 1000).toLocaleString()
+        time: new Date(last.time * 1000).toLocaleString((0, _locale.userLocale)())
       }));
     }
   }, {
@@ -100,7 +101,10 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
       var _this$props = this.props,
         settings = _this$props.settings,
         secret = _this$props.secret,
-        onSecretChange = _this$props.onSecretChange;
+        onSecretChange = _this$props.onSecretChange,
+        onSave = _this$props.onSave,
+        saving = _this$props.saving,
+        ready = _this$props.ready;
       var canEdit = (0, _permissions.can)('settings', 'edit');
       return /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-card"
@@ -109,7 +113,8 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
       }, (0, _utils.translate)('scale_videooptimizer.webhook_intro')), /*#__PURE__*/_react["default"].createElement("div", {
         className: 'vo-status ' + (settings.webhookConfigured ? 'vo-status--ok' : 'vo-status--warn')
       }, settings.webhookConfigured ? (0, _utils.translate)('scale_videooptimizer.webhook_configured') : (0, _utils.translate)('scale_videooptimizer.webhook_missing')), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-webhook-url"
       }, (0, _utils.translate)('scale_videooptimizer.webhook_url')), /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-actions",
         style: {
@@ -117,6 +122,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
           alignItems: 'center'
         }
       }, /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-webhook-url",
         ref: this.urlInput,
         type: "text",
         className: "vo-input",
@@ -134,8 +140,10 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
           padding: '4px 0 0'
         }
       }, (0, _utils.translate)('scale_videooptimizer.webhook_url_help')), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-webhook-secret"
       }, (0, _utils.translate)('scale_videooptimizer.webhook_secret')), /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-webhook-secret",
         type: "password",
         className: "vo-input",
         value: secret,
@@ -145,15 +153,18 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
         },
         disabled: !canEdit,
         autoComplete: "off"
-      }), settings.webhookConfigured && /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, this.renderLastDelivery(), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
+      }), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-actions"
       }, /*#__PURE__*/_react["default"].createElement(_components.Button, {
+        skin: "primary",
+        onClick: onSave,
+        loading: saving,
+        disabled: !ready || !secret.trim()
+      }, (0, _utils.translate)('scale_videooptimizer.save')), settings.webhookConfigured && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "link",
         onClick: this.askRemove,
         disabled: this.removing
-      }, (0, _utils.translate)('scale_videooptimizer.webhook_remove')))), this.error && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-message vo-message--error"
-      }, this.error), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
+      }, (0, _utils.translate)('scale_videooptimizer.webhook_remove'))), settings.webhookConfigured && this.renderLastDelivery(), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         open: this.confirmRemove,
         title: (0, _utils.translate)('scale_videooptimizer.webhook_remove'),
         confirmText: (0, _utils.translate)('scale_videooptimizer.webhook_remove'),
@@ -185,14 +196,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
   initializer: function initializer() {
     return false;
   }
-}), _descriptor4 = _applyDecoratedDescriptor(_class2.prototype, "error", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return null;
-  }
-}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "copyUrl", [_mobx.action], {
+}), _descriptor4 = _applyDecoratedDescriptor(_class2.prototype, "copyUrl", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -216,7 +220,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
       }
     };
   }
-}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "askRemove", [_mobx.action], {
+}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "askRemove", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -226,7 +230,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
       _this3.confirmRemove = true;
     };
   }
-}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "cancelRemove", [_mobx.action], {
+}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "cancelRemove", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -236,7 +240,7 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
       _this4.confirmRemove = false;
     };
   }
-}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "doRemove", [_mobx.action], {
+}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "doRemove", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -244,15 +248,21 @@ var WebhookSettings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/
     var _this5 = this;
     return function () {
       _this5.removing = true;
-      _this5.error = null;
       (0, _api.clearWebhookSecret)().then((0, _mobx.action)(function (settings) {
         _this5.removing = false;
         _this5.confirmRemove = false;
         _this5.props.onChanged(settings);
+        _this5.props.onMessage({
+          type: 'success',
+          text: (0, _utils.translate)('scale_videooptimizer.webhook_removed')
+        });
       }))["catch"]((0, _mobx.action)(function (e) {
         _this5.removing = false;
         _this5.confirmRemove = false;
-        _this5.error = (0, _api.errorText)(e);
+        _this5.props.onMessage({
+          type: 'error',
+          text: (0, _api.errorText)(e)
+        });
       }));
     };
   }

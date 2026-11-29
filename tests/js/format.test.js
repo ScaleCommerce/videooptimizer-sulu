@@ -6,9 +6,14 @@ describe('format', () => {
         expect(formatBytes(0)).toBe('0 B');
         expect(formatBytes(-5)).toBe('0 B');
         expect(formatBytes(512)).toBe('512 B');
-        expect(formatBytes(1536)).toBe('1.5 KB');
-        expect(formatBytes(5 * 1024 ** 3)).toBe('5.0 GB');
-        expect(formatBytes(3 * 1024 ** 5)).toBe('3072.0 TB');
+        expect(formatBytes(1536, 'en')).toBe('1.5 KB');
+        expect(formatBytes(5 * 1024 ** 3, 'en')).toBe('5.0 GB');
+        expect(formatBytes(3 * 1024 ** 5, 'en')).toBe('3,072.0 TB');
+    });
+
+    it('formats byte sizes with the decimal separator of the locale', () => {
+        expect(formatBytes(1536, 'de')).toBe('1,5 KB');
+        expect(formatBytes(1536, 'en')).toBe('1.5 KB');
     });
 
     it('formats percentages with at most one decimal', () => {

@@ -84,6 +84,24 @@ class ContentElementsTest extends TestCase
         self::assertStringNotContainsString('Default clip', $html);
     }
 
+    #[DataProvider('notFoundUrls')]
+    public function testDetailFlagsANotFoundUrlForNoindexAnd404(string $uri): void
+    {
+        $this->renderState = new \Scale\VideoOptimizerBundle\Service\EmbedRenderState();
+        $this->render('vo_video_detail.html.twig', ['block' => ['video' => ['uuid' => self::UUID, 'title' => 'Default clip']]], $uri);
+
+        self::assertTrue($this->renderState->isNotFound());
+    }
+
+    public function testDetailDoesNotFlagAVideoOrTheDefaultVideo(): void
+    {
+        $this->renderState = new \Scale\VideoOptimizerBundle\Service\EmbedRenderState();
+        $this->render('vo_video_detail.html.twig', ['block' => ['video' => ['uuid' => self::UUID, 'title' => 'Default clip']]], '/video');
+        $this->render('vo_video_detail.html.twig', ['block' => []], '/video?vo_video=' . self::OTHER, [self::OTHER => 'Chosen video']);
+
+        self::assertFalse($this->renderState->isNotFound());
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -177,6 +195,8 @@ class ContentElementsTest extends TestCase
         $untitled = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
 
         self::assertStringContainsString('aria-label="Play: Our story"', $titled);
+        self::assertStringContainsString('data-vo-title="Our story"', $titled, 'The script titles the iframe it inserts.');
+        self::assertStringNotContainsString('data-vo-title', $untitled);
         self::assertStringContainsString('aria-label="Play: Stored title"', $fromVideo);
         $both = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Headline', 'video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'facade']]);
         self::assertStringContainsString('aria-label="Play: Stored title"', $both, 'The video title wins over the block headline.');
@@ -663,6 +683,8 @@ B"]]);
         self::assertStringContainsString('data-vo-chapters', $html);
     }
 
+    private ?\Scale\VideoOptimizerBundle\Service\EmbedRenderState $renderState = null;
+
     /**
      * @param array<string, mixed>                $context
      * @param array<string, string>               $titles  title per uuid; uuids without one count as unknown videos
@@ -710,7 +732,7 @@ B"]]);
         $provider = $this->prophesize(VideoListProvider::class);
         $provider->page(\Prophecy\Argument::cetera())->willReturn($list ?? ['items' => [], 'next' => null, 'error' => false]);
 
-        return new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $settings->reveal(), null, 'https://api.videooptimizer.eu/api/v1', $provider->reveal(), $translator, $ownership->reveal());
+        return new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $settings->reveal(), null, 'https://api.videooptimizer.eu/api/v1', $provider->reveal(), $translator, $ownership->reveal(), $this->renderState);
     }
 
     private function client(callable $callback): VideoOptimizerClient

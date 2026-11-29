@@ -7,6 +7,7 @@ namespace Scale\VideoOptimizerBundle\Twig;
 use Psr\Log\LoggerInterface;
 use Scale\VideoOptimizerBundle\Api\BaseUrlGuard;
 use Scale\VideoOptimizerBundle\EventListener\AssetInjectionListener;
+use Scale\VideoOptimizerBundle\Service\EmbedRenderState;
 use Scale\VideoOptimizerBundle\Service\SettingsManager;
 use Scale\VideoOptimizerBundle\Service\VideoListProvider;
 use Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver;
@@ -35,6 +36,7 @@ class VideoOptimizerExtension extends AbstractExtension
         private ?VideoListProvider $videoList = null,
         private ?TranslatorInterface $translator = null,
         private ?VideoOwnership $ownership = null,
+        private ?EmbedRenderState $renderState = null,
     ) {
     }
 
@@ -283,11 +285,15 @@ class VideoOptimizerExtension extends AbstractExtension
     public function verify(?string $uuid, ?string $libraryId = null): string
     {
         $uuid = VideoListProvider::uuid($uuid);
-        if (null === $uuid) {
-            return VideoOwnership::MISSING;
+        $verdict = null === $uuid ? VideoOwnership::MISSING
+            : (null === $this->ownership ? VideoOwnership::UNAVAILABLE : $this->ownership->check($uuid, $libraryId));
+        if (VideoOwnership::MISSING === $verdict) {
+            $this->renderState?->markNotFound(); // 404 + noindex (see EmbedPageCacheListener)
+        } elseif (VideoOwnership::OK === $verdict) {
+            $this->renderState?->markVideoShown();
         }
 
-        return null === $this->ownership ? VideoOwnership::UNAVAILABLE : $this->ownership->check($uuid, $libraryId);
+        return $verdict;
     }
 
     /**

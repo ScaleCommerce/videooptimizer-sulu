@@ -454,4 +454,20 @@ class VideoOwnershipTest extends TestCase
         $resolver->getSources(self::UUID);
         $ownership->check(self::UUID);
     }
+
+    public function testALibraryThatIsNotTheTokensIsLoggedOnce(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->getVideo(\Prophecy\Argument::any())->willThrow(new VideoOptimizerException('not found', 404));
+        $client->listLibraries()->willReturn([['id' => '11111111-1111-4111-8111-111111111111']])->shouldBeCalledTimes(1);
+        $logger = $this->prophesize(\Psr\Log\LoggerInterface::class);
+        $logger->warning(\Prophecy\Argument::containingString('Library ID'), \Prophecy\Argument::any())->shouldBeCalledTimes(1);
+        $ownership = new VideoOwnership($client->reveal(), new ArrayAdapter(), null, null, null, null, 30, 10, null, $logger->reveal());
+
+        $ownership->check(self::UUID, '22222222-2222-4222-8222-222222222222');
+        $ownership->check('99999999-2222-4333-8444-555555555555', '22222222-2222-4222-8222-222222222222');
+
+        $client->checkProphecyMethodsPredictions();
+        $logger->checkProphecyMethodsPredictions();
+    }
 }

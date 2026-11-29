@@ -27,6 +27,10 @@ import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
 import UploadProgress from '../components/UploadProgress';
 import TagFilter from '../components/TagFilter';
+import Feedback from '../components/Feedback';
+
+// After this long in "processing" the editor gets a hint (e.g. the library has no resolution at or below the source).
+const PROCESSING_SLOW_MS = 3 * 60 * 1000;
 
 @observer
 class Videos extends React.Component<*> {
@@ -42,10 +46,15 @@ class Videos extends React.Component<*> {
     @observable videos = [];
     @observable selected = null;
     @observable error = null;
+    // The libraries or the list could not be loaded (e.g. token rejected): no empty states or actions next to the error.
+    @observable loadFailed = false;
     @observable uploading = false;
     @observable uploadStatus = null;
     @observable uploadPercent = null;
     @observable uploadCancellable = false;
+    @observable uploadSlow = false;
+    @observable ingestSlow = false;
+    @observable success = null;
     @observable ingestSourceUrl = '';
     @observable ingestTitle = '';
     @observable ingesting = false;
@@ -64,6 +73,17 @@ class Videos extends React.Component<*> {
         }
     }
 
+    // pollVideo callback that shows the "taking longer than usual" hint once processing exceeds PROCESSING_SLOW_MS.
+    slowHintTicker(flag: 'uploadSlow' | 'ingestSlow') {
+        const started = Date.now();
+
+        return action(() => {
+            if (!this[flag] && Date.now() - started > PROCESSING_SLOW_MS) {
+                this[flag] = true;
+            }
+        });
+    }
+
     // Pages the video list with the API cursor; the loaded pages survive edits, deletions and uploads.
     pager = new VideoPager(getVideoPage, action((state) => {
         this.videos = state.items;
@@ -71,6 +91,7 @@ class Videos extends React.Component<*> {
         this.loadingVideos = state.loading;
         this.loadingMore = state.loadingMore;
         if (state.error) {
+            this.loadFailed = 0 === state.items.length;
             this.error = 428 === state.error.status
                 ? translate('scale_videooptimizer.not_configured')
                 : (state.error.message || String(state.error));
@@ -78,6 +99,13 @@ class Videos extends React.Component<*> {
     }));
 
     componentDidMount() {
+        this.load();
+    }
+
+    @action load = () => {
+        this.loading = true;
+        this.loadFailed = false;
+        this.error = null;
         getLibraries()
             .then(action((libraries) => {
                 this.libraries = libraries;
@@ -88,6 +116,7 @@ class Videos extends React.Component<*> {
             }))
             .catch(action((e) => {
                 this.loading = false;
+                this.loadFailed = true;
                 this.error = 428 === e.status
                     ? translate('scale_videooptimizer.not_configured')
                     : (e.message || String(e));
@@ -102,6 +131,7 @@ class Videos extends React.Component<*> {
         this.activeLibraryId = id;
         this.selected = null;
         this.error = null;
+        this.loadFailed = false;
         this.pager.load(this.filters());
     };
 
@@ -109,12 +139,14 @@ class Videos extends React.Component<*> {
         this.activeLibraryId = null;
         this.selected = null;
         this.error = null;
+        this.loadFailed = false;
         this.pager.load(this.filters());
     };
 
     @action selectTag = (tag) => {
         this.activeTag = tag;
         this.error = null;
+        this.loadFailed = false;
         this.pager.load(this.filters());
     };
 
@@ -126,8 +158,16 @@ class Videos extends React.Component<*> {
         return this.libraries.find((l) => l.id === this.activeLibraryId) || null;
     }
 
+    @action clearError = () => { this.error = null; this.success = null; };
+
+    // Messages of the video detail (it has no feedback bar of its own inside this view).
+    @action handleDetailMessage = (message) => {
+        this.error = message && 'error' === message.type ? message.text : null;
+        this.success = message && 'error' !== message.type ? message.text : null;
+    };
+
     @action open = (video) => { this.selected = video; };
-    @action back = () => { this.selected = null; };
+    @action back = () => { this.selected = null; this.error = null; this.success = null; };
     @action onChanged = (video) => { this.selected = video; this.pager.replace(video); };
     @action onDeleted = () => { const id = this.selected.uuid; this.selected = null; this.pager.remove(id); };
 
@@ -155,6 +195,7 @@ class Videos extends React.Component<*> {
         const controller = new AbortController();
         this.uploadController = controller;
         this.uploading = true;
+        this.uploadSlow = false;
         this.error = null;
         this.uploadStatus = translate('scale_videooptimizer.uploading');
         this.uploadPercent = 0;
@@ -195,7 +236,7 @@ class Videos extends React.Component<*> {
                     this.uploadPercent = null;
                     this.uploadCancellable = false;
                 }))
-                .then(() => pollVideo(upload.uuid, (v) => v.status === 'ready' || v.status === 'failed', {signal: controller.signal}))
+                .then(() => pollVideo(upload.uuid, (v) => v.status === 'ready' || v.status === 'failed', {signal: controller.signal, onTick: this.slowHintTicker('uploadSlow')}))
                 .then(action((video) => {
                     if (this.uploadController !== controller) {
                         return;
@@ -205,6 +246,7 @@ class Videos extends React.Component<*> {
                     this.uploadStatus = null;
                     this.uploadPercent = null;
                     this.uploadCancellable = false;
+                    this.uploadSlow = false;
                     if (video.status === 'failed') {
                         this.error = failureMessage(video);
                         return;
@@ -221,6 +263,7 @@ class Videos extends React.Component<*> {
                 this.uploadStatus = null;
                 this.uploadPercent = null;
                 this.uploadCancellable = false;
+                this.uploadSlow = false;
                 this.error = errorText(e);
             }));
     };
@@ -237,6 +280,7 @@ class Videos extends React.Component<*> {
         this.uploadStatus = null;
         this.uploadPercent = null;
         this.uploadCancellable = false;
+        this.uploadSlow = false;
     };
 
     @action handleIngestUrlChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
@@ -252,6 +296,7 @@ class Videos extends React.Component<*> {
             return;
         }
         this.ingesting = true;
+        this.ingestSlow = false;
         this.error = null;
         this.ingestStatus = translate('scale_videooptimizer.processing');
 
@@ -260,10 +305,11 @@ class Videos extends React.Component<*> {
             source_url: this.ingestSourceUrl.trim(),
             title: this.ingestTitle.trim() || undefined,
         })
-            .then((result) => pollVideo(result.uuid, (v) => v.status === 'ready' || v.status === 'failed')
+            .then((result) => pollVideo(result.uuid, (v) => v.status === 'ready' || v.status === 'failed', {onTick: this.slowHintTicker('ingestSlow')})
                 .then(action((video) => {
                     this.ingesting = false;
                     this.ingestStatus = null;
+                    this.ingestSlow = false;
                     if (video.status === 'failed') {
                         this.error = failureMessage(video);
                         return;
@@ -275,6 +321,7 @@ class Videos extends React.Component<*> {
             .catch(action((e) => {
                 this.ingesting = false;
                 this.ingestStatus = null;
+                this.ingestSlow = false;
                 this.error = errorText(e);
             }));
     };
@@ -302,6 +349,16 @@ class Videos extends React.Component<*> {
         const videos = this.videos;
 
         if (videos.length === 0) {
+            // A failed load is explained by the error above, not by "no videos yet".
+            if (this.loadFailed) {
+                return (
+                    <div className="vo-empty">
+                        {translate('scale_videooptimizer.load_failed')}
+                        <div className="vo-actions"><Button skin="secondary" onClick={this.load}>{translate('scale_videooptimizer.retry')}</Button></div>
+                    </div>
+                );
+            }
+
             return <div className="vo-empty">{translate('scale_videooptimizer.no_videos_anywhere')}</div>;
         }
 
@@ -329,9 +386,10 @@ class Videos extends React.Component<*> {
     renderIngestForm() {
         return (
             <React.Fragment>
-                <label className="vo-label">{translate('scale_videooptimizer.ingest_from_url')}</label>
+                <label className="vo-label" htmlFor="vo-ingest-url">{translate('scale_videooptimizer.ingest_from_url')}</label>
                 <div className="vo-actions" style={{marginTop: 0, flexWrap: 'wrap'}}>
                     <input
+                        id="vo-ingest-url"
                         type="url"
                         className="vo-input"
                         placeholder={translate('scale_videooptimizer.source_url')}
@@ -342,6 +400,7 @@ class Videos extends React.Component<*> {
                     <input
                         type="text"
                         className="vo-input"
+                        aria-label={translate('sulu_admin.title')}
                         placeholder={translate('sulu_admin.title')}
                         value={this.ingestTitle}
                         disabled={this.ingesting}
@@ -357,7 +416,8 @@ class Videos extends React.Component<*> {
                     </Button>
                 </div>
                 <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.ingest_url_help')}</div>
-                {this.ingestStatus && <div className="vo-upload-status">{this.ingestStatus}</div>}
+                {this.ingestStatus && <div className="vo-upload-status" role="status">{this.ingestStatus}</div>}
+                {this.ingesting && this.ingestSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
             </React.Fragment>
         );
     }
@@ -379,10 +439,11 @@ class Videos extends React.Component<*> {
                     style={{display: 'none'}}
                     onChange={this.handleFileChange}
                 />
+                <Feedback error={this.error} success={this.success} onClose={this.clearError} />
                 {this.selected ? (
                     <React.Fragment>
                         <button type="button" className="vo-back" onClick={this.back}>← {translate('scale_videooptimizer.back')}</button>
-                        <VideoDetail video={this.selected} onChanged={this.onChanged} onDeleted={this.onDeleted} />
+                        <VideoDetail video={this.selected} onMessage={this.handleDetailMessage} onChanged={this.onChanged} onDeleted={this.onDeleted} />
                     </React.Fragment>
                 ) : (
                     <React.Fragment>
@@ -398,8 +459,9 @@ class Videos extends React.Component<*> {
                         </div>
 
                         <UploadProgress status={this.uploadStatus} percent={this.uploadPercent} onCancel={this.uploadCancellable ? this.cancelUpload : null} />
+                        {this.uploading && this.uploadSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
 
-                        {activeLibrary && can('videos', 'add') && this.renderIngestForm()}
+                        {activeLibrary && !this.loadFailed && can('videos', 'add') && this.renderIngestForm()}
 
                         <TagFilter tags={this.tags} value={this.activeTag} onChange={this.selectTag} />
 
@@ -407,7 +469,6 @@ class Videos extends React.Component<*> {
                     </React.Fragment>
                 )}
 
-                {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
             </div>
         );
     }

@@ -92,6 +92,7 @@
             <argument>%scale_video_optimizer.lookup_budget_site%</argument>
             <argument>%scale_video_optimizer.lookup_budget_client%</argument>
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
+            <argument type="service" id="logger" on-invalid="null"/>
         </service>
 
         <service id="Scale\VideoOptimizerBundle\Service\OwnershipIndex">
@@ -128,6 +129,7 @@
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\VideoListProvider"/>
             <argument type="service" id="translator" on-invalid="null"/>
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\VideoOwnership"/>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\EmbedRenderState"/>
             <tag name="twig.extension"/>
         </service>
 

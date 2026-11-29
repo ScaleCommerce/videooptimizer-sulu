@@ -5,6 +5,7 @@ import {observable, action} from 'mobx';
 import {Button, Dialog} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import {can} from '../services/permissions';
+import {userLocale} from '../services/locale';
 import {clearWebhookSecret, errorText} from '../services/api';
 
 type Props = {
@@ -14,16 +15,22 @@ type Props = {
     onChanged: (settings: Object) => void,
     secret: string,
     onSecretChange: (value: string) => void,
+    // Saves the secret on its own (without the token card's fields).
+    onSave: () => void,
+    saving: boolean,
+    // The settings were loaded; saving needs them.
+    ready: boolean,
+    // Reports the outcome of removing the secret: {type: 'success' | 'error', text}.
+    onMessage: (message: Object) => void,
 };
 
 // Webhook receiver: shows the URL to enter in the VideoOptimizer app and takes its signing secret (write-only,
-// stored encrypted like the API token). The secret is saved together with the other settings.
+// stored encrypted like the API token) and has its own Save.
 @observer
 class WebhookSettings extends React.Component<Props> {
     @observable copied = false;
     @observable removing = false;
     @observable confirmRemove = false;
-    @observable error = null;
 
     urlInput = React.createRef();
 
@@ -48,17 +55,17 @@ class WebhookSettings extends React.Component<Props> {
 
     @action doRemove = () => {
         this.removing = true;
-        this.error = null;
         clearWebhookSecret()
             .then(action((settings) => {
                 this.removing = false;
                 this.confirmRemove = false;
                 this.props.onChanged(settings);
+                this.props.onMessage({type: 'success', text: translate('scale_videooptimizer.webhook_removed')});
             }))
             .catch(action((e) => {
                 this.removing = false;
                 this.confirmRemove = false;
-                this.error = errorText(e);
+                this.props.onMessage({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -70,13 +77,13 @@ class WebhookSettings extends React.Component<Props> {
 
         return (
             <div className="vo-hint">
-                {translate('scale_videooptimizer.webhook_last', {event: last.event, time: new Date(last.time * 1000).toLocaleString()})}
+                {translate('scale_videooptimizer.webhook_last', {event: last.event, time: new Date(last.time * 1000).toLocaleString(userLocale())})}
             </div>
         );
     }
 
     render() {
-        const {settings, secret, onSecretChange} = this.props;
+        const {settings, secret, onSecretChange, onSave, saving, ready} = this.props;
         const canEdit = can('settings', 'edit');
 
         return (
@@ -90,17 +97,18 @@ class WebhookSettings extends React.Component<Props> {
                         : translate('scale_videooptimizer.webhook_missing')}
                 </div>
 
-                <label className="vo-label">{translate('scale_videooptimizer.webhook_url')}</label>
+                <label className="vo-label" htmlFor="vo-webhook-url">{translate('scale_videooptimizer.webhook_url')}</label>
                 <div className="vo-actions" style={{marginTop: 0, alignItems: 'center'}}>
-                    <input ref={this.urlInput} type="text" className="vo-input" readOnly value={settings.webhookUrl || ''} onFocus={(event) => event.target.select()} />
+                    <input id="vo-webhook-url" ref={this.urlInput} type="text" className="vo-input" readOnly value={settings.webhookUrl || ''} onFocus={(event) => event.target.select()} />
                     <Button skin="secondary" onClick={this.copyUrl}>
                         {this.copied ? translate('scale_videooptimizer.copied') : translate('scale_videooptimizer.copy')}
                     </Button>
                 </div>
                 <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.webhook_url_help')}</div>
 
-                <label className="vo-label">{translate('scale_videooptimizer.webhook_secret')}</label>
+                <label className="vo-label" htmlFor="vo-webhook-secret">{translate('scale_videooptimizer.webhook_secret')}</label>
                 <input
+                    id="vo-webhook-secret"
                     type="password"
                     className="vo-input"
                     value={secret}
@@ -110,20 +118,19 @@ class WebhookSettings extends React.Component<Props> {
                     autoComplete="off"
                 />
 
-                {settings.webhookConfigured && (
-                    <React.Fragment>
-                        {this.renderLastDelivery()}
-                        {canEdit && (
-                            <div className="vo-actions">
-                                <Button skin="link" onClick={this.askRemove} disabled={this.removing}>
-                                    {translate('scale_videooptimizer.webhook_remove')}
-                                </Button>
-                            </div>
+                {canEdit && (
+                    <div className="vo-actions">
+                        <Button skin="primary" onClick={onSave} loading={saving} disabled={!ready || !secret.trim()}>
+                            {translate('scale_videooptimizer.save')}
+                        </Button>
+                        {settings.webhookConfigured && (
+                            <Button skin="link" onClick={this.askRemove} disabled={this.removing}>
+                                {translate('scale_videooptimizer.webhook_remove')}
+                            </Button>
                         )}
-                    </React.Fragment>
+                    </div>
                 )}
-
-                {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
+                {settings.webhookConfigured && this.renderLastDelivery()}
 
                 <Dialog
                     open={this.confirmRemove}

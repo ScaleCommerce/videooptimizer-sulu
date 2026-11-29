@@ -11,17 +11,19 @@ exports.utcDay = utcDay;
 require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.date.to-iso-string.js");
 require("core-js/modules/es.date.to-string.js");
-require("core-js/modules/es.number.to-fixed.js");
 // Number and date formatting shared by the admin views.
-// Formats a byte count as a human-readable size (e.g. 1536 -> "1.5 KB").
-function formatBytes(bytes) {
+// Formats a byte count as a human-readable size (e.g. 1536 -> "1.5 KB"), decimal separator by locale (default: the browser's).
+function formatBytes(bytes, locale) {
   if (!bytes || bytes <= 0) {
     return '0 B';
   }
   var units = ['B', 'KB', 'MB', 'GB', 'TB'];
   var exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   var value = bytes / Math.pow(1024, exponent);
-  return (exponent === 0 ? value : value.toFixed(1)) + ' ' + units[exponent];
+  return (exponent === 0 ? value : new Intl.NumberFormat(locale || undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }).format(value)) + ' ' + units[exponent];
 }
 
 // 78.24 -> "78.2" (locale-aware decimal separator); non-numbers give "0".

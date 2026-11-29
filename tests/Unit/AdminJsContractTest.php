@@ -94,4 +94,73 @@ final class AdminJsContractTest extends TestCase
         }
         self::assertStringContainsString('scale_videooptimizer.cancel_upload', self::read($root . 'components/UploadProgress.js'));
     }
+
+    #[DataProvider('roots')]
+    public function testViewsShowFeedbackAtTheTopInSulusSnackbar(string $root): void
+    {
+        $feedback = self::read($root . 'components/Feedback.js');
+        self::assertStringContainsString('sulu-admin-bundle/components/Snackbar', $feedback);
+        self::assertStringContainsString('sticky', self::read($root . 'styles.css'));
+        self::assertMatchesRegularExpression('/role[=:]\s*["\']alert["\']/', $feedback, 'Errors announce as alert.');
+        self::assertMatchesRegularExpression('/role[=:]\s*["\']status["\']/', $feedback, 'The rest as status; both regions stay mounted.');
+        self::assertStringContainsString('onMessage', self::read($root . 'views/Videos.js'), 'The detail reports to the view: one feedback bar per view.');
+
+        foreach (['views/Videos.js', 'views/Libraries.js', 'views/Settings.js', 'components/VideoDetail.js'] as $file) {
+            $code = self::read($root . $file);
+            self::assertStringContainsString('Feedback', $code, $file);
+            self::assertStringNotContainsString('vo-message vo-message--error', $code, $file . ': messages go through Feedback, not a block at the page bottom.');
+        }
+        self::assertStringContainsString('video_saved', self::read($root . 'components/VideoDetail.js'));
+        self::assertStringContainsString('library_saved', self::read($root . 'views/Libraries.js'));
+    }
+
+    #[DataProvider('roots')]
+    public function testTheWebhookSecretHasItsOwnSave(string $root): void
+    {
+        self::assertStringContainsString('onSave', self::read($root . 'components/WebhookSettings.js'));
+        $settings = self::read($root . 'views/Settings.js');
+        self::assertStringContainsString('handleSaveWebhook', $settings);
+        self::assertStringContainsString('fresh.defaultLibraryId', $settings, 'A webhook-only save sends the freshly read defaults, never a stale copy.');
+        self::assertStringContainsString('ready', self::read($root . 'components/WebhookSettings.js'), 'No save before the settings are loaded.');
+    }
+
+    #[DataProvider('roots')]
+    public function testAFailedLoadShowsNoEmptyStateOrCreateAction(string $root): void
+    {
+        self::assertStringContainsString('loadFailed', self::read($root . 'views/Videos.js'));
+        self::assertStringContainsString('loadFailed', self::read($root . 'views/Libraries.js'));
+        self::assertStringContainsString('scale_videooptimizer.retry', self::read($root . 'views/Videos.js'));
+        self::assertStringContainsString('scale_videooptimizer.retry', self::read($root . 'views/Libraries.js'));
+    }
+
+    #[DataProvider('roots')]
+    public function testSlowProcessingGetsAHint(string $root): void
+    {
+        $videos = self::read($root . 'views/Videos.js');
+        self::assertStringContainsString('processing_slow_hint', $videos);
+        self::assertStringContainsString('PROCESSING_SLOW_MS', $videos);
+        self::assertStringContainsString('uploadSlow', $videos, 'Upload and URL import have separate flags.');
+        self::assertStringContainsString('ingestSlow', $videos);
+    }
+
+    #[DataProvider('roots')]
+    public function testDetailControlsAreNamedForAssistiveTechnology(string $root): void
+    {
+        $detail = self::read($root . 'components/VideoDetail.js');
+        self::assertStringContainsString("scale_videooptimizer.play_video'", $detail, 'The preview button plays; it does not "use" the video.');
+        self::assertMatchesRegularExpression('/htmlFor[=:]\s*["\']vo-video-title["\']/', $detail);
+        self::assertStringContainsString('aria-pressed', $detail);
+        self::assertStringContainsString('thumbnail_n', $detail);
+        self::assertStringContainsString('aria-pressed', self::read($root . 'views/Libraries.js'));
+    }
+
+    public function testCountsUseIcuPlurals(): void
+    {
+        foreach (['en', 'de'] as $locale) {
+            $json = (string) file_get_contents(\dirname(__DIR__, 2) . '/src/Resources/translations/admin.' . $locale . '.json');
+            self::assertStringNotContainsString('(s)', $json, $locale);
+            self::assertStringNotContainsString('(en)', $json, $locale);
+            self::assertStringContainsString('{count, plural,', $json, $locale);
+        }
+    }
 }

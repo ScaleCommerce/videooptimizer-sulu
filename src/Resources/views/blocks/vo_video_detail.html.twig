@@ -12,7 +12,8 @@
     {% set state = uuid ? 'ok' : 'missing' %}
 {% else %}
     {% set uuid = requested is iterable ? null : video_optimizer_uuid(requested) %}
-    {% set state = uuid ? video_optimizer_verify(uuid, block.libraryId|default(null)) : 'missing' %}
+    {# Also called without a valid uuid: that is a "not found" the page must flag (404, noindex). #}
+    {% set state = video_optimizer_verify(uuid, block.libraryId|default(null)) %}
 {% endif %}
 {% set title = state == 'ok' ? video_optimizer_title(uuid) : null %}
 {# The detail video is the main content (LCP): no fade-in. #}
