@@ -39,8 +39,9 @@ var _utils = require("sulu-admin-bundle/utils");
 var _permissions = require("../services/permissions");
 var _SubtitleLanguages = _interopRequireDefault(require("../components/SubtitleLanguages"));
 var _WebhookSettings = _interopRequireDefault(require("../components/WebhookSettings"));
+var _Feedback = _interopRequireDefault(require("../components/Feedback"));
 var _api = require("../services/api");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _initializerDefineProperty(e, i, r, l) { r && Object.defineProperty(e, i, { enumerable: r.enumerable, configurable: r.configurable, writable: r.writable, value: r.initializer ? r.initializer.call(l) : void 0 }); }
 function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
@@ -66,27 +67,35 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
     }
     _this = _callSuper(this, Settings, [].concat(args));
     _initializerDefineProperty(_this, "loading", _descriptor, _this);
-    _initializerDefineProperty(_this, "saving", _descriptor2, _this);
-    _initializerDefineProperty(_this, "removing", _descriptor3, _this);
-    _initializerDefineProperty(_this, "showRemoveDialog", _descriptor4, _this);
-    _initializerDefineProperty(_this, "configured", _descriptor5, _this);
-    _initializerDefineProperty(_this, "token", _descriptor6, _this);
-    _initializerDefineProperty(_this, "defaultLibraryId", _descriptor7, _this);
-    _initializerDefineProperty(_this, "defaultPlayer", _descriptor8, _this);
+    // The settings (webhook state, saved defaults) were loaded: the webhook save needs them.
+    _initializerDefineProperty(_this, "settingsLoaded", _descriptor2, _this);
+    _initializerDefineProperty(_this, "saving", _descriptor3, _this);
+    _initializerDefineProperty(_this, "savingWebhook", _descriptor4, _this);
+    _initializerDefineProperty(_this, "removing", _descriptor5, _this);
+    _initializerDefineProperty(_this, "showRemoveDialog", _descriptor6, _this);
+    _initializerDefineProperty(_this, "configured", _descriptor7, _this);
+    _initializerDefineProperty(_this, "token", _descriptor8, _this);
+    _initializerDefineProperty(_this, "defaultLibraryId", _descriptor9, _this);
+    _initializerDefineProperty(_this, "defaultPlayer", _descriptor0, _this);
     // Last settings returned by the API (webhook state); the secret input is write-only.
-    _initializerDefineProperty(_this, "settings", _descriptor9, _this);
-    _initializerDefineProperty(_this, "webhookSecret", _descriptor0, _this);
-    _initializerDefineProperty(_this, "message", _descriptor1, _this);
-    _initializerDefineProperty(_this, "handleTokenChange", _descriptor10, _this);
-    _initializerDefineProperty(_this, "handleLibraryChange", _descriptor11, _this);
-    _initializerDefineProperty(_this, "handlePlayerChange", _descriptor12, _this);
-    _initializerDefineProperty(_this, "handleWebhookSecretChange", _descriptor13, _this);
-    _initializerDefineProperty(_this, "handleWebhookChanged", _descriptor14, _this);
-    _initializerDefineProperty(_this, "handleSave", _descriptor15, _this);
-    _initializerDefineProperty(_this, "handleTest", _descriptor16, _this);
-    _initializerDefineProperty(_this, "handleRemoveClick", _descriptor17, _this);
-    _initializerDefineProperty(_this, "handleRemoveCancel", _descriptor18, _this);
-    _initializerDefineProperty(_this, "handleRemoveConfirm", _descriptor19, _this);
+    _initializerDefineProperty(_this, "settings", _descriptor1, _this);
+    _initializerDefineProperty(_this, "webhookSecret", _descriptor10, _this);
+    _initializerDefineProperty(_this, "message", _descriptor11, _this);
+    _initializerDefineProperty(_this, "handleTokenChange", _descriptor12, _this);
+    _initializerDefineProperty(_this, "handleLibraryChange", _descriptor13, _this);
+    _initializerDefineProperty(_this, "handlePlayerChange", _descriptor14, _this);
+    _initializerDefineProperty(_this, "handleWebhookSecretChange", _descriptor15, _this);
+    _initializerDefineProperty(_this, "handleWebhookChanged", _descriptor16, _this);
+    _initializerDefineProperty(_this, "handleSave", _descriptor17, _this);
+    _initializerDefineProperty(_this, "handleMessage", _descriptor18, _this);
+    _initializerDefineProperty(_this, "clearMessage", _descriptor19, _this);
+    // Saves only the webhook secret: the other fields are sent as last saved, so unsaved edits in the token card
+    // neither get saved nor lost.
+    _initializerDefineProperty(_this, "handleSaveWebhook", _descriptor20, _this);
+    _initializerDefineProperty(_this, "handleTest", _descriptor21, _this);
+    _initializerDefineProperty(_this, "handleRemoveClick", _descriptor22, _this);
+    _initializerDefineProperty(_this, "handleRemoveCancel", _descriptor23, _this);
+    _initializerDefineProperty(_this, "handleRemoveConfirm", _descriptor24, _this);
     return _this;
   }
   _inherits(Settings, _React$Component);
@@ -96,6 +105,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       var _this2 = this;
       (0, _api.getSettings)().then((0, _mobx.action)(function (data) {
         _this2.settings = data;
+        _this2.settingsLoaded = true;
         _this2.configured = !!data.configured;
         _this2.defaultLibraryId = data.defaultLibraryId || '';
         _this2.defaultPlayer = data.defaultPlayer || 'hosted';
@@ -121,7 +131,11 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       var canEdit = (0, _permissions.can)('settings', 'edit');
       return /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-page"
-      }, /*#__PURE__*/_react["default"].createElement("div", {
+      }, /*#__PURE__*/_react["default"].createElement(_Feedback["default"], {
+        error: this.message && 'error' === this.message.type ? this.message.text : null,
+        success: this.message && 'error' !== this.message.type ? this.message.text : null,
+        onClose: this.clearMessage
+      }), /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-card"
       }, /*#__PURE__*/_react["default"].createElement("h1", null, (0, _utils.translate)('scale_videooptimizer.settings_title')), /*#__PURE__*/_react["default"].createElement("p", {
         className: "vo-intro"
@@ -131,8 +145,10 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
         className: "vo-fieldset",
         disabled: !canEdit
       }, /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-api-token"
       }, (0, _utils.translate)('scale_videooptimizer.api_token')), /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-api-token",
         type: "password",
         className: "vo-input",
         value: this.token,
@@ -140,15 +156,19 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
         onChange: this.handleTokenChange,
         autoComplete: "off"
       }), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-default-library"
       }, (0, _utils.translate)('scale_videooptimizer.default_library')), /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-default-library",
         type: "text",
         className: "vo-input",
         value: this.defaultLibraryId,
         onChange: this.handleLibraryChange
       }), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-default-player"
       }, (0, _utils.translate)('scale_videooptimizer.default_player')), /*#__PURE__*/_react["default"].createElement("select", {
+        id: "vo-default-player",
         className: "vo-input",
         value: this.defaultPlayer,
         onChange: this.handlePlayerChange
@@ -170,13 +190,15 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
         skin: "link",
         onClick: this.handleRemoveClick,
         disabled: this.removing
-      }, (0, _utils.translate)('scale_videooptimizer.remove_token'))), this.message && /*#__PURE__*/_react["default"].createElement("div", {
-        className: 'vo-message vo-message--' + this.message.type
-      }, this.message.text)), /*#__PURE__*/_react["default"].createElement(_WebhookSettings["default"], {
+      }, (0, _utils.translate)('scale_videooptimizer.remove_token')))), /*#__PURE__*/_react["default"].createElement(_WebhookSettings["default"], {
         settings: this.settings,
         secret: this.webhookSecret,
         onSecretChange: this.handleWebhookSecretChange,
-        onChanged: this.handleWebhookChanged
+        onChanged: this.handleWebhookChanged,
+        onSave: this.handleSaveWebhook,
+        saving: this.savingWebhook,
+        ready: this.settingsLoaded,
+        onMessage: this.handleMessage
       }), this.configured && /*#__PURE__*/_react["default"].createElement(_SubtitleLanguages["default"], null), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         cancelText: (0, _utils.translate)('sulu_admin.cancel'),
         confirmLoading: this.removing,
@@ -195,77 +217,91 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
   initializer: function initializer() {
     return true;
   }
-}), _descriptor2 = _applyDecoratedDescriptor(_class2.prototype, "saving", [_mobx.observable], {
+}), _descriptor2 = _applyDecoratedDescriptor(_class2.prototype, "settingsLoaded", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor3 = _applyDecoratedDescriptor(_class2.prototype, "removing", [_mobx.observable], {
+}), _descriptor3 = _applyDecoratedDescriptor(_class2.prototype, "saving", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor4 = _applyDecoratedDescriptor(_class2.prototype, "showRemoveDialog", [_mobx.observable], {
+}), _descriptor4 = _applyDecoratedDescriptor(_class2.prototype, "savingWebhook", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "configured", [_mobx.observable], {
+}), _descriptor5 = _applyDecoratedDescriptor(_class2.prototype, "removing", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "token", [_mobx.observable], {
+}), _descriptor6 = _applyDecoratedDescriptor(_class2.prototype, "showRemoveDialog", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "configured", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "token", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor7 = _applyDecoratedDescriptor(_class2.prototype, "defaultLibraryId", [_mobx.observable], {
+}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "defaultLibraryId", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "defaultPlayer", [_mobx.observable], {
+}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "defaultPlayer", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return 'hosted';
   }
-}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "settings", [_mobx.observable], {
+}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "settings", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return {};
   }
-}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "webhookSecret", [_mobx.observable], {
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "webhookSecret", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "message", [_mobx.observable], {
+}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "message", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "handleTokenChange", [_mobx.action], {
+}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "handleTokenChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -275,7 +311,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       _this3.token = event.target.value;
     };
   }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "handleLibraryChange", [_mobx.action], {
+}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "handleLibraryChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -285,7 +321,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       _this4.defaultLibraryId = event.target.value;
     };
   }
-}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "handlePlayerChange", [_mobx.action], {
+}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "handlePlayerChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -295,7 +331,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       _this5.defaultPlayer = event.target.value;
     };
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "handleWebhookSecretChange", [_mobx.action], {
+}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "handleWebhookSecretChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -305,7 +341,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       _this6.webhookSecret = value;
     };
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "handleWebhookChanged", [_mobx.action], {
+}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "handleWebhookChanged", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -315,7 +351,7 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       _this7.settings = data;
     };
   }
-}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "handleSave", [_mobx.action], {
+}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "handleSave", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -348,16 +384,70 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       }));
     };
   }
-}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "handleTest", [_mobx.action], {
+}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "handleMessage", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this9 = this;
+    return function (message) {
+      _this9.message = message;
+    };
+  }
+}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "clearMessage", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this0 = this;
     return function () {
-      _this9.message = null;
+      _this0.message = null;
+    };
+  }
+}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "handleSaveWebhook", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this1 = this;
+    return function () {
+      _this1.savingWebhook = true;
+      _this1.message = null;
+      // The saved defaults are read again right before saving, so a stale or partial copy never overwrites them.
+      (0, _api.getSettings)().then(function (fresh) {
+        return (0, _api.saveSettings)({
+          token: '',
+          defaultLibraryId: fresh.defaultLibraryId || '',
+          defaultPlayer: fresh.defaultPlayer || 'hosted',
+          webhookSecret: _this1.webhookSecret
+        });
+      }).then((0, _mobx.action)(function (data) {
+        _this1.settings = data;
+        _this1.webhookSecret = '';
+        _this1.savingWebhook = false;
+        _this1.message = {
+          type: 'success',
+          text: (0, _utils.translate)('scale_videooptimizer.webhook_saved')
+        };
+      }))["catch"]((0, _mobx.action)(function (error) {
+        _this1.savingWebhook = false;
+        _this1.message = {
+          type: 'error',
+          text: error.message || String(error)
+        };
+      }));
+    };
+  }
+}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "handleTest", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this10 = this;
+    return function () {
+      _this10.message = null;
       (0, _api.testConnection)().then((0, _mobx.action)(function (result) {
-        _this9.message = result.ok ? {
+        _this10.message = result.ok ? {
           type: 'success',
           text: (0, _utils.translate)('scale_videooptimizer.test_ok', {
             count: result.libraryCount
@@ -371,47 +461,47 @@ var Settings = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functio
       }));
     };
   }
-}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveClick", [_mobx.action], {
+}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveClick", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this0 = this;
+    var _this11 = this;
     return function () {
-      _this0.showRemoveDialog = true;
+      _this11.showRemoveDialog = true;
     };
   }
-}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveCancel", [_mobx.action], {
+}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveCancel", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this1 = this;
+    var _this12 = this;
     return function () {
-      _this1.showRemoveDialog = false;
+      _this12.showRemoveDialog = false;
     };
   }
-}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveConfirm", [_mobx.action], {
+}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "handleRemoveConfirm", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this10 = this;
+    var _this13 = this;
     return function () {
-      _this10.removing = true;
-      _this10.message = null;
+      _this13.removing = true;
+      _this13.message = null;
       (0, _api.clearToken)().then((0, _mobx.action)(function (data) {
-        _this10.configured = !!data.configured;
-        _this10.removing = false;
-        _this10.showRemoveDialog = false;
-        _this10.message = {
+        _this13.configured = !!data.configured;
+        _this13.removing = false;
+        _this13.showRemoveDialog = false;
+        _this13.message = {
           type: 'success',
           text: (0, _utils.translate)('scale_videooptimizer.token_removed')
         };
       }))["catch"]((0, _mobx.action)(function (error) {
-        _this10.removing = false;
-        _this10.showRemoveDialog = false;
-        _this10.message = {
+        _this13.removing = false;
+        _this13.showRemoveDialog = false;
+        _this13.message = {
           type: 'error',
           text: error.message || String(error)
         };

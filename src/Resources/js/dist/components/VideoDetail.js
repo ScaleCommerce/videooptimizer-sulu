@@ -58,11 +58,13 @@ var _components = require("sulu-admin-bundle/components");
 var _utils = require("sulu-admin-bundle/utils");
 var _stores = require("sulu-admin-bundle/stores");
 var _VideoSubtitles = _interopRequireDefault(require("./VideoSubtitles"));
+var _Feedback = _interopRequireDefault(require("./Feedback"));
 var _SingleMediaSelectionOverlay = _interopRequireDefault(require("sulu-media-bundle/containers/SingleMediaSelectionOverlay"));
 var _api = require("../services/api");
 var _permissions = require("../services/permissions");
+var _locale = require("../services/locale");
 var _videoMeta = require("../services/videoMeta");
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
@@ -100,7 +102,7 @@ function formatDuration(seconds) {
 // Formats an ISO timestamp as a localized date, or '' when unparseable.
 function formatDate(iso) {
   var date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString((0, _locale.userLocale)());
 }
 var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/function (_React$Component) {
   function VideoDetail() {
@@ -121,44 +123,47 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
     // null | 'save' | 'thumb' | 'poster' | 'delete'
     _initializerDefineProperty(_this, "status", _descriptor9, _this);
     _initializerDefineProperty(_this, "error", _descriptor0, _this);
-    _initializerDefineProperty(_this, "confirmDelete", _descriptor1, _this);
-    _initializerDefineProperty(_this, "mediaOverlayOpen", _descriptor10, _this);
-    _initializerDefineProperty(_this, "playing", _descriptor11, _this);
+    _initializerDefineProperty(_this, "success", _descriptor1, _this);
+    _initializerDefineProperty(_this, "confirmDelete", _descriptor10, _this);
+    _initializerDefineProperty(_this, "mediaOverlayOpen", _descriptor11, _this);
+    _initializerDefineProperty(_this, "playing", _descriptor12, _this);
     // Locale for Sulu's media selection overlay: use the form's locale when embedded in a field,
     // otherwise fall back to the user's current content locale (standalone videos view).
     _this.mediaLocale = _this.props.locale || _mobx.observable.box(_stores.userStore.contentLocale);
     // Plain (non-observable) flag — guards async continuations after unmount, no @action needed.
     _this._unmounted = false;
-    _initializerDefineProperty(_this, "play", _descriptor12, _this);
-    _initializerDefineProperty(_this, "refresh", _descriptor13, _this);
-    _initializerDefineProperty(_this, "handleTitleChange", _descriptor14, _this);
-    _initializerDefineProperty(_this, "toggleOption", _descriptor15, _this);
-    _initializerDefineProperty(_this, "handleTagsChange", _descriptor16, _this);
-    _initializerDefineProperty(_this, "handleMetadataChange", _descriptor17, _this);
-    _initializerDefineProperty(_this, "addMetadataRow", _descriptor18, _this);
-    _initializerDefineProperty(_this, "removeMetadataRow", _descriptor19, _this);
-    _initializerDefineProperty(_this, "save", _descriptor20, _this);
-    _initializerDefineProperty(_this, "pickThumbnail", _descriptor21, _this);
+    _this.disposeMessages = null;
+    _initializerDefineProperty(_this, "play", _descriptor13, _this);
+    _initializerDefineProperty(_this, "clearFeedback", _descriptor14, _this);
+    _initializerDefineProperty(_this, "refresh", _descriptor15, _this);
+    _initializerDefineProperty(_this, "handleTitleChange", _descriptor16, _this);
+    _initializerDefineProperty(_this, "toggleOption", _descriptor17, _this);
+    _initializerDefineProperty(_this, "handleTagsChange", _descriptor18, _this);
+    _initializerDefineProperty(_this, "handleMetadataChange", _descriptor19, _this);
+    _initializerDefineProperty(_this, "addMetadataRow", _descriptor20, _this);
+    _initializerDefineProperty(_this, "removeMetadataRow", _descriptor21, _this);
+    _initializerDefineProperty(_this, "save", _descriptor22, _this);
+    _initializerDefineProperty(_this, "pickThumbnail", _descriptor23, _this);
     // Re-activates the already-uploaded custom poster (source='custom') so the editor can switch
     // back to it after picking a generated thumbnail — without re-uploading.
-    _initializerDefineProperty(_this, "pickCustomPoster", _descriptor22, _this);
+    _initializerDefineProperty(_this, "pickCustomPoster", _descriptor24, _this);
     _this.handlePosterFile = function (event) {
       var file = event.target.files && event.target.files[0];
       if (file) {
         _this.uploadPosterBlob(file);
       }
     };
-    _initializerDefineProperty(_this, "openMediaOverlay", _descriptor23, _this);
-    _initializerDefineProperty(_this, "closeMediaOverlay", _descriptor24, _this);
+    _initializerDefineProperty(_this, "openMediaOverlay", _descriptor25, _this);
+    _initializerDefineProperty(_this, "closeMediaOverlay", _descriptor26, _this);
     // Picks an image from the Sulu media library and uploads it as the custom poster: the browser
     // fetches the (same-origin) media file and feeds it through the presigned poster pipeline.
-    _initializerDefineProperty(_this, "handleMediaSelect", _descriptor25, _this);
+    _initializerDefineProperty(_this, "handleMediaSelect", _descriptor27, _this);
     // Runs the presigned custom-poster pipeline for any File/Blob; the API activates it once processed.
-    _initializerDefineProperty(_this, "uploadPosterBlob", _descriptor26, _this);
-    _initializerDefineProperty(_this, "removeCustomPoster", _descriptor27, _this);
-    _initializerDefineProperty(_this, "askDelete", _descriptor28, _this);
-    _initializerDefineProperty(_this, "cancelDelete", _descriptor29, _this);
-    _initializerDefineProperty(_this, "doDelete", _descriptor30, _this);
+    _initializerDefineProperty(_this, "uploadPosterBlob", _descriptor28, _this);
+    _initializerDefineProperty(_this, "removeCustomPoster", _descriptor29, _this);
+    _initializerDefineProperty(_this, "askDelete", _descriptor30, _this);
+    _initializerDefineProperty(_this, "cancelDelete", _descriptor31, _this);
+    _initializerDefineProperty(_this, "doDelete", _descriptor32, _this);
     return _this;
   }
   _inherits(VideoDetail, _React$Component);
@@ -166,6 +171,26 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
     key: "componentDidMount",
     value: function componentDidMount() {
       var _this2 = this;
+      // Inside a view with its own feedback bar (Videos) the messages go there: one bar per view.
+      if (this.props.onMessage) {
+        this.disposeMessages = (0, _mobx.reaction)(function () {
+          return [_this2.error, _this2.success];
+        }, function (_ref) {
+          var _ref2 = _slicedToArray(_ref, 2),
+            error = _ref2[0],
+            success = _ref2[1];
+          var message = error ? {
+            type: 'error',
+            text: error
+          } : success ? {
+            type: 'success',
+            text: success
+          } : null;
+          if (_this2.props.onMessage) {
+            _this2.props.onMessage(message);
+          }
+        });
+      }
       this.loadThumbnails();
       // Existing tags are only suggestions: a failed lookup must not get in the editor's way.
       (0, _api.getTags)().then((0, _mobx.action)(function (tags) {
@@ -178,6 +203,9 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
     key: "componentWillUnmount",
     value: function componentWillUnmount() {
       this._unmounted = true;
+      if (this.disposeMessages) {
+        this.disposeMessages();
+      }
     }
   }, {
     key: "loadThumbnails",
@@ -224,7 +252,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         type: "button",
         className: "vo-detail__play",
         onClick: this.play,
-        "aria-label": (0, _utils.translate)('scale_videooptimizer.use_video')
+        "aria-label": (0, _utils.translate)('scale_videooptimizer.play_video')
       }, poster ? /*#__PURE__*/_react["default"].createElement("img", {
         src: (0, _api.bustCache)(poster),
         alt: ""
@@ -255,7 +283,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         rows.push([(0, _utils.translate)('scale_videooptimizer.failure_reason'), v.error.trim()]);
       }
       if (typeof v.views === 'number') {
-        rows.push([(0, _utils.translate)('scale_videooptimizer.views'), String(v.views)]);
+        rows.push([(0, _utils.translate)('scale_videooptimizer.views'), new Intl.NumberFormat((0, _locale.userLocale)()).format(v.views)]);
       }
       if (v.created_at) {
         rows.push([(0, _utils.translate)('scale_videooptimizer.created'), formatDate(v.created_at)]);
@@ -265,10 +293,10 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }
       return /*#__PURE__*/_react["default"].createElement("dl", {
         className: "vo-meta"
-      }, rows.map(function (_ref) {
-        var _ref2 = _slicedToArray(_ref, 2),
-          label = _ref2[0],
-          value = _ref2[1];
+      }, rows.map(function (_ref3) {
+        var _ref4 = _slicedToArray(_ref3, 2),
+          label = _ref4[0],
+          value = _ref4[1];
         return /*#__PURE__*/_react["default"].createElement("div", {
           key: label,
           className: "vo-meta__row"
@@ -288,14 +316,22 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       var canDelete = (0, _permissions.can)('videos', 'delete');
       return /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-detail"
-      }, this.renderPlayer(), this.renderMeta(), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+      }, !this.props.onMessage && /*#__PURE__*/_react["default"].createElement(_Feedback["default"], {
+        error: this.error,
+        success: this.success,
+        onClose: this.clearFeedback
+      }), this.renderPlayer(), this.renderMeta(), /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-label",
+        id: "vo-thumbnails-label"
       }, (0, _utils.translate)('scale_videooptimizer.thumbnails')), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-thumbs"
+        className: "vo-thumbs",
+        role: "group",
+        "aria-labelledby": "vo-thumbnails-label"
       }, hasCustomPoster && /*#__PURE__*/_react["default"].createElement("button", {
         type: "button",
         className: 'vo-thumb vo-thumb--custom' + (source === 'custom' ? ' vo-thumb--active' : ''),
         disabled: this.busy === 'thumb' || !canEdit,
+        "aria-pressed": source === 'custom',
         title: (0, _utils.translate)('scale_videooptimizer.poster_source_custom'),
         onClick: this.pickCustomPoster
       }, /*#__PURE__*/_react["default"].createElement("img", {
@@ -314,10 +350,13 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
           }
         }, /*#__PURE__*/_react["default"].createElement("img", {
           src: (0, _api.bustCache)(t.url),
-          alt: '#' + t.index
+          alt: (0, _utils.translate)('scale_videooptimizer.thumbnail_n', {
+            number: t.index + 1
+          })
         }));
       })), canEdit && /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-poster-file"
       }, (0, _utils.translate)('scale_videooptimizer.custom_poster')), canEdit && /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-actions",
         style: {
@@ -325,6 +364,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
           alignItems: 'center'
         }
       }, /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-poster-file",
         type: "file",
         accept: "image/jpeg,image/png,image/webp",
         disabled: this.busy === 'poster',
@@ -351,15 +391,19 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         className: "vo-fieldset",
         disabled: !canEdit
       }, /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-video-title"
       }, (0, _utils.translate)('sulu_admin.title')), /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-video-title",
         type: "text",
         className: "vo-input",
         value: this.title,
         onChange: this.handleTitleChange
       }), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+        className: "vo-label",
+        htmlFor: "vo-video-tags"
       }, (0, _utils.translate)('scale_videooptimizer.tags')), /*#__PURE__*/_react["default"].createElement("input", {
+        id: "vo-video-tags",
         type: "text",
         className: "vo-input",
         list: "vo-known-tags",
@@ -378,10 +422,13 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         style: {
           padding: '4px 0 0'
         }
-      }, (0, _utils.translate)('scale_videooptimizer.tags_help')), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+      }, (0, _utils.translate)('scale_videooptimizer.tags_help')), /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-label",
+        id: "vo-metadata-label"
       }, (0, _utils.translate)('scale_videooptimizer.metadata')), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-metadata"
+        className: "vo-metadata",
+        role: "group",
+        "aria-labelledby": "vo-metadata-label"
       }, this.metadata.map(function (row, index) {
         return /*#__PURE__*/_react["default"].createElement("div", {
           key: index,
@@ -389,6 +436,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         }, /*#__PURE__*/_react["default"].createElement("input", {
           type: "text",
           className: "vo-input vo-input--auto",
+          "aria-label": (0, _utils.translate)('scale_videooptimizer.metadata_key'),
           placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_key'),
           value: row.key,
           onChange: function onChange(event) {
@@ -397,6 +445,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         }), /*#__PURE__*/_react["default"].createElement("input", {
           type: "text",
           className: "vo-input vo-input--auto",
+          "aria-label": (0, _utils.translate)('scale_videooptimizer.metadata_value'),
           placeholder: (0, _utils.translate)('scale_videooptimizer.metadata_value'),
           value: row.value,
           onChange: function onChange(event) {
@@ -417,10 +466,13 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         style: {
           padding: '4px 0 0'
         }
-      }, (0, _utils.translate)('scale_videooptimizer.metadata_help')), /*#__PURE__*/_react["default"].createElement("label", {
-        className: "vo-label"
+      }, (0, _utils.translate)('scale_videooptimizer.metadata_help')), /*#__PURE__*/_react["default"].createElement("span", {
+        className: "vo-label",
+        id: "vo-options-label"
       }, (0, _utils.translate)('scale_videooptimizer.player_options')), /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-option-checks"
+        className: "vo-option-checks",
+        role: "group",
+        "aria-labelledby": "vo-options-label"
       }, OPTION_KEYS.map(function (key) {
         return /*#__PURE__*/_react["default"].createElement("label", {
           key: key,
@@ -446,9 +498,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }, (0, _utils.translate)('scale_videooptimizer.use_video')), canDelete && /*#__PURE__*/_react["default"].createElement(_components.Button, {
         skin: "link",
         onClick: this.askDelete
-      }, (0, _utils.translate)('scale_videooptimizer.delete'))), this.error && /*#__PURE__*/_react["default"].createElement("div", {
-        className: "vo-message vo-message--error"
-      }, this.error), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
+      }, (0, _utils.translate)('scale_videooptimizer.delete'))), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         open: this.confirmDelete,
         title: (0, _utils.translate)('scale_videooptimizer.delete'),
         confirmText: (0, _utils.translate)('scale_videooptimizer.delete'),
@@ -529,28 +579,35 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
   initializer: function initializer() {
     return null;
   }
-}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.observable], {
+}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "success", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return null;
+  }
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "mediaOverlayOpen", [_mobx.observable], {
+}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "mediaOverlayOpen", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "playing", [_mobx.observable], {
+}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "playing", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "play", [_mobx.action], {
+}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "play", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -560,156 +617,139 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       _this5.playing = true;
     };
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "refresh", [_mobx.action], {
+}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "clearFeedback", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this6 = this;
-    return function (video) {
-      // The stable poster/thumbnail CDN URLs are cached; bump the cache-buster so the preview
-      // reflects the just-changed image instead of the browser's stale copy.
-      (0, _api.bumpCacheBust)();
-      // Drop back to the (updated) poster so a just-changed thumbnail is visible immediately.
-      _this6.playing = false;
-      _this6.video = video;
-      if (_this6.props.onChanged) {
-        _this6.props.onChanged(video);
-      }
+    return function () {
+      _this6.error = null;
+      _this6.success = null;
     };
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "handleTitleChange", [_mobx.action], {
+}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "refresh", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this7 = this;
-    return function (event) {
-      _this7.title = event.target.value;
+    return function (video) {
+      // The stable poster/thumbnail CDN URLs are cached; bump the cache-buster so the preview
+      // reflects the just-changed image instead of the browser's stale copy.
+      (0, _api.bumpCacheBust)();
+      // Drop back to the (updated) poster so a just-changed thumbnail is visible immediately.
+      _this7.playing = false;
+      _this7.video = video;
+      if (_this7.props.onChanged) {
+        _this7.props.onChanged(video);
+      }
     };
   }
-}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "toggleOption", [_mobx.action], {
+}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "handleTitleChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this8 = this;
-    return function (key) {
-      _this8.options = _objectSpread(_objectSpread({}, _this8.options), {}, _defineProperty({}, key, !_this8.options[key]));
+    return function (event) {
+      _this8.title = event.target.value;
     };
   }
-}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "handleTagsChange", [_mobx.action], {
+}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "toggleOption", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this9 = this;
-    return function (event) {
-      _this9.tagsText = event.target.value;
+    return function (key) {
+      _this9.options = _objectSpread(_objectSpread({}, _this9.options), {}, _defineProperty({}, key, !_this9.options[key]));
     };
   }
-}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "handleMetadataChange", [_mobx.action], {
+}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "handleTagsChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this0 = this;
-    return function (index, field, value) {
-      _this0.metadata = _this0.metadata.map(function (row, i) {
-        return i === index ? _objectSpread(_objectSpread({}, row), {}, _defineProperty({}, field, value)) : row;
-      });
+    return function (event) {
+      _this0.tagsText = event.target.value;
     };
   }
-}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "addMetadataRow", [_mobx.action], {
+}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "handleMetadataChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this1 = this;
-    return function () {
-      _this1.metadata = _this1.metadata.concat([{
-        key: '',
-        value: ''
-      }]);
+    return function (index, field, value) {
+      _this1.metadata = _this1.metadata.map(function (row, i) {
+        return i === index ? _objectSpread(_objectSpread({}, row), {}, _defineProperty({}, field, value)) : row;
+      });
     };
   }
-}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "removeMetadataRow", [_mobx.action], {
+}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "addMetadataRow", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this10 = this;
-    return function (index) {
-      _this10.metadata = _this10.metadata.filter(function (row, i) {
-        return i !== index;
-      });
+    return function () {
+      _this10.metadata = _this10.metadata.concat([{
+        key: '',
+        value: ''
+      }]);
     };
   }
-}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
+}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "removeMetadataRow", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this11 = this;
-    return function () {
-      var tags = (0, _videoMeta.parseTags)(_this11.tagsText);
-      var problem = (0, _videoMeta.validateTags)(tags) || (0, _videoMeta.validateMetadata)(_this11.metadata);
-      if (problem) {
-        _this11.error = (0, _utils.translate)(problem);
-        return;
-      }
-      // Tags replace the whole set and metadata is merged by the API: send only what changed.
-      var payload = {
-        title: _this11.title,
-        option: _this11.options
-      };
-      if (!(0, _videoMeta.sameTags)(tags, _this11.video.tags || [])) {
-        payload.tags = tags;
-      }
-      var patch = (0, _videoMeta.metadataPatch)(_this11.video.metadata, _this11.metadata);
-      if (patch) {
-        payload.metadata = patch;
-      }
-      _this11.busy = 'save';
-      _this11.error = null;
-      (0, _api.updateVideo)(_this11.video.uuid, payload).then((0, _mobx.action)(function (video) {
-        if (_this11._unmounted) {
-          return;
-        }
-        _this11.busy = null;
-        _this11.tagsText = (video.tags || []).join(', ');
-        _this11.metadata = (0, _videoMeta.metadataRows)(video.metadata);
-        _this11.refresh(video);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this11._unmounted) {
-          return;
-        }
-        _this11.busy = null;
-        _this11.error = e.message || String(e);
-      }));
+    return function (index) {
+      _this11.metadata = _this11.metadata.filter(function (row, i) {
+        return i !== index;
+      });
     };
   }
-}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "pickThumbnail", [_mobx.action], {
+}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this12 = this;
-    return function (index) {
-      _this12.busy = 'thumb';
+    return function () {
+      var tags = (0, _videoMeta.parseTags)(_this12.tagsText);
+      var problem = (0, _videoMeta.validateTags)(tags) || (0, _videoMeta.validateMetadata)(_this12.metadata);
+      if (problem) {
+        _this12.error = (0, _utils.translate)(problem);
+        return;
+      }
+      // Tags replace the whole set and metadata is merged by the API: send only what changed.
+      var payload = {
+        title: _this12.title,
+        option: _this12.options
+      };
+      if (!(0, _videoMeta.sameTags)(tags, _this12.video.tags || [])) {
+        payload.tags = tags;
+      }
+      var patch = (0, _videoMeta.metadataPatch)(_this12.video.metadata, _this12.metadata);
+      if (patch) {
+        payload.metadata = patch;
+      }
+      _this12.busy = 'save';
       _this12.error = null;
-      (0, _api.selectThumbnail)(_this12.video.uuid, index).then(function () {
-        return (0, _api.pollVideo)(_this12.video.uuid, function (v) {
-          return (v.poster && v.poster.source) === 'thumbnail';
-        }, {
-          maxAttempts: POSTER_POLL_ATTEMPTS
-        });
-      }).then((0, _mobx.action)(function (video) {
+      _this12.success = null;
+      (0, _api.updateVideo)(_this12.video.uuid, payload).then((0, _mobx.action)(function (video) {
         if (_this12._unmounted) {
           return;
         }
         _this12.busy = null;
+        _this12.tagsText = (video.tags || []).join(', ');
+        _this12.metadata = (0, _videoMeta.metadataRows)(video.metadata);
         _this12.refresh(video);
+        _this12.success = (0, _utils.translate)('scale_videooptimizer.video_saved');
       }))["catch"]((0, _mobx.action)(function (e) {
         if (_this12._unmounted) {
           return;
@@ -719,20 +759,18 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }));
     };
   }
-}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "pickCustomPoster", [_mobx.action], {
+}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "pickThumbnail", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this13 = this;
-    return function () {
+    return function (index) {
       _this13.busy = 'thumb';
       _this13.error = null;
-      (0, _api.selectPoster)(_this13.video.uuid, {
-        source: 'custom'
-      }).then(function () {
+      (0, _api.selectThumbnail)(_this13.video.uuid, index).then(function () {
         return (0, _api.pollVideo)(_this13.video.uuid, function (v) {
-          return (v.poster && v.poster.source) === 'custom';
+          return (v.poster && v.poster.source) === 'thumbnail';
         }, {
           maxAttempts: POSTER_POLL_ATTEMPTS
         });
@@ -751,40 +789,72 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }));
     };
   }
-}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "openMediaOverlay", [_mobx.action], {
+}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "pickCustomPoster", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this14 = this;
     return function () {
-      _this14.mediaOverlayOpen = true;
+      _this14.busy = 'thumb';
+      _this14.error = null;
+      (0, _api.selectPoster)(_this14.video.uuid, {
+        source: 'custom'
+      }).then(function () {
+        return (0, _api.pollVideo)(_this14.video.uuid, function (v) {
+          return (v.poster && v.poster.source) === 'custom';
+        }, {
+          maxAttempts: POSTER_POLL_ATTEMPTS
+        });
+      }).then((0, _mobx.action)(function (video) {
+        if (_this14._unmounted) {
+          return;
+        }
+        _this14.busy = null;
+        _this14.refresh(video);
+      }))["catch"]((0, _mobx.action)(function (e) {
+        if (_this14._unmounted) {
+          return;
+        }
+        _this14.busy = null;
+        _this14.error = e.message || String(e);
+      }));
     };
   }
-}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "closeMediaOverlay", [_mobx.action], {
+}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "openMediaOverlay", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this15 = this;
     return function () {
-      _this15.mediaOverlayOpen = false;
+      _this15.mediaOverlayOpen = true;
     };
   }
-}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "handleMediaSelect", [_mobx.action], {
+}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "closeMediaOverlay", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this16 = this;
-    return function (media) {
+    return function () {
       _this16.mediaOverlayOpen = false;
+    };
+  }
+}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "handleMediaSelect", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this17 = this;
+    return function (media) {
+      _this17.mediaOverlayOpen = false;
       if (!media || !media.url) {
         return;
       }
-      _this16.busy = 'poster';
-      _this16.error = null;
-      _this16.status = (0, _utils.translate)('scale_videooptimizer.uploading');
+      _this17.busy = 'poster';
+      _this17.error = null;
+      _this17.status = (0, _utils.translate)('scale_videooptimizer.uploading');
       fetch(media.url, {
         credentials: 'same-origin'
       }).then(function (response) {
@@ -797,43 +867,43 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         if (!type) {
           throw new Error((0, _utils.translate)('scale_videooptimizer.poster_unsupported_type'));
         }
-        return _this16.uploadPosterBlob(type === blob.type ? blob : new Blob([blob], {
+        return _this17.uploadPosterBlob(type === blob.type ? blob : new Blob([blob], {
           type: type
         }));
       })["catch"]((0, _mobx.action)(function (e) {
-        if (_this16._unmounted) {
+        if (_this17._unmounted) {
           return;
         }
-        _this16.busy = null;
-        _this16.status = null;
-        _this16.error = e.message || String(e);
+        _this17.busy = null;
+        _this17.status = null;
+        _this17.error = e.message || String(e);
       }));
     };
   }
-}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "uploadPosterBlob", [_mobx.action], {
+}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "uploadPosterBlob", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this17 = this;
+    var _this18 = this;
     return function (blob) {
-      _this17.busy = 'poster';
-      _this17.error = null;
-      _this17.status = (0, _utils.translate)('scale_videooptimizer.uploading');
-      (0, _api.initiatePosterUpload)(_this17.video.uuid, {
+      _this18.busy = 'poster';
+      _this18.error = null;
+      _this18.status = (0, _utils.translate)('scale_videooptimizer.uploading');
+      (0, _api.initiatePosterUpload)(_this18.video.uuid, {
         contentType: blob.type,
         fileSize: blob.size
       }).then(function (data) {
         return (0, _api.uploadPoster)(data.uploadUrl, blob).then(function () {
-          return (0, _api.completePosterUpload)(_this17.video.uuid, data.key);
+          return (0, _api.completePosterUpload)(_this18.video.uuid, data.key);
         });
       }).then((0, _mobx.action)(function () {
-        if (_this17._unmounted) {
+        if (_this18._unmounted) {
           return;
         }
-        _this17.status = (0, _utils.translate)('scale_videooptimizer.processing');
+        _this18.status = (0, _utils.translate)('scale_videooptimizer.processing');
       })).then(function () {
-        return (0, _api.pollVideo)(_this17.video.uuid, function (v) {
+        return (0, _api.pollVideo)(_this18.video.uuid, function (v) {
           var status = v.poster && v.poster.custom_status;
           return status === 'ready' || status === 'failed';
         }, {
@@ -848,106 +918,106 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
         if ((video.poster && video.poster.source) === 'custom') {
           return video;
         }
-        return (0, _api.selectPoster)(_this17.video.uuid, {
+        return (0, _api.selectPoster)(_this18.video.uuid, {
           source: 'custom'
         }).then(function () {
-          return (0, _api.pollVideo)(_this17.video.uuid, function (v) {
+          return (0, _api.pollVideo)(_this18.video.uuid, function (v) {
             return (v.poster && v.poster.source) === 'custom';
           }, {
             maxAttempts: POSTER_POLL_ATTEMPTS
           });
         });
       }).then((0, _mobx.action)(function (video) {
-        if (_this17._unmounted) {
-          return;
-        }
-        _this17.busy = null;
-        _this17.status = null;
-        _this17.refresh(video);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this17._unmounted) {
-          return;
-        }
-        _this17.busy = null;
-        _this17.status = null;
-        _this17.error = e.message || String(e);
-      }));
-    };
-  }
-}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "removeCustomPoster", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this18 = this;
-    return function () {
-      _this18.busy = 'poster';
-      _this18.error = null;
-      (0, _api.deletePoster)(_this18.video.uuid).then(function () {
-        return (0, _api.pollVideo)(_this18.video.uuid, function (v) {
-          return (v.poster && v.poster.source) !== 'custom';
-        }, {
-          maxAttempts: POSTER_POLL_ATTEMPTS
-        });
-      }).then((0, _mobx.action)(function (video) {
         if (_this18._unmounted) {
           return;
         }
         _this18.busy = null;
+        _this18.status = null;
         _this18.refresh(video);
       }))["catch"]((0, _mobx.action)(function (e) {
         if (_this18._unmounted) {
           return;
         }
         _this18.busy = null;
+        _this18.status = null;
         _this18.error = e.message || String(e);
       }));
     };
   }
-}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
+}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "removeCustomPoster", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this19 = this;
     return function () {
-      _this19.confirmDelete = true;
+      _this19.busy = 'poster';
+      _this19.error = null;
+      (0, _api.deletePoster)(_this19.video.uuid).then(function () {
+        return (0, _api.pollVideo)(_this19.video.uuid, function (v) {
+          return (v.poster && v.poster.source) !== 'custom';
+        }, {
+          maxAttempts: POSTER_POLL_ATTEMPTS
+        });
+      }).then((0, _mobx.action)(function (video) {
+        if (_this19._unmounted) {
+          return;
+        }
+        _this19.busy = null;
+        _this19.refresh(video);
+      }))["catch"]((0, _mobx.action)(function (e) {
+        if (_this19._unmounted) {
+          return;
+        }
+        _this19.busy = null;
+        _this19.error = e.message || String(e);
+      }));
     };
   }
-}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
+}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this20 = this;
     return function () {
-      _this20.confirmDelete = false;
+      _this20.confirmDelete = true;
     };
   }
-}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "doDelete", [_mobx.action], {
+}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this21 = this;
     return function () {
-      _this21.busy = 'delete';
-      (0, _api.deleteVideo)(_this21.video.uuid).then((0, _mobx.action)(function () {
-        if (_this21._unmounted) {
+      _this21.confirmDelete = false;
+    };
+  }
+}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "doDelete", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this22 = this;
+    return function () {
+      _this22.busy = 'delete';
+      (0, _api.deleteVideo)(_this22.video.uuid).then((0, _mobx.action)(function () {
+        if (_this22._unmounted) {
           return;
         }
-        _this21.busy = null;
-        _this21.confirmDelete = false;
-        if (_this21.props.onDeleted) {
-          _this21.props.onDeleted();
+        _this22.busy = null;
+        _this22.confirmDelete = false;
+        if (_this22.props.onDeleted) {
+          _this22.props.onDeleted();
         }
       }))["catch"]((0, _mobx.action)(function (e) {
-        if (_this21._unmounted) {
+        if (_this22._unmounted) {
           return;
         }
-        _this21.busy = null;
-        _this21.confirmDelete = false;
-        _this21.error = e.message || String(e);
+        _this22.busy = null;
+        _this22.confirmDelete = false;
+        _this22.error = e.message || String(e);
       }));
     };
   }

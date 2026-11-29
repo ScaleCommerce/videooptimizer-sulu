@@ -37,6 +37,7 @@ var _mobx = require("mobx");
 var _utils = require("sulu-admin-bundle/utils");
 var _api = require("../services/api");
 var _format = require("../services/format");
+var _locale = require("../services/locale");
 var _class, _class2, _descriptor;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _initializerDefineProperty(e, i, r, l) { r && Object.defineProperty(e, i, { enumerable: r.enumerable, configurable: r.configurable, writable: r.writable, value: r.initializer ? r.initializer.call(l) : void 0 }); }
@@ -109,18 +110,18 @@ var SavingsSummary = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/f
       if (!savings || !compression || !compression.videos) {
         return null;
       }
-      var stats = [this.stat((0, _utils.translate)('scale_videooptimizer.savings_videos'), String(compression.videos)), this.stat((0, _utils.translate)('scale_videooptimizer.savings_smaller'), (0, _format.formatPercent)(compression.reduced_percent) + ' %', (0, _format.formatBytes)(compression.original_bytes) + ' → ' + (0, _format.formatBytes)(compression.encoded_bytes))];
+      var stats = [this.stat((0, _utils.translate)('scale_videooptimizer.savings_videos'), String(compression.videos)), this.stat((0, _utils.translate)('scale_videooptimizer.savings_smaller'), (0, _format.formatPercent)(compression.reduced_percent, (0, _locale.userLocale)()) + ' %', (0, _format.formatBytes)(compression.original_bytes, (0, _locale.userLocale)()) + ' → ' + (0, _format.formatBytes)(compression.encoded_bytes, (0, _locale.userLocale)()))];
       if (savings.traffic_available) {
         if (savings.range) {
           stats.push(this.stat((0, _utils.translate)('scale_videooptimizer.savings_bandwidth_range', {
             days: RANGE_DAYS
-          }), (0, _format.formatBytes)(savings.range.saved_bytes), (0, _format.formatPercent)(savings.range.saved_percent) + ' % ' + (0, _utils.translate)('scale_videooptimizer.savings_of_delivered', {
-            delivered: (0, _format.formatBytes)(savings.range.delivered_bytes)
+          }), (0, _format.formatBytes)(savings.range.saved_bytes, (0, _locale.userLocale)()), (0, _format.formatPercent)(savings.range.saved_percent, (0, _locale.userLocale)()) + ' % ' + (0, _utils.translate)('scale_videooptimizer.savings_of_delivered', {
+            delivered: (0, _format.formatBytes)(savings.range.delivered_bytes, (0, _locale.userLocale)())
           })));
         }
         if (savings.all_time) {
-          stats.push(this.stat((0, _utils.translate)('scale_videooptimizer.savings_bandwidth_all'), (0, _format.formatBytes)(savings.all_time.saved_bytes), (0, _format.formatPercent)(savings.all_time.saved_percent) + ' % ' + (0, _utils.translate)('scale_videooptimizer.savings_of_delivered', {
-            delivered: (0, _format.formatBytes)(savings.all_time.delivered_bytes)
+          stats.push(this.stat((0, _utils.translate)('scale_videooptimizer.savings_bandwidth_all'), (0, _format.formatBytes)(savings.all_time.saved_bytes, (0, _locale.userLocale)()), (0, _format.formatPercent)(savings.all_time.saved_percent, (0, _locale.userLocale)()) + ' % ' + (0, _utils.translate)('scale_videooptimizer.savings_of_delivered', {
+            delivered: (0, _format.formatBytes)(savings.all_time.delivered_bytes, (0, _locale.userLocale)())
           })));
         }
       }
