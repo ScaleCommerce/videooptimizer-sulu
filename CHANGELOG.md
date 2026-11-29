@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.2.1] - 2026-11-29
 
 ### Upgrade
 - Behind a CDN or load balancer configure Symfony's trusted proxies (`framework.trusted_proxies`/`trusted_headers`): the per-client lookup limit uses `Request::getClientIp()`, without it all visitors share one client's 10 lookups per minute ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
@@ -23,6 +23,9 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - Autoplaying native players without native controls (theme, block option or `interactive: false`) get the hero's pause/play button (WCAG 2.2.2) ([#36](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/36))
 - Video list paging links drop `utm_*`, `gclid`, `gbraid`, `wbraid`, `dclid`, `fbclid`, `msclkid`, `_gl`, `srsltid`, `mc_cid`, `mc_eid`, `_ga`, `_ke` and `yclid` instead of copying them from the request ([#35](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/35))
 - Temporary states answer 503 with `Retry-After: 60` and never `noindex` ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
+
+### Changed
+- CI runs the GitHub actions and the JavaScript toolchain on Node.js 24 ([#32](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/32))
 
 ## [2.2.0] - 2026-11-28
 
