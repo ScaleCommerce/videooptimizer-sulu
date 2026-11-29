@@ -7,6 +7,8 @@ namespace Scale\VideoOptimizerBundle\Service;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerClient;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerException;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStoreInterface;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -24,8 +26,8 @@ class VideoOwnership
     /** Internal: owned but not ready yet; check() reports it as unavailable. */
     private const PENDING = 'pending';
 
-    /** Verified, ready videos are remembered as long as embed data is. */
-    private const TTL_OK = 3600;
+    /** Verified, ready videos; webhooks and admin changes of the video drop the verdict earlier. */
+    private const TTL_OK = 86400;
     /** Unknown and foreign videos, so a guessed uuid costs one API call per five minutes at most. */
     private const TTL_MISSING = 300;
     /** Videos that are not ready yet. */
@@ -34,12 +36,16 @@ class VideoOwnership
     /** New (uncached) uuids that may be looked up per minute, site-wide; beyond that: not found, no API call. */
     public const MAX_NEW_PER_MINUTE = 30;
 
+    /** The share of that pool one client (IPv4 address or IPv6 /64) may use per minute. */
+    public const MAX_NEW_PER_CLIENT_PER_MINUTE = 10;
+
     public function __construct(
         private VideoOptimizerClient $client,
         private CacheInterface $cache,
         private ?EmbedRenderState $renderState = null,
         private ?SettingsManager $settings = null,
         private ?ReferenceStoreInterface $referenceStore = null,
+        private ?RequestStack $requestStack = null,
     ) {
     }
 
@@ -162,31 +168,85 @@ class VideoOwnership
     }
 
     /**
-     * Counts one uncached lookup in the current minute; false once the budget is used up.
+     * Counts one uncached lookup in the current minute; false once the site-wide budget or the share of the
+     * requesting client is used up. A client over its share does not consume the pool.
      */
-    private function takeNewLookup(): bool
+    public function takeNewLookup(): bool
     {
-        $key = 'vo_own_rate_' . intdiv(time(), 60);
+        $minute = intdiv(time(), 60);
+        $poolKey = 'vo_own_rate_' . $minute;
+        $clientKey = null;
+        $client = $this->clientKey();
+        if (null !== $client) {
+            $clientKey = 'vo_own_rate_c_' . $client . '_' . $minute;
+        }
         try {
-            /** @var int $count */
-            $count = (int) $this->cache->get($key, static function (ItemInterface $item): int {
-                $item->expiresAfter(120);
-
-                return 0;
-            });
-            if ($count >= self::MAX_NEW_PER_MINUTE) {
+            if (null !== $clientKey && $this->count($clientKey) >= self::MAX_NEW_PER_CLIENT_PER_MINUTE) {
                 return false;
             }
-            $this->cache->delete($key);
-            $this->cache->get($key, static function (ItemInterface $item) use ($count): int {
-                $item->expiresAfter(120);
-
-                return $count + 1;
-            });
+            $pool = $this->count($poolKey);
+            if ($pool >= self::MAX_NEW_PER_MINUTE) {
+                return false;
+            }
+            $this->store($poolKey, $pool + 1);
+            if (null !== $clientKey) {
+                $this->store($clientKey, $this->count($clientKey) + 1);
+            }
         } catch (\Throwable) {
             // Without a working counter the cache is broken anyway; do not block the page on it.
         }
 
         return true;
+    }
+
+    private function count(string $key): int
+    {
+        return (int) $this->cache->get($key, static function (ItemInterface $item): int {
+            $item->expiresAfter(120);
+
+            return 0;
+        });
+    }
+
+    private function store(string $key, int $count): void
+    {
+        if ($this->cache instanceof CacheItemPoolInterface) {
+            // Overwrite in place: delete() + get() could reset a counter that another request just raised.
+            $item = $this->cache->getItem($key);
+            $item->set($count)->expiresAfter(120);
+            $this->cache->save($item);
+
+            return;
+        }
+        $this->cache->delete($key);
+        $this->cache->get($key, static function (ItemInterface $item) use ($count): int {
+            $item->expiresAfter(120);
+
+            return $count;
+        });
+    }
+
+    /**
+     * Hash of the client address (trusted-proxy aware, via Request::getClientIp()); IPv6 by its /64 prefix.
+     */
+    private function clientKey(): ?string
+    {
+        $ip = $this->requestStack?->getMainRequest()?->getClientIp();
+        if (null === $ip || '' === $ip) {
+            return null;
+        }
+        if (str_contains($ip, ':')) {
+            $packed = @inet_pton($ip);
+            if (false !== $packed && 16 === \strlen($packed)) {
+                if (str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
+                    // IPv4-mapped (dual-stack socket): the client is the IPv4 address, not a shared /64.
+                    $ip = (string) inet_ntop(substr($packed, 12));
+                } else {
+                    $ip = bin2hex(substr($packed, 0, 8)) . '/64';
+                }
+            }
+        }
+
+        return substr(sha1($ip), 0, 16);
     }
 }

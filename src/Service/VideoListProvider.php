@@ -52,6 +52,10 @@ class VideoListProvider
             $page = $this->cache->get(
                 'vo_list_v1_' . sha1(json_encode([$libraryId, $tags, $cursor, $limit], \JSON_THROW_ON_ERROR)),
                 function (ItemInterface $item) use ($libraryId, $tags, $cursor, $limit): array {
+                    // A cursor comes from the URL: every new value is a cache miss, so it shares the lookup budget.
+                    if (null !== $cursor && null !== $this->ownership && !$this->ownership->takeNewLookup()) {
+                        throw new \RuntimeException('Lookup budget used up.');
+                    }
                     $item->expiresAfter(self::TTL);
 
                     // Videos that are still processing or failed are skipped; keep reading API pages (at most

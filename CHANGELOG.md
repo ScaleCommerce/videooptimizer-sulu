@@ -2,6 +2,14 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- Behind a CDN or load balancer configure Symfony's trusted proxies (`framework.trusted_proxies`/`trusted_headers`): the per-client lookup limit uses `Request::getClientIp()`, without it all visitors share one client's 10 lookups per minute ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
+
+### Security
+- Uncached video lookups: one client (IPv4 address or IPv6 /64, from `Request::getClientIp()`, so configure trusted proxies) may use at most 10 of the 30 per minute, a client over its share does not consume the pool; verified videos are remembered for 24 h instead of 1 h; list follow-up pages (`vo_cursor`) share the same budget ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
+
 ## [2.2.0] - 2026-11-28
 
 ### Upgrade
