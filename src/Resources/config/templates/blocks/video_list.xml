@@ -9,17 +9,18 @@
     </meta>
     <properties>
         <property name="headline" type="text_line">
+            <tag name="sulu.block_preview" priority="256"/>
             <meta><title lang="en">Headline</title><title lang="de">Überschrift</title></meta>
         </property>
         <property name="intro" type="text_area">
             <meta><title lang="en">Intro</title><title lang="de">Einleitung</title></meta>
         </property>
-        <property name="libraryId" type="text_line">
+        <property name="libraryId" type="video_optimizer_library">
             <meta>
-                <title lang="en">Library ID</title>
-                <title lang="de">Bibliotheks-ID</title>
-                <info_text lang="en">UUID of the VideoOptimizer library (see Libraries in the VideoOptimizer admin); empty: all libraries; an invalid value shows no videos. Only finished videos are shown.</info_text>
-                <info_text lang="de">UUID der VideoOptimizer-Bibliothek (siehe Bibliotheken im VideoOptimizer-Admin); leer: alle Bibliotheken; ein ungültiger Wert zeigt keine Videos. Es werden nur fertige Videos angezeigt.</info_text>
+                <title lang="en">Library</title>
+                <title lang="de">Bibliothek</title>
+                <info_text lang="en">Library; empty: all libraries. Only finished videos are shown.</info_text>
+                <info_text lang="de">Bibliothek; leer: alle Bibliotheken. Es werden nur fertige Videos angezeigt.</info_text>
             </meta>
         </property>
         <property name="tags" type="text_line">

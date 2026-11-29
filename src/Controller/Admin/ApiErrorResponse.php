@@ -19,6 +19,7 @@ final class ApiErrorResponse
 {
     public const TOKEN_REJECTED = 'token_rejected';
     public const TOKEN_FORBIDDEN = 'token_forbidden';
+    public const NOT_FOUND = 'not_found';
 
     private const REJECTED_MESSAGE = 'The VideoOptimizer API rejected the API token. Check the token under VideoOptimizer > Settings.';
     private const FORBIDDEN_MESSAGE = 'The VideoOptimizer API token is not permitted to perform this action. Check the token permissions in VideoOptimizer.';
@@ -46,6 +47,9 @@ final class ApiErrorResponse
         $body = ['message' => $e->getMessage()];
         if (null !== $e->getApiCode()) {
             $body['code'] = $e->getApiCode();
+        } elseif (404 === $status) {
+            // The API does not know the video or library: not the same as a missing proxy route.
+            $body['code'] = self::NOT_FOUND;
         }
 
         return ['status' => $status ?: 502, 'body' => $body];

@@ -9,12 +9,14 @@
     </meta>
     <properties>
         <property name="video" type="video_optimizer">
+            <tag name="sulu.block_preview" priority="512"/>
             <meta>
                 <title lang="en">Video</title>
                 <title lang="de">Video</title>
             </meta>
         </property>
         <property name="headline" type="text_line">
+            <tag name="sulu.block_preview" priority="256"/>
             <meta><title lang="en">Headline</title><title lang="de">Überschrift</title></meta>
         </property>
         <property name="caption" type="text_area">
@@ -100,7 +102,7 @@
                 </param>
             </params>
         </property>
-        <property name="focusX" type="number">
+        <property name="focusX" type="number" visibleCondition="__parent.format &amp;&amp; __parent.format != 'original'">
             <meta>
                 <title lang="en">Focal point X (%)</title>
                 <title lang="de">Fokuspunkt X (%)</title>
@@ -112,7 +114,7 @@
                 <param name="max" value="100"/>
             </params>
         </property>
-        <property name="focusY" type="number">
+        <property name="focusY" type="number" visibleCondition="__parent.format &amp;&amp; __parent.format != 'original'">
             <meta>
                 <title lang="en">Focal point Y (%)</title>
                 <title lang="de">Fokuspunkt Y (%)</title>
@@ -124,7 +126,7 @@
                 <param name="max" value="100"/>
             </params>
         </property>
-        <property name="floating" type="checkbox">
+        <property name="floating" type="checkbox" visibleCondition="__parent.presentation == 'direct'">
             <meta>
                 <title lang="en">Floating mini player</title>
                 <title lang="de">Schwebender Mini-Player</title>

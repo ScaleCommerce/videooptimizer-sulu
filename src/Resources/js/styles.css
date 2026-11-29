@@ -543,3 +543,26 @@
     color: #b42318;
     font-size: 13px;
 }
+
+/* Sulu form components (2.4.0) */
+.vo-formfield { margin-top: 16px; }
+.vo-formfield .vo-label { margin-top: 0; }
+.vo-hint--field { padding: 4px 0 0; font-size: 13px; }
+.vo-actions--row { margin-top: 0; flex-wrap: wrap; align-items: center; }
+.vo-actions--row > * { flex: 1 1 200px; }
+.vo-actions--row > button, .vo-actions--row > div:has(> button) { flex: 0 0 auto; }
+.vo-actions--center { justify-content: center; }
+.vo-api-notice p { margin: 12px 0 0; }
+.vo-tabpanel { padding-top: 16px; }
+.vo-tag-filter { display: inline-block; min-width: 220px; margin: 8px 0; }
+.vo-tag-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vo-subtitle-form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.vo-file-name { color: #667085; font-size: 13px; overflow-wrap: anywhere; }
+.vo-dialog-check { margin-top: 16px; }
+.vo-ingest { margin: 12px 0 16px; }
+.vo-video-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.vo-video-filter > div:first-child { flex: 1 1 240px; }
+.vo-metadata__row > div:first-child, .vo-metadata__row > div:nth-child(2) { flex: 1 1 180px; }
+.vo-block-preview { display: flex; align-items: center; gap: 8px; }
+.vo-block-preview img { width: 48px; height: 27px; object-fit: cover; border-radius: 2px; }
+.vo-block-preview span { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

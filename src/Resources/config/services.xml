@@ -56,6 +56,10 @@
             <tag name="sulu_content.property_resolver"/>
         </service>
 
+        <service id="Scale\VideoOptimizerBundle\Content\VideoOptimizerLibraryPropertyResolver">
+            <tag name="sulu_content.property_resolver"/>
+        </service>
+
         <!-- Shared between the admin and website kernels; replace via the `cache_pool` config option. -->
         <service id="scale_video_optimizer.cache" class="Symfony\Component\Cache\Adapter\FilesystemAdapter">
             <argument>scale_video_optimizer</argument>

@@ -35,6 +35,9 @@ function messageForCode(code, serverMessage, upstream) {
     if ('subtitle_language_in_use' === code) {
         return translate('scale_videooptimizer.error_subtitle_language_in_use');
     }
+    if ('not_found' === code) {
+        return translate('scale_videooptimizer.error_not_found');
+    }
     if ('unreachable' === code) {
         return translate('scale_videooptimizer.error_unreachable');
     }
@@ -49,9 +52,8 @@ function messageForStatus(status, serverMessage, code, upstream) {
     }
 
     if (404 === status) {
-        // The proxy routes are not registered — a missing installation step, not a runtime failure.
-        return 'The VideoOptimizer admin API is not reachable (404). Import its routes in '
-            + 'config/routes/sulu_admin.yaml — see the installation guide.';
+        // A 404 without the proxy's `not_found` code: the proxy routes are not registered, a missing installation step.
+        return translate('scale_videooptimizer.error_routes_missing');
     }
 
     return serverMessage || ('Request failed (' + (status || '?') + ')');

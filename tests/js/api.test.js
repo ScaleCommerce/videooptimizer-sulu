@@ -53,7 +53,16 @@ describe('request normalisation', () => {
 
         const error = await getAllVideos().catch((e) => e);
 
-        expect(error.message).toMatch(/sulu_admin\.yaml/);
+        expect(error.message).toBe('scale_videooptimizer.error_routes_missing');
+    });
+
+    it('tells an unknown video or library (proxy code not_found) from a missing route', async () => {
+        Requester.get.mockRejectedValue(rejection(404, {message: 'Video not found', code: 'not_found'}));
+
+        const error = await getAllVideos().catch((e) => e);
+
+        expect(error.message).toBe('scale_videooptimizer.error_not_found');
+        expect(error.status).toBe(404);
     });
 
     it('falls back to a generic message when the body is not JSON', async () => {

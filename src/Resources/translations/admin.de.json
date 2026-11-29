@@ -95,7 +95,6 @@
     "scale_videooptimizer.delivery_only": "Nur Auslieferung",
     "scale_videooptimizer.delivery_only_hint": "Diese Bibliothek liefert nur aus. Encoding-Leiter, Upload und Poster stehen nicht zur Verfügung.",
     "scale_videooptimizer.ladder_reprocess_hint": "Nach dem Speichern „Neu verarbeiten\", damit die geänderte Encoding-Leiter greift.",
-    "scale_videooptimizer.select_or_create_hint": "Wähle oben eine Bibliothek aus oder lege eine neue an.",
     "scale_videooptimizer.upload_file": "Datei hochladen",
     "scale_videooptimizer.processing_failed_reason": "Verarbeitung fehlgeschlagen: {reason}",
     "scale_videooptimizer.failure_reason": "Grund",
@@ -188,5 +187,18 @@
     "scale_videooptimizer.retry": "Erneut versuchen",
     "scale_videooptimizer.subtitle_language": "Sprache",
     "scale_videooptimizer.subtitle_kind": "Art",
-    "scale_videooptimizer.subtitle_file": "Untertiteldatei"
+    "scale_videooptimizer.open_settings": "Einstellungen öffnen",
+    "scale_videooptimizer.default_library_help": "Vorausgewählte Bibliothek in der Videoauswahl. Optional.",
+    "scale_videooptimizer.default_library_none": "Keine",
+    "scale_videooptimizer.upload_poster": "Bild hochladen",
+    "scale_videooptimizer.tags_known": "Vorhandene Tags",
+    "scale_videooptimizer.tab_details": "Details",
+    "scale_videooptimizer.tab_poster": "Poster",
+    "scale_videooptimizer.subtitle_choose_file": "Datei wählen (.srt, .vtt)",
+    "scale_videooptimizer.subtitle_file_type": "Bitte wählen Sie eine .srt- oder .vtt-Datei.",
+    "scale_videooptimizer.search_loaded_only": "Suche und Filter betreffen nur die bisher geladenen Videos; mit „Mehr laden“ beziehen Sie weitere ein.",
+    "scale_videooptimizer.no_libraries": "Noch keine Bibliotheken. Legen Sie eine mit „Neue Bibliothek“ an.",
+    "scale_videooptimizer.library_all": "Alle Bibliotheken",
+    "scale_videooptimizer.error_not_found": "Dieses Video oder diese Bibliothek existiert nicht (mehr).",
+    "scale_videooptimizer.error_routes_missing": "Die VideoOptimizer-Admin-API ist nicht erreichbar (404). Importieren Sie deren Routen in config/routes/sulu_admin.yaml, siehe Installationsanleitung."
 }

@@ -2,7 +2,7 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Overlay, Loader, Button} from 'sulu-admin-bundle/components';
+import {Button, Checkbox, FileUploadButton, Input, Loader, Overlay, Tabs} from 'sulu-admin-bundle/components';
 import FolderList from 'sulu-admin-bundle/components/FolderList';
 import {translate} from 'sulu-admin-bundle/utils';
 import {getLibraries, getTags, getVideoPage, initiateUpload, uploadParts, completeUpload, isAbortError, abortError, ingestVideoUrl, pollVideo, posterFor, bustCache, failureMessage, errorText, PROCESSING_SLOW_MS} from '../services/api';
@@ -11,10 +11,13 @@ import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
 import UploadProgress from '../components/UploadProgress';
 import TagFilter from '../components/TagFilter';
+import FormField from '../components/FormField';
+import Feedback from '../components/Feedback';
 
 @observer
 class VideoSelectionOverlay extends React.Component<*> {
-    @observable tab = 'select';
+    // 0 = pick a video, 1 = upload / import.
+    @observable tab = 0;
     @observable loading = true;
     @observable libraries = [];
     // null = show videos from every library; a library id = filter to that library.
@@ -158,16 +161,20 @@ class VideoSelectionOverlay extends React.Component<*> {
         return this.libraries.find((l) => l.id === this.activeLibraryId) || null;
     }
 
+    @action clearError = () => {
+        this.error = null;
+    };
+
     @action setTab = (tab) => {
         this.tab = tab;
     };
 
-    @action handleSearch = (event) => {
-        this.search = event.target.value;
+    @action handleSearch = (value) => {
+        this.search = value || '';
     };
 
-    @action toggleReadyOnly = () => {
-        this.readyOnly = !this.readyOnly;
+    @action setReadyOnly = (checked) => {
+        this.readyOnly = !!checked;
     };
 
     filteredVideos() {
@@ -211,8 +218,7 @@ class VideoSelectionOverlay extends React.Component<*> {
         this.pager.remove(id);
     };
 
-    handleFileChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        const file = event.target.files && event.target.files[0];
+    handleFileChange = (file: File) => {
         if (!file || !this.activeLibraryId) {
             return;
         }
@@ -298,12 +304,12 @@ class VideoSelectionOverlay extends React.Component<*> {
             }));
     };
 
-    @action handleIngestUrlChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.ingestSourceUrl = event.target.value;
+    @action handleIngestUrlChange = (value: ?string) => {
+        this.ingestSourceUrl = value || '';
     };
 
-    @action handleIngestTitleChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.ingestTitle = event.target.value;
+    @action handleIngestTitleChange = (value: ?string) => {
+        this.ingestTitle = value || '';
     };
 
     @action startIngest = () => {
@@ -359,9 +365,9 @@ class VideoSelectionOverlay extends React.Component<*> {
                 <div className="vo-list-header">
                     <h5>{activeLibrary ? activeLibrary.name : translate('scale_videooptimizer.all_videos')}</h5>
                     {activeLibrary && (
-                        <button type="button" className="vo-back" onClick={this.showAll}>
-                            ← {translate('scale_videooptimizer.show_all')}
-                        </button>
+                        <Button skin="link" icon="su-angle-left" onClick={this.showAll}>
+                            {translate('scale_videooptimizer.show_all')}
+                        </Button>
                     )}
                 </div>
             </React.Fragment>
@@ -372,9 +378,9 @@ class VideoSelectionOverlay extends React.Component<*> {
         if (this.managing) {
             return (
                 <div className="vo-manage">
-                    <button type="button" className="vo-back" onClick={this.closeManage}>
+                    <Button skin="link" icon="su-angle-left" onClick={this.closeManage}>
                         {translate('scale_videooptimizer.back')}
-                    </button>
+                    </Button>
                     <VideoDetail
                         video={this.managing}
                         onChanged={this.updateManaged}
@@ -391,20 +397,22 @@ class VideoSelectionOverlay extends React.Component<*> {
         return (
             <React.Fragment>
                 <div className="vo-video-filter">
-                    <input
+                    <Input
+                        id="vo-overlay-search"
                         type="search"
-                        className="vo-search"
-                        aria-label={translate('scale_videooptimizer.search_videos')}
+                        icon="su-search"
                         placeholder={translate('scale_videooptimizer.search_videos')}
                         value={this.search}
                         onChange={this.handleSearch}
                     />
                     <TagFilter tags={this.tags} value={this.activeTag} onChange={this.selectTag} />
-                    <label className="vo-check">
-                        <input type="checkbox" checked={this.readyOnly} onChange={this.toggleReadyOnly} />
+                    <Checkbox checked={this.readyOnly} onChange={this.setReadyOnly}>
                         {translate('scale_videooptimizer.ready_only')}
-                    </label>
+                    </Checkbox>
                 </div>
+                {(this.search.trim() !== '' || this.readyOnly) && this.hasMore && (
+                    <div className="vo-hint vo-hint--field" role="status">{translate('scale_videooptimizer.search_loaded_only')}</div>
+                )}
                 {this.loadingVideos ? <Loader /> : videos.length === 0
                     ? <div className="vo-empty">{translate('scale_videooptimizer.no_matches')}</div>
                     : <div className="vo-video-grid">
@@ -468,29 +476,29 @@ class VideoSelectionOverlay extends React.Component<*> {
         return (
             <div className="vo-uploader">
                 <p className="vo-hint">{translate('scale_videooptimizer.upload_hint')}</p>
-                <input type="file" aria-label={translate('scale_videooptimizer.upload_file')} accept="video/*" disabled={this.uploading} onChange={this.handleFileChange} />
+                <FileUploadButton accept="video/*" disabled={this.uploading} onUpload={this.handleFileChange} icon="su-upload">
+                    {translate('scale_videooptimizer.upload_file')}
+                </FileUploadButton>
                 <UploadProgress status={this.uploadStatus} percent={this.uploadPercent} onCancel={this.uploadCancellable ? this.cancelUpload : null} />
                 {this.uploading && this.uploadSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
 
-                <label className="vo-label" htmlFor="vo-overlay-ingest-url">{translate('scale_videooptimizer.ingest_from_url')}</label>
-                <input
-                    id="vo-overlay-ingest-url"
-                    type="url"
-                    className="vo-input"
-                    placeholder={translate('scale_videooptimizer.source_url')}
-                    value={this.ingestSourceUrl}
-                    disabled={this.ingesting}
-                    onChange={this.handleIngestUrlChange}
-                />
-                <input
-                    type="text"
-                    className="vo-input"
-                    aria-label={translate('sulu_admin.title')}
-                    placeholder={translate('sulu_admin.title')}
-                    value={this.ingestTitle}
-                    disabled={this.ingesting}
-                    onChange={this.handleIngestTitleChange}
-                />
+                <FormField id="vo-overlay-ingest-url" label={translate('scale_videooptimizer.ingest_from_url')} help={translate('scale_videooptimizer.ingest_url_help')}>
+                    <Input
+                        id="vo-overlay-ingest-url"
+                        type="url"
+                        placeholder={translate('scale_videooptimizer.source_url')}
+                        value={this.ingestSourceUrl}
+                        disabled={this.ingesting}
+                        onChange={this.handleIngestUrlChange}
+                    />
+                    <Input
+                        id="vo-overlay-ingest-title"
+                        placeholder={translate('sulu_admin.title')}
+                        value={this.ingestTitle}
+                        disabled={this.ingesting}
+                        onChange={this.handleIngestTitleChange}
+                    />
+                </FormField>
                 <div className="vo-actions">
                     <Button
                         skin="secondary"
@@ -501,7 +509,6 @@ class VideoSelectionOverlay extends React.Component<*> {
                         {translate('scale_videooptimizer.ingest')}
                     </Button>
                 </div>
-                <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.ingest_url_help')}</div>
                 {this.ingestStatus && <div className="vo-upload-status" role="status">{this.ingestStatus}</div>}
                 {this.ingesting && this.ingestSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
             </div>
@@ -520,37 +527,25 @@ class VideoSelectionOverlay extends React.Component<*> {
                 size="large"
             >
                 <div className="vo-overlay">
+                    <Feedback error={this.error} success={null} onClose={this.clearError} />
                     {this.loading ? <Loader /> : (
                         <React.Fragment>
-                            <div className="vo-tabs">
-                                <button
-                                    type="button"
-                                    className={'vo-tab ' + (this.tab === 'select' ? 'vo-tab--active' : '')}
-                                    onClick={() => this.setTab('select')}
-                                >
-                                    {translate('scale_videooptimizer.tab_select')}
-                                </button>
-                                {can('videos', 'add') && (
-                                    <button
-                                        type="button"
-                                        className={'vo-tab ' + (this.tab === 'upload' ? 'vo-tab--active' : '')}
-                                        onClick={() => this.setTab('upload')}
-                                    >
-                                        {translate('scale_videooptimizer.tab_upload')}
-                                    </button>
-                                )}
-                            </div>
+                            {can('videos', 'add') && (
+                                <Tabs selectedIndex={this.tab} onSelect={this.setTab} type="inline">
+                                    <Tabs.Tab>{translate('scale_videooptimizer.tab_select')}</Tabs.Tab>
+                                    <Tabs.Tab>{translate('scale_videooptimizer.tab_upload')}</Tabs.Tab>
+                                </Tabs>
+                            )}
 
                             {this.libraries.length === 0
                                 ? <div className="vo-empty">{translate('scale_videooptimizer.not_configured')}</div>
                                 : (
                                     <React.Fragment>
                                         {this.renderFolders()}
-                                        {this.tab === 'select' || !can('videos', 'add') ? this.renderSelectTab() : this.renderUploadTab()}
+                                        {this.tab === 0 || !can('videos', 'add') ? this.renderSelectTab() : this.renderUploadTab()}
                                     </React.Fragment>
                                 )}
 
-                            {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
                         </React.Fragment>
                     )}
                 </div>

@@ -2,7 +2,7 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Button, Dialog, Loader} from 'sulu-admin-bundle/components';
+import {Button, Dialog, Input, Loader} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import {can} from '../services/permissions';
 import {getSubtitleLanguages, createSubtitleLanguage, deleteSubtitleLanguage, errorText} from '../services/api';
@@ -45,8 +45,8 @@ class SubtitleLanguages extends React.Component<*> {
         this._unmounted = true;
     }
 
-    @action handleCode = (event) => { this.code = event.target.value; };
-    @action handleLabel = (event) => { this.label = event.target.value; };
+    @action handleCode = (value) => { this.code = value || ''; };
+    @action handleLabel = (value) => { this.label = value || ''; };
 
     @action add = () => {
         const code = this.code.trim();
@@ -125,32 +125,28 @@ class SubtitleLanguages extends React.Component<*> {
                                     ))}
                                 </ul>
                             )}
-                        {canEdit && <div className="vo-actions" style={{alignItems: 'center', flexWrap: 'wrap'}}>
-                            <input
-                                type="text"
-                                id="vo-subtitle-language-code"
-                                className="vo-input vo-input--auto"
-                                aria-label={translate('scale_videooptimizer.subtitle_language_code')}
-                                placeholder={translate('scale_videooptimizer.subtitle_language_code')}
-                                value={this.code}
-                                disabled={this.busy}
-                                onChange={this.handleCode}
-                            />
-                            <input
-                                type="text"
-                                id="vo-subtitle-language-label"
-                                className="vo-input vo-input--auto"
-                                aria-label={translate('scale_videooptimizer.subtitle_language_label')}
-                                placeholder={translate('scale_videooptimizer.subtitle_language_label')}
-                                value={this.label}
-                                disabled={this.busy}
-                                onChange={this.handleLabel}
-                            />
-                            <Button skin="secondary" onClick={this.add} loading={this.busy} disabled={!this.code.trim()}>
-                                {translate('scale_videooptimizer.subtitle_language_add')}
-                            </Button>
-                        </div>}
-                        {canEdit && <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.subtitle_language_help')}</div>}
+                        {canEdit && (
+                            <div className="vo-actions vo-actions--row">
+                                <Input
+                                    id="vo-subtitle-language-code"
+                                    placeholder={translate('scale_videooptimizer.subtitle_language_code')}
+                                    value={this.code}
+                                    disabled={this.busy}
+                                    onChange={this.handleCode}
+                                />
+                                <Input
+                                    id="vo-subtitle-language-label"
+                                    placeholder={translate('scale_videooptimizer.subtitle_language_label')}
+                                    value={this.label}
+                                    disabled={this.busy}
+                                    onChange={this.handleLabel}
+                                />
+                                <Button skin="secondary" onClick={this.add} loading={this.busy} disabled={!this.code.trim()}>
+                                    {translate('scale_videooptimizer.subtitle_language_add')}
+                                </Button>
+                            </div>
+                        )}
+                        {canEdit && <div className="vo-hint vo-hint--field">{translate('scale_videooptimizer.subtitle_language_help')}</div>}
                     </React.Fragment>
                 )}
 

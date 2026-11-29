@@ -95,7 +95,6 @@
     "scale_videooptimizer.delivery_only": "Delivery only",
     "scale_videooptimizer.delivery_only_hint": "This library is delivery-only. Encoding ladder, upload and poster are unavailable.",
     "scale_videooptimizer.ladder_reprocess_hint": "After saving, use \"Reprocess\" so the changed encoding ladder takes effect.",
-    "scale_videooptimizer.select_or_create_hint": "Select a library above or create a new one.",
     "scale_videooptimizer.upload_file": "Upload file",
     "scale_videooptimizer.processing_failed_reason": "Processing failed: {reason}",
     "scale_videooptimizer.failure_reason": "Reason",
@@ -188,5 +187,18 @@
     "scale_videooptimizer.retry": "Try again",
     "scale_videooptimizer.subtitle_language": "Language",
     "scale_videooptimizer.subtitle_kind": "Type",
-    "scale_videooptimizer.subtitle_file": "Subtitle file"
+    "scale_videooptimizer.open_settings": "Open settings",
+    "scale_videooptimizer.default_library_help": "Preselected library in the video picker. Optional.",
+    "scale_videooptimizer.default_library_none": "None",
+    "scale_videooptimizer.upload_poster": "Upload image",
+    "scale_videooptimizer.tags_known": "Existing tags",
+    "scale_videooptimizer.tab_details": "Details",
+    "scale_videooptimizer.tab_poster": "Poster",
+    "scale_videooptimizer.subtitle_choose_file": "Choose file (.srt, .vtt)",
+    "scale_videooptimizer.subtitle_file_type": "Please choose a .srt or .vtt file.",
+    "scale_videooptimizer.search_loaded_only": "The search and the filter only cover the videos loaded so far; use \"Load more\" to include more.",
+    "scale_videooptimizer.no_libraries": "No libraries yet. Create one with \"New library\".",
+    "scale_videooptimizer.library_all": "All libraries",
+    "scale_videooptimizer.error_not_found": "This video or library does not exist (any more).",
+    "scale_videooptimizer.error_routes_missing": "The VideoOptimizer admin API is not reachable (404). Import its routes in config/routes/sulu_admin.yaml, see the installation guide."
 }

@@ -2,7 +2,8 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 import {observable, action} from 'mobx';
-import {Button} from 'sulu-admin-bundle/components';
+import {Button, Checkbox, FileUploadButton, SingleSelect} from 'sulu-admin-bundle/components';
+import FormField from './FormField';
 import {translate} from 'sulu-admin-bundle/utils';
 import {
     getSubtitles, getSubtitleLanguages, uploadSubtitle, deleteSubtitle, subtitleDownloadUrl, errorText,
@@ -20,7 +21,6 @@ class VideoSubtitles extends React.Component<*> {
     @observable isDefault = false;
     @observable file = null;
 
-    fileInput = React.createRef();
     _unmounted = false;
 
     // Messages go to the top feedback region of the view, never to the bottom of the form.
@@ -59,10 +59,17 @@ class VideoSubtitles extends React.Component<*> {
         this.isDefault = !!(existing && existing.is_default);
     };
 
-    handleLanguage = (event) => { this.selectLanguage(event.target.value); };
-    @action handleKind = (event) => { this.kind = event.target.value; };
-    @action toggleDefault = () => { this.isDefault = !this.isDefault; };
-    @action handleFile = (event) => { this.file = (event.target.files && event.target.files[0]) || null; };
+    @action handleKind = (value) => { this.kind = value; };
+    @action handleDefault = (checked) => { this.isDefault = !!checked; };
+    @action handleFile = (file) => {
+        if (file && !/\.(srt|vtt)$/i.test(file.name)) {
+            this.report({type: 'error', text: translate('scale_videooptimizer.subtitle_file_type')});
+
+            return;
+        }
+        this.report(null);
+        this.file = file || null;
+    };
 
     @action upload = () => {
         if (!this.file || !this.language) {
@@ -78,9 +85,6 @@ class VideoSubtitles extends React.Component<*> {
                 this.subtitles = subtitles;
                 this.file = null;
                 this.selectLanguage(this.language);
-                if (this.fileInput.current) {
-                    this.fileInput.current.value = '';
-                }
                 const skipped = result && result.skipped_cues;
                 this.report({type: 'success', text: skipped ? translate('scale_videooptimizer.subtitle_saved_skipped', {count: skipped}) : translate('scale_videooptimizer.subtitle_saved')});
             }))
@@ -147,24 +151,32 @@ class VideoSubtitles extends React.Component<*> {
         }
 
         return (
-            <div className="vo-actions" style={{marginTop: 0, alignItems: 'center', flexWrap: 'wrap'}}>
-                <select id="vo-subtitle-language" aria-label={translate('scale_videooptimizer.subtitle_language')} className="vo-input vo-input--auto" value={this.language} onChange={this.handleLanguage} disabled={this.busy}>
-                    {this.languages.map((language) => (
-                        <option key={language.code} value={language.code}>{language.label || language.code} ({language.code})</option>
-                    ))}
-                </select>
-                <select id="vo-subtitle-kind" aria-label={translate('scale_videooptimizer.subtitle_kind')} className="vo-input vo-input--auto" value={this.kind} onChange={this.handleKind} disabled={this.busy}>
-                    <option value="subtitles">{translate('scale_videooptimizer.subtitle_kind_subtitles')}</option>
-                    <option value="captions">{translate('scale_videooptimizer.subtitle_kind_captions')}</option>
-                </select>
-                <label className="vo-check">
-                    <input type="checkbox" checked={this.isDefault} onChange={this.toggleDefault} disabled={this.busy} />
+            <div className="vo-subtitle-form">
+                <FormField id="vo-subtitle-language" label={translate('scale_videooptimizer.subtitle_language')} group>
+                    <SingleSelect value={this.language} onChange={this.selectLanguage} disabled={this.busy}>
+                        {this.languages.map((language) => (
+                            <SingleSelect.Option key={language.code} value={language.code}>{(language.label || language.code) + ' (' + language.code + ')'}</SingleSelect.Option>
+                        ))}
+                    </SingleSelect>
+                </FormField>
+                <FormField id="vo-subtitle-kind" label={translate('scale_videooptimizer.subtitle_kind')} group>
+                    <SingleSelect value={this.kind} onChange={this.handleKind} disabled={this.busy}>
+                        <SingleSelect.Option value="subtitles">{translate('scale_videooptimizer.subtitle_kind_subtitles')}</SingleSelect.Option>
+                        <SingleSelect.Option value="captions">{translate('scale_videooptimizer.subtitle_kind_captions')}</SingleSelect.Option>
+                    </SingleSelect>
+                </FormField>
+                <Checkbox checked={this.isDefault} onChange={this.handleDefault} disabled={this.busy}>
                     {translate('scale_videooptimizer.subtitle_default')}
-                </label>
-                <input ref={this.fileInput} id="vo-subtitle-file" aria-label={translate('scale_videooptimizer.subtitle_file')} type="file" accept=".srt,.vtt,text/vtt" disabled={this.busy} onChange={this.handleFile} />
-                <Button skin="secondary" onClick={this.upload} loading={this.busy} disabled={!this.file}>
-                    {translate('scale_videooptimizer.subtitle_upload')}
-                </Button>
+                </Checkbox>
+                <div className="vo-actions vo-actions--row">
+                    <FileUploadButton disabled={this.busy} onUpload={this.handleFile} icon="su-upload">
+                        {translate('scale_videooptimizer.subtitle_choose_file')}
+                    </FileUploadButton>
+                    {this.file && <span className="vo-file-name">{this.file.name}</span>}
+                    <Button skin="primary" onClick={this.upload} loading={this.busy} disabled={!this.file}>
+                        {translate('scale_videooptimizer.subtitle_upload')}
+                    </Button>
+                </div>
             </div>
         );
     }

@@ -9,6 +9,7 @@
     </meta>
     <properties>
         <property name="video" type="video_optimizer">
+            <tag name="sulu.block_preview" priority="512"/>
             <meta>
                 <title lang="en">Video</title>
                 <title lang="de">Video</title>
@@ -31,6 +32,7 @@
             <meta><title lang="en">Eyebrow</title><title lang="de">Kicker</title></meta>
         </property>
         <property name="headline" type="text_line">
+            <tag name="sulu.block_preview" priority="256"/>
             <meta><title lang="en">Headline</title><title lang="de">Überschrift</title></meta>
         </property>
         <property name="text" type="text_editor">
@@ -122,7 +124,7 @@
                 </param>
             </params>
         </property>
-        <property name="focusX" type="number">
+        <property name="focusX" type="number" visibleCondition="__parent.format &amp;&amp; __parent.format != 'original'">
             <meta>
                 <title lang="en">Focal point X (%)</title>
                 <title lang="de">Fokuspunkt X (%)</title>
@@ -134,7 +136,7 @@
                 <param name="max" value="100"/>
             </params>
         </property>
-        <property name="focusY" type="number">
+        <property name="focusY" type="number" visibleCondition="__parent.format &amp;&amp; __parent.format != 'original'">
             <meta>
                 <title lang="en">Focal point Y (%)</title>
                 <title lang="de">Fokuspunkt Y (%)</title>

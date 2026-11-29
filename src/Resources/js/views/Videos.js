@@ -1,8 +1,9 @@
 // @flow
 import React from 'react';
 import {observer} from 'mobx-react';
-import {observable, action} from 'mobx';
-import {Button, Loader} from 'sulu-admin-bundle/components';
+import {observable, action, reaction} from 'mobx';
+import {Button, Input, Loader} from 'sulu-admin-bundle/components';
+import Hint from 'sulu-admin-bundle/components/Hint';
 import FolderList from 'sulu-admin-bundle/components/FolderList';
 import {withToolbar} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
@@ -10,6 +11,7 @@ import {
     getLibraries,
     getTags,
     getVideoPage,
+    getVideo,
     initiateUpload,
     uploadParts,
     isAbortError,
@@ -24,11 +26,14 @@ import {
     PROCESSING_SLOW_MS,
 } from '../services/api';
 import {can} from '../services/permissions';
+import {replaceRoute} from '../services/routing';
 import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
 import UploadProgress from '../components/UploadProgress';
 import TagFilter from '../components/TagFilter';
 import Feedback from '../components/Feedback';
+import ApiNotice from '../components/ApiNotice';
+import FormField from '../components/FormField';
 
 @observer
 class Videos extends React.Component<*> {
@@ -39,10 +44,14 @@ class Videos extends React.Component<*> {
     @observable tags = [];
     @observable activeTag = '';
     @observable libraries = [];
-    // null = show videos from every library; a library id = filter to that library.
-    @observable activeLibraryId = null;
+    // The library and the open video live in the URL (?library=…&video=…, bound to the router) so links and the
+    // browser's back button work: null = videos from every library / the list.
+    libraryBox = observable.box(undefined);
+    videoBox = observable.box(undefined);
     @observable videos = [];
     @observable selected = null;
+    // The open detail component (its Save/Delete drive the toolbar).
+    @observable.ref detail = null;
     @observable error = null;
     // The libraries or the list could not be loaded (e.g. token rejected): no empty states or actions next to the error.
     @observable loadFailed = false;
@@ -64,11 +73,74 @@ class Videos extends React.Component<*> {
     // Aborts a running browser upload when the view is left (it must not create a video afterwards).
     uploadController = null;
 
+    disposers = [];
+
+    get activeLibraryId(): ?string {
+        return this.libraryBox.get();
+    }
+
     componentWillUnmount() {
+        this.disposers.forEach((dispose) => dispose());
+        this.disposers = [];
         if (this.uploadController) {
             this.uploadController.abort();
             this.uploadController = null;
         }
+    }
+
+    @action setDetail = (detail: any) => {
+        this.detail = detail;
+    };
+
+    // The URL changed (back button, link): follow it once the first load is done (that one reads the URL itself).
+    handleLibraryRoute = () => {
+        if (this.loading) {
+            return;
+        }
+        this.resetListState();
+        this.pager.load(this.filters());
+    };
+
+    @action resetListState() {
+        this.error = null;
+        this.success = null;
+        this.loadFailed = false;
+    }
+
+    handleVideoRoute = () => {
+        if (!this.loading) {
+            this.syncSelected();
+        }
+    };
+
+    // Shows the video named by the URL: the list's copy when it is the open one, otherwise it is fetched (deep link).
+    syncSelected() {
+        const uuid = this.videoBox.get();
+        if (!uuid) {
+            this.resetSelected();
+
+            return;
+        }
+        if (this.selected && this.selected.uuid === uuid) {
+            return;
+        }
+        getVideo(uuid)
+            .then(action((video) => {
+                if (this.videoBox.get() === uuid) {
+                    this.selected = video;
+                }
+            }))
+            .catch(action((e) => {
+                if (this.videoBox.get() === uuid) {
+                    replaceRoute(this.props.router, () => this.videoBox.set(undefined));
+                    this.error = errorText(e);
+                }
+            }));
+    }
+
+    @action resetSelected() {
+        this.selected = null;
+        this.success = null;
     }
 
     // pollVideo callback that shows the "taking longer than usual" hint once processing exceeds PROCESSING_SLOW_MS.
@@ -97,6 +169,15 @@ class Videos extends React.Component<*> {
     }));
 
     componentDidMount() {
+        const {router} = this.props;
+        if (router) {
+            router.bind('library', this.libraryBox, undefined);
+            router.bind('video', this.videoBox, undefined);
+        }
+        this.disposers = [
+            reaction(() => this.libraryBox.get(), this.handleLibraryRoute),
+            reaction(() => this.videoBox.get(), this.handleVideoRoute),
+        ];
         this.load();
     }
 
@@ -108,7 +189,12 @@ class Videos extends React.Component<*> {
             .then(action((libraries) => {
                 this.libraries = libraries;
                 this.loading = false;
+                // A library of the URL that does not exist (any more) falls back to "all libraries".
+                if (this.activeLibraryId && !libraries.some((l) => l.id === this.activeLibraryId)) {
+                    replaceRoute(this.props.router, () => this.libraryBox.set(undefined));
+                }
                 this.pager.load(this.filters());
+                this.syncSelected();
                 // Tags only feed the filter: without them the list still works.
                 getTags().then(action((tags) => { this.tags = tags; })).catch(() => {});
             }))
@@ -125,20 +211,15 @@ class Videos extends React.Component<*> {
         return {libraryId: this.activeLibraryId, tags: this.activeTag || null};
     }
 
+    // Library folder click / "all videos": only the URL changes, the reaction loads the list.
     @action selectLibrary = (id) => {
-        this.activeLibraryId = id;
-        this.selected = null;
-        this.error = null;
-        this.loadFailed = false;
-        this.pager.load(this.filters());
+        this.videoBox.set(undefined);
+        this.libraryBox.set(id);
     };
 
     @action showAll = () => {
-        this.activeLibraryId = null;
-        this.selected = null;
-        this.error = null;
-        this.loadFailed = false;
-        this.pager.load(this.filters());
+        this.videoBox.set(undefined);
+        this.libraryBox.set(undefined);
     };
 
     @action selectTag = (tag) => {
@@ -164,10 +245,17 @@ class Videos extends React.Component<*> {
         this.success = message && 'error' !== message.type ? message.text : null;
     };
 
-    @action open = (video) => { this.selected = video; };
-    @action back = () => { this.selected = null; this.error = null; this.success = null; };
+    @action open = (video) => { this.selected = video; this.videoBox.set(video.uuid); };
+    @action back = () => { this.error = null; this.success = null; this.videoBox.set(undefined); };
     @action onChanged = (video) => { this.selected = video; this.pager.replace(video); };
-    @action onDeleted = () => { const id = this.selected.uuid; this.selected = null; this.pager.remove(id); };
+    @action onDeleted = () => { const id = this.selected.uuid; this.pager.remove(id); replaceRoute(this.props.router, () => this.videoBox.set(undefined)); };
+
+    openSettings = () => {
+        const {router} = this.props;
+        if (router) {
+            router.navigate('scale_videooptimizer.settings');
+        }
+    };
 
     // Opens the native file dialog from the toolbar button (a real user gesture, so allowed).
     triggerFileDialog = () => {
@@ -281,12 +369,12 @@ class Videos extends React.Component<*> {
         this.uploadSlow = false;
     };
 
-    @action handleIngestUrlChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.ingestSourceUrl = event.target.value;
+    @action handleIngestUrlChange = (value: ?string) => {
+        this.ingestSourceUrl = value || '';
     };
 
-    @action handleIngestTitleChange = (event: SyntheticInputEvent<HTMLInputElement>) => {
-        this.ingestTitle = event.target.value;
+    @action handleIngestTitleChange = (value: ?string) => {
+        this.ingestTitle = value || '';
     };
 
     @action startIngest = () => {
@@ -347,17 +435,11 @@ class Videos extends React.Component<*> {
         const videos = this.videos;
 
         if (videos.length === 0) {
-            // A failed load is explained by the error above, not by "no videos yet".
-            if (this.loadFailed) {
-                return (
-                    <div className="vo-empty">
-                        {translate('scale_videooptimizer.load_failed')}
-                        <div className="vo-actions"><Button skin="secondary" onClick={this.load}>{translate('scale_videooptimizer.retry')}</Button></div>
-                    </div>
-                );
-            }
-
-            return <div className="vo-empty">{translate('scale_videooptimizer.no_videos_anywhere')}</div>;
+            return (
+                <div className="vo-empty">
+                    <Hint icon="su-video" title={translate('scale_videooptimizer.no_videos_anywhere')} />
+                </div>
+            );
         }
 
         return (
@@ -383,40 +465,37 @@ class Videos extends React.Component<*> {
 
     renderIngestForm() {
         return (
-            <React.Fragment>
-                <label className="vo-label" htmlFor="vo-ingest-url">{translate('scale_videooptimizer.ingest_from_url')}</label>
-                <div className="vo-actions" style={{marginTop: 0, flexWrap: 'wrap'}}>
-                    <input
-                        id="vo-ingest-url"
-                        type="url"
-                        className="vo-input"
-                        placeholder={translate('scale_videooptimizer.source_url')}
-                        value={this.ingestSourceUrl}
-                        disabled={this.ingesting}
-                        onChange={this.handleIngestUrlChange}
-                    />
-                    <input
-                        type="text"
-                        className="vo-input"
-                        aria-label={translate('sulu_admin.title')}
-                        placeholder={translate('sulu_admin.title')}
-                        value={this.ingestTitle}
-                        disabled={this.ingesting}
-                        onChange={this.handleIngestTitleChange}
-                    />
-                    <Button
-                        skin="secondary"
-                        onClick={this.startIngest}
-                        loading={this.ingesting}
-                        disabled={!this.ingestSourceUrl.trim()}
-                    >
-                        {translate('scale_videooptimizer.ingest')}
-                    </Button>
-                </div>
-                <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.ingest_url_help')}</div>
+            <div className="vo-ingest">
+                <FormField id="vo-ingest-url" label={translate('scale_videooptimizer.ingest_from_url')} help={translate('scale_videooptimizer.ingest_url_help')}>
+                    <div className="vo-actions vo-actions--row">
+                        <Input
+                            id="vo-ingest-url"
+                            type="url"
+                            placeholder={translate('scale_videooptimizer.source_url')}
+                            value={this.ingestSourceUrl}
+                            disabled={this.ingesting}
+                            onChange={this.handleIngestUrlChange}
+                        />
+                        <Input
+                            id="vo-ingest-title"
+                            placeholder={translate('sulu_admin.title')}
+                            value={this.ingestTitle}
+                            disabled={this.ingesting}
+                            onChange={this.handleIngestTitleChange}
+                        />
+                        <Button
+                            skin="secondary"
+                            onClick={this.startIngest}
+                            loading={this.ingesting}
+                            disabled={!this.ingestSourceUrl.trim()}
+                        >
+                            {translate('scale_videooptimizer.ingest')}
+                        </Button>
+                    </div>
+                </FormField>
                 {this.ingestStatus && <div className="vo-upload-status" role="status">{this.ingestStatus}</div>}
                 {this.ingesting && this.ingestSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
-            </React.Fragment>
+            </div>
         );
     }
 
@@ -434,57 +513,105 @@ class Videos extends React.Component<*> {
                     ref={this.fileInputRef}
                     type="file"
                     accept="video/*"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    data-testid="vo-upload-input"
                     style={{display: 'none'}}
                     onChange={this.handleFileChange}
                 />
-                <Feedback error={this.error} success={this.success} onClose={this.clearError} />
-                {this.selected ? (
-                    <React.Fragment>
-                        <button type="button" className="vo-back" onClick={this.back}>← {translate('scale_videooptimizer.back')}</button>
-                        <VideoDetail video={this.selected} onMessage={this.handleDetailMessage} onChanged={this.onChanged} onDeleted={this.onDeleted} />
-                    </React.Fragment>
+                {this.loadFailed ? (
+                    <ApiNotice message={this.error} onRetry={this.load} onOpenSettings={this.openSettings} />
                 ) : (
                     <React.Fragment>
-                        {this.renderFolders()}
+                        <Feedback error={this.error} success={this.success} onClose={this.clearError} />
+                        {this.selected ? (
+                            <VideoDetail
+                                key={this.selected.uuid}
+                                ref={this.setDetail}
+                                video={this.selected}
+                                hideActions
+                                onMessage={this.handleDetailMessage}
+                                onChanged={this.onChanged}
+                                onDeleted={this.onDeleted}
+                            />
+                        ) : (
+                            <React.Fragment>
+                                {this.renderFolders()}
 
-                        <div className="vo-list-header">
-                            <h1>{activeLibrary ? activeLibrary.name : translate('scale_videooptimizer.videos_nav')}</h1>
-                            {activeLibrary && (
-                                <button type="button" className="vo-back" onClick={this.showAll}>
-                                    ← {translate('scale_videooptimizer.show_all')}
-                                </button>
-                            )}
-                        </div>
+                                <div className="vo-list-header">
+                                    <h1>{activeLibrary ? activeLibrary.name : translate('scale_videooptimizer.videos_nav')}</h1>
+                                </div>
 
-                        <UploadProgress status={this.uploadStatus} percent={this.uploadPercent} onCancel={this.uploadCancellable ? this.cancelUpload : null} />
-                        {this.uploading && this.uploadSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
+                                <UploadProgress status={this.uploadStatus} percent={this.uploadPercent} onCancel={this.uploadCancellable ? this.cancelUpload : null} />
+                                {this.uploading && this.uploadSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
 
-                        {activeLibrary && !this.loadFailed && can('videos', 'add') && this.renderIngestForm()}
+                                {!activeLibrary && can('videos', 'add') && this.libraries.length > 0 && (
+                                    <div className="vo-hint">{translate('scale_videooptimizer.select_library_hint')}</div>
+                                )}
+                                {activeLibrary && can('videos', 'add') && this.renderIngestForm()}
 
-                        <TagFilter tags={this.tags} value={this.activeTag} onChange={this.selectTag} />
+                                <TagFilter tags={this.tags} value={this.activeTag} onChange={this.selectTag} />
 
-                        {this.loadingVideos ? <Loader /> : this.renderVideoGrid()}
+                                {this.loadingVideos ? <Loader /> : this.renderVideoGrid()}
+                            </React.Fragment>
+                        )}
                     </React.Fragment>
                 )}
-
             </div>
         );
     }
 }
 
-// Adds the Sulu-style "upload file" button to the top view toolbar. It's enabled only inside a
-// library (an upload needs a target) and not while viewing a single video's detail.
+// Sulu toolbar: upload (inside a library, as it needs a target) in the list; Back, Save and Delete in the video detail,
+// like a core form view. A failed load (e.g. rejected token) leaves the toolbar empty.
 export default withToolbar(Videos, function() {
-    return {
-        items: can('videos', 'add') ? [
-            {
-                type: 'button',
-                label: translate('scale_videooptimizer.upload_file'),
-                icon: 'su-upload',
-                loading: this.uploading,
-                disabled: !this.activeLibraryId || !!this.selected,
-                onClick: this.triggerFileDialog,
-            },
-        ] : [],
-    };
+    const config = {items: []};
+    if (this.loading || this.loadFailed) {
+        return config;
+    }
+
+    if (this.selected) {
+        config.backButton = {onClick: this.back};
+        const detail = this.detail;
+        if (detail) {
+            if (can('videos', 'edit')) {
+                config.items.push({
+                    type: 'button',
+                    label: translate('sulu_admin.save'),
+                    icon: 'su-save',
+                    primary: true,
+                    loading: detail.busy === 'save',
+                    disabled: detail.hasProblems || !!detail.busy,
+                    onClick: detail.save,
+                });
+            }
+            if (can('videos', 'delete')) {
+                config.items.push({
+                    type: 'button',
+                    label: translate('scale_videooptimizer.delete'),
+                    icon: 'su-trash-alt',
+                    disabled: !!detail.busy,
+                    onClick: detail.askDelete,
+                });
+            }
+        }
+
+        return config;
+    }
+
+    if (this.activeLibraryId) {
+        config.backButton = {onClick: this.showAll};
+    }
+    if (can('videos', 'add')) {
+        config.items.push({
+            type: 'button',
+            label: translate('scale_videooptimizer.upload_file'),
+            icon: 'su-upload',
+            loading: this.uploading,
+            disabled: !this.activeLibraryId,
+            onClick: this.triggerFileDialog,
+        });
+    }
+
+    return config;
 });
