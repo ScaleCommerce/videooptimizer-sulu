@@ -2,6 +2,21 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.3.0] - 2026-11-29
+
+### Upgrade
+- Build the ownership index regularly: add `bin/websiteconsole videooptimizer:index` to the system cron (every 15 minutes) or install `symfony/scheduler` and run `messenger:consume scheduler_videooptimizer`; without either, the first video detail render that finds the index due refreshes it after the response, once per interval ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+- New bundle options `ownership_index_interval` (minutes, default 15, 5-1440), `lookup_budget_site` (default 30) and `lookup_budget_client` (default 10), both 1-1000; the budgets apply to the per-uuid fallback (index missing, stale or incomplete), to videos the index lists as not ready and to list cursors ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+- The index lives in the bundle's cache pool (`vo_idx_v1_<token hash>`, no expiry): a custom `cache_pool` must be persistent and shared by the admin and website kernels, as for the embed data; the `video.deleted` webhook event now also updates the index ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+- A video detail uuid that is not in a fresh complete index is "not found" without a lookup: a video uploaded outside the admin without a `video.ready` webhook appears with the next refresh (cached for five minutes at most) ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+
+### Added
+- Ownership index: a snapshot of all video uuids of the token's organization (library, ready state) built from `GET /videos`, so a video detail page makes no API call and the lookup budget no longer limits visitors or crawlers; `videooptimizer:index` (with `--status`) command, optional Symfony Scheduler schedule, refresh after the response when due, updates from webhooks (`video.ready`, `video.failed`, `video.deleted`, `library.deleted`) and admin actions ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+- Bundle options `lookup_budget_site`, `lookup_budget_client` and `ownership_index_interval` ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+
+### Changed
+- The per-uuid lookup with its budget is now only the fallback when no fresh complete snapshot exists ([#42](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/42))
+
 ## [2.2.2] - 2026-11-29
 
 ### Fixed

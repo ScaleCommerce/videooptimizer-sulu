@@ -34,7 +34,11 @@
     "require-dev": {
         "phpunit/phpunit": "^10.5 || ^11.0",
         "phpspec/prophecy-phpunit": "^2.1",
-        "phpstan/phpstan": "^1.12 || ^2.0"
+        "phpstan/phpstan": "^1.12 || ^2.0",
+        "symfony/scheduler": "^6.4 || ^7.0"
+    },
+    "suggest": {
+        "symfony/scheduler": "Runs the ownership index refresh (videooptimizer:index) on a schedule instead of a system cron"
     },
     "autoload": {
         "psr-4": {
@@ -48,7 +52,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "2.2.x-dev"
+            "dev-main": "2.3.x-dev"
         }
     },
     "config": {

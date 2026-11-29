@@ -6,6 +6,7 @@ namespace Scale\VideoOptimizerBundle\Controller\Admin;
 
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerClient;
 use Scale\VideoOptimizerBundle\Api\VideoOptimizerException;
+use Scale\VideoOptimizerBundle\Service\OwnershipIndex;
 use Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class VideoController
 {
-    public function __construct(private VideoOptimizerClient $client, private ?VideoOptimizerEmbedResolver $embedResolver = null)
+    public function __construct(private VideoOptimizerClient $client, private ?VideoOptimizerEmbedResolver $embedResolver = null, private ?OwnershipIndex $index = null)
     {
     }
 
@@ -69,7 +70,7 @@ class VideoController
             return new JsonResponse(['message' => 'Missing uuid.'], 400);
         }
 
-        return $this->guard(fn () => new JsonResponse($this->client->completeUpload($payload), 201));
+        return $this->guard(fn () => new JsonResponse($this->indexed($this->client->completeUpload($payload), $payload), 201));
     }
 
     public function ingestUrl(Request $request): JsonResponse
@@ -79,7 +80,7 @@ class VideoController
             return new JsonResponse(['message' => 'Missing library_id or source_url.'], 400);
         }
 
-        return $this->guard(fn () => new JsonResponse($this->client->ingestVideoUrl($payload)));
+        return $this->guard(fn () => new JsonResponse($this->indexed($this->client->ingestVideoUrl($payload), $payload)));
     }
 
     public function tags(): JsonResponse
@@ -95,7 +96,7 @@ class VideoController
             return new JsonResponse(['message' => $invalid], 400);
         }
 
-        return $this->guard(fn () => new JsonResponse($this->forgetAfter($uuid, $this->client->updateVideo($uuid, $payload))));
+        return $this->guard(fn () => new JsonResponse($this->forgetAfter($uuid, $this->client->updateVideo($uuid, $payload), true)));
     }
 
     public function delete(string $uuid): JsonResponse
@@ -103,6 +104,7 @@ class VideoController
         return $this->guard(function () use ($uuid) {
             $this->client->deleteVideo($uuid);
             $this->embedResolver?->forget($uuid);
+            $this->index?->remove($uuid);
 
             return new JsonResponse(null, 204);
         });
@@ -158,12 +160,35 @@ class VideoController
      * API result through.
      *
      * @param array<string, mixed> $result
+     * @param bool                 $video  the result is a full video (patch); poster and thumbnail endpoints answer
+     *                                     something else and never touch the ownership index
      *
      * @return array<string, mixed>
      */
-    private function forgetAfter(string $uuid, array $result): array
+    private function forgetAfter(string $uuid, array $result, bool $video = false): array
     {
         $this->embedResolver?->forget($uuid);
+        if ($video) {
+            $this->index?->upsertFromVideo($result + ['uuid' => $uuid]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Records a video that was just created (upload, URL import) in the ownership index, then passes the API
+     * result through. A video that is not ready yet is recorded as such; its video.ready webhook (or the next
+     * refresh) completes it.
+     *
+     * @param array<string, mixed> $result
+     * @param array<string, mixed> $payload the request: names the library when the result does not
+     *
+     * @return array<string, mixed>
+     */
+    private function indexed(array $result, array $payload): array
+    {
+        $library = self::str($payload, 'libraryId') ?: self::str($payload, 'library_id');
+        $this->index?->upsertFromVideo($result + ['status' => 'processing'] + array_filter(['library_id' => $library, 'uuid' => self::str($payload, 'uuid')], static fn (string $value): bool => '' !== $value));
 
         return $result;
     }

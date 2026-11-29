@@ -78,7 +78,7 @@ class VideoOptimizerEmbedResolver
                     }
                     if ($e instanceof VideoOptimizerException && 404 === $e->getStatusCode()) {
                         // Deleted (or never ours) without a webhook: a remembered "ok" verdict must not outlive it.
-                        $this->ownership?->forget($uuid);
+                        $this->ownership?->markDeleted($uuid);
                     }
                     // Remember a failure only briefly: it stops a broken API from being hit on every
                     // render, yet a transient error does not hide the video for long.

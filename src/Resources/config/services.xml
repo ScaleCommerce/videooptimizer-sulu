@@ -89,6 +89,28 @@
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\SettingsManager"/>
             <argument type="service" id="sulu_http_cache.reference_store" on-invalid="null"/>
             <argument type="service" id="request_stack" on-invalid="null"/>
+            <argument>%scale_video_optimizer.lookup_budget_site%</argument>
+            <argument>%scale_video_optimizer.lookup_budget_client%</argument>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
+        </service>
+
+        <service id="Scale\VideoOptimizerBundle\Service\OwnershipIndex">
+            <argument type="service" id="Scale\VideoOptimizerBundle\Api\VideoOptimizerClient"/>
+            <argument type="service" id="scale_video_optimizer.cache"/>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\SettingsManager"/>
+            <argument>%scale_video_optimizer.ownership_index_interval%</argument>
+            <argument type="service" id="logger" on-invalid="null"/>
+            <tag name="kernel.reset" method="reset"/>
+        </service>
+
+        <service id="Scale\VideoOptimizerBundle\Command\IndexCommand">
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
+        </service>
+
+        <!-- Refreshes a due index after the response (without a system cron or scheduler). -->
+        <service id="Scale\VideoOptimizerBundle\EventListener\OwnershipIndexRefreshListener">
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
+            <tag name="kernel.event_listener" event="kernel.terminate" method="onKernelTerminate"/>
         </service>
 
         <!-- Runs late so it sees the lifetime Sulu's cache-lifetime enhancer already set. -->
@@ -130,12 +152,14 @@
             <argument type="service" id="scale_video_optimizer.cache"/>
             <argument type="service" id="sulu_http_cache.cache_manager" on-invalid="null"/>
             <argument type="service" id="logger" on-invalid="null"/>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
             <tag name="controller.service_arguments"/>
         </service>
 
         <service id="Scale\VideoOptimizerBundle\Controller\Admin\LibraryController" public="true">
             <argument type="service" id="Scale\VideoOptimizerBundle\Api\VideoOptimizerClient"/>
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver"/>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
             <tag name="controller.service_arguments"/>
         </service>
 
@@ -153,6 +177,7 @@
         <service id="Scale\VideoOptimizerBundle\Controller\Admin\VideoController" public="true">
             <argument type="service" id="Scale\VideoOptimizerBundle\Api\VideoOptimizerClient"/>
             <argument type="service" id="Scale\VideoOptimizerBundle\Service\VideoOptimizerEmbedResolver"/>
+            <argument type="service" id="Scale\VideoOptimizerBundle\Service\OwnershipIndex"/>
             <tag name="controller.service_arguments"/>
         </service>
     </services>
