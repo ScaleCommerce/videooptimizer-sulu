@@ -17,9 +17,15 @@ class SubtitleLanguages extends React.Component<*> {
     @observable code = '';
     @observable label = '';
     @observable pendingDelete = null;
-    @observable message = null;
 
     _unmounted = false;
+
+    // Messages go to the top feedback region of the view (Settings), never to the bottom of the card.
+    report(message: ?Object) {
+        if (this.props.onMessage) {
+            this.props.onMessage(message);
+        }
+    }
 
     componentDidMount() {
         getSubtitleLanguages()
@@ -31,7 +37,7 @@ class SubtitleLanguages extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.loading = false;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     }
 
@@ -48,7 +54,7 @@ class SubtitleLanguages extends React.Component<*> {
             return;
         }
         this.busy = true;
-        this.message = null;
+        this.report(null);
         createSubtitleLanguage(code, this.label.trim())
             .then(() => getSubtitleLanguages())
             .then(action((languages) => {
@@ -61,7 +67,7 @@ class SubtitleLanguages extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -74,7 +80,7 @@ class SubtitleLanguages extends React.Component<*> {
             return;
         }
         this.busy = true;
-        this.message = null;
+        this.report(null);
         deleteSubtitleLanguage(language.code)
             .then(action(() => {
                 if (this._unmounted) { return; }
@@ -86,7 +92,7 @@ class SubtitleLanguages extends React.Component<*> {
                 if (this._unmounted) { return; }
                 this.busy = false;
                 this.pendingDelete = null;
-                this.message = {type: 'error', text: errorText(e)};
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -122,7 +128,9 @@ class SubtitleLanguages extends React.Component<*> {
                         {canEdit && <div className="vo-actions" style={{alignItems: 'center', flexWrap: 'wrap'}}>
                             <input
                                 type="text"
+                                id="vo-subtitle-language-code"
                                 className="vo-input vo-input--auto"
+                                aria-label={translate('scale_videooptimizer.subtitle_language_code')}
                                 placeholder={translate('scale_videooptimizer.subtitle_language_code')}
                                 value={this.code}
                                 disabled={this.busy}
@@ -130,7 +138,9 @@ class SubtitleLanguages extends React.Component<*> {
                             />
                             <input
                                 type="text"
+                                id="vo-subtitle-language-label"
                                 className="vo-input vo-input--auto"
+                                aria-label={translate('scale_videooptimizer.subtitle_language_label')}
                                 placeholder={translate('scale_videooptimizer.subtitle_language_label')}
                                 value={this.label}
                                 disabled={this.busy}
@@ -143,8 +153,6 @@ class SubtitleLanguages extends React.Component<*> {
                         {canEdit && <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.subtitle_language_help')}</div>}
                     </React.Fragment>
                 )}
-
-                {this.message && <div className={'vo-message vo-message--' + this.message.type}>{this.message.text}</div>}
 
                 <Dialog
                     open={!!this.pendingDelete}

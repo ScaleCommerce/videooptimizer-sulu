@@ -15,8 +15,6 @@ class VideoSubtitles extends React.Component<*> {
     @observable languages = [];
     @observable loading = true;
     @observable busy = false;
-    @observable error = null;
-    @observable message = null;
     @observable language = '';
     @observable kind = 'subtitles';
     @observable isDefault = false;
@@ -24,6 +22,13 @@ class VideoSubtitles extends React.Component<*> {
 
     fileInput = React.createRef();
     _unmounted = false;
+
+    // Messages go to the top feedback region of the view, never to the bottom of the form.
+    report(message: ?Object) {
+        if (this.props.onMessage) {
+            this.props.onMessage(message);
+        }
+    }
 
     componentDidMount() {
         Promise.all([getSubtitles(this.props.uuid), getSubtitleLanguages()])
@@ -37,7 +42,7 @@ class VideoSubtitles extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.loading = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     }
 
@@ -64,8 +69,7 @@ class VideoSubtitles extends React.Component<*> {
             return;
         }
         this.busy = true;
-        this.error = null;
-        this.message = null;
+        this.report(null);
         uploadSubtitle(this.props.uuid, {file: this.file, language: this.language, kind: this.kind, isDefault: this.isDefault})
             .then((result) => getSubtitles(this.props.uuid).then((subtitles) => ({result, subtitles})))
             .then(action(({result, subtitles}) => {
@@ -78,19 +82,18 @@ class VideoSubtitles extends React.Component<*> {
                     this.fileInput.current.value = '';
                 }
                 const skipped = result && result.skipped_cues;
-                this.message = skipped ? translate('scale_videooptimizer.subtitle_saved_skipped', {count: skipped}) : translate('scale_videooptimizer.subtitle_saved');
+                this.report({type: 'success', text: skipped ? translate('scale_videooptimizer.subtitle_saved_skipped', {count: skipped}) : translate('scale_videooptimizer.subtitle_saved')});
             }))
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
     @action remove = (language) => {
         this.busy = true;
-        this.error = null;
-        this.message = null;
+        this.report(null);
         deleteSubtitle(this.props.uuid, language)
             .then(action(() => {
                 if (this._unmounted) { return; }
@@ -100,7 +103,7 @@ class VideoSubtitles extends React.Component<*> {
             .catch(action((e) => {
                 if (this._unmounted) { return; }
                 this.busy = false;
-                this.error = errorText(e);
+                this.report({type: 'error', text: errorText(e)});
             }));
     };
 
@@ -145,12 +148,12 @@ class VideoSubtitles extends React.Component<*> {
 
         return (
             <div className="vo-actions" style={{marginTop: 0, alignItems: 'center', flexWrap: 'wrap'}}>
-                <select className="vo-input vo-input--auto" value={this.language} onChange={this.handleLanguage} disabled={this.busy}>
+                <select id="vo-subtitle-language" aria-label={translate('scale_videooptimizer.subtitle_language')} className="vo-input vo-input--auto" value={this.language} onChange={this.handleLanguage} disabled={this.busy}>
                     {this.languages.map((language) => (
                         <option key={language.code} value={language.code}>{language.label || language.code} ({language.code})</option>
                     ))}
                 </select>
-                <select className="vo-input vo-input--auto" value={this.kind} onChange={this.handleKind} disabled={this.busy}>
+                <select id="vo-subtitle-kind" aria-label={translate('scale_videooptimizer.subtitle_kind')} className="vo-input vo-input--auto" value={this.kind} onChange={this.handleKind} disabled={this.busy}>
                     <option value="subtitles">{translate('scale_videooptimizer.subtitle_kind_subtitles')}</option>
                     <option value="captions">{translate('scale_videooptimizer.subtitle_kind_captions')}</option>
                 </select>
@@ -158,7 +161,7 @@ class VideoSubtitles extends React.Component<*> {
                     <input type="checkbox" checked={this.isDefault} onChange={this.toggleDefault} disabled={this.busy} />
                     {translate('scale_videooptimizer.subtitle_default')}
                 </label>
-                <input ref={this.fileInput} type="file" accept=".srt,.vtt,text/vtt" disabled={this.busy} onChange={this.handleFile} />
+                <input ref={this.fileInput} id="vo-subtitle-file" aria-label={translate('scale_videooptimizer.subtitle_file')} type="file" accept=".srt,.vtt,text/vtt" disabled={this.busy} onChange={this.handleFile} />
                 <Button skin="secondary" onClick={this.upload} loading={this.busy} disabled={!this.file}>
                     {translate('scale_videooptimizer.subtitle_upload')}
                 </Button>
@@ -168,8 +171,8 @@ class VideoSubtitles extends React.Component<*> {
 
     render() {
         return (
-            <div className="vo-subtitles-section">
-                <label className="vo-label">{translate('scale_videooptimizer.subtitles')}</label>
+            <div className="vo-subtitles-section" role="group" aria-labelledby="vo-subtitles-label">
+                <span className="vo-label" id="vo-subtitles-label">{translate('scale_videooptimizer.subtitles')}</span>
                 {this.loading ? null : (
                     <React.Fragment>
                         {this.renderList()}
@@ -177,8 +180,6 @@ class VideoSubtitles extends React.Component<*> {
                         <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.subtitle_help')}</div>
                     </React.Fragment>
                 )}
-                {this.message && <div className="vo-message vo-message--success">{this.message}</div>}
-                {this.error && <div className="vo-message vo-message--error">{this.error}</div>}
             </div>
         );
     }

@@ -235,7 +235,7 @@ class Settings extends React.Component<*> {
                     onMessage={this.handleMessage}
                 />
 
-                {this.configured && <SubtitleLanguages />}
+                {this.configured && <SubtitleLanguages onMessage={this.handleMessage} />}
 
                 <Dialog
                     cancelText={translate('sulu_admin.cancel')}

@@ -21,6 +21,7 @@ import {
     pollVideo,
     posterFor,
     bustCache,
+    PROCESSING_SLOW_MS,
 } from '../services/api';
 import {can} from '../services/permissions';
 import VideoDetail from '../components/VideoDetail';
@@ -28,9 +29,6 @@ import VideoPager from '../services/VideoPager';
 import UploadProgress from '../components/UploadProgress';
 import TagFilter from '../components/TagFilter';
 import Feedback from '../components/Feedback';
-
-// After this long in "processing" the editor gets a hint (e.g. the library has no resolution at or below the source).
-const PROCESSING_SLOW_MS = 3 * 60 * 1000;
 
 @observer
 class Videos extends React.Component<*> {

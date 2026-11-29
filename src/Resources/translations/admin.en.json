@@ -185,5 +185,8 @@
     "scale_videooptimizer.thumbnail_n": "Frame {number}",
     "scale_videooptimizer.webhook_removed": "Webhook secret removed.",
     "scale_videooptimizer.load_failed": "The data could not be loaded.",
-    "scale_videooptimizer.retry": "Try again"
+    "scale_videooptimizer.retry": "Try again",
+    "scale_videooptimizer.subtitle_language": "Language",
+    "scale_videooptimizer.subtitle_kind": "Type",
+    "scale_videooptimizer.subtitle_file": "Subtitle file"
 }

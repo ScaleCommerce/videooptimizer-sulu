@@ -185,5 +185,8 @@
     "scale_videooptimizer.thumbnail_n": "Bild {number}",
     "scale_videooptimizer.webhook_removed": "Webhook-Secret entfernt.",
     "scale_videooptimizer.load_failed": "Die Daten konnten nicht geladen werden.",
-    "scale_videooptimizer.retry": "Erneut versuchen"
+    "scale_videooptimizer.retry": "Erneut versuchen",
+    "scale_videooptimizer.subtitle_language": "Sprache",
+    "scale_videooptimizer.subtitle_kind": "Art",
+    "scale_videooptimizer.subtitle_file": "Untertiteldatei"
 }

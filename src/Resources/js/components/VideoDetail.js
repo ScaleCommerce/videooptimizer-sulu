@@ -15,7 +15,7 @@ import {
 } from '../services/api';
 import {can} from '../services/permissions';
 import {userLocale} from '../services/locale';
-import {parseTags, validateTags, metadataRows, validateMetadata, metadataPatch, sameTags, MAX_METADATA} from '../services/videoMeta';
+import {parseTags, validateTags, metadataRows, validateMetadata, metadataRowProblems, metadataPatch, sameTags, MAX_METADATA} from '../services/videoMeta';
 
 // Poster processing takes seconds; stop polling after ~3 minutes.
 const POSTER_POLL_ATTEMPTS = 60;
@@ -100,6 +100,12 @@ class VideoDetail extends React.Component<*> {
     }
 
     @action play = () => { this.playing = true; };
+
+    // Messages of the subtitle section: shown in the same top feedback region as everything else.
+    @action handleSubtitleMessage = (message) => {
+        this.error = message && 'error' === message.type ? message.text : null;
+        this.success = message && 'error' !== message.type ? message.text : null;
+    };
 
     @action clearFeedback = () => {
         this.error = null;
@@ -394,6 +400,7 @@ class VideoDetail extends React.Component<*> {
         const OPTION_KEYS = ['responsive', 'autoplay', 'preload', 'loop', 'muted'];
         const canEdit = can('videos', 'edit');
         const canDelete = can('videos', 'delete');
+        const problems = metadataRowProblems(this.metadata);
 
         return (
             <div className="vo-detail">
@@ -444,7 +451,7 @@ class VideoDetail extends React.Component<*> {
                     onConfirm={this.handleMediaSelect}
                 />
 
-                <VideoSubtitles uuid={this.video.uuid} readOnly={!canEdit} />
+                <VideoSubtitles uuid={this.video.uuid} readOnly={!canEdit} onMessage={this.handleSubtitleMessage} />
 
                 <fieldset className="vo-fieldset" disabled={!canEdit}>
 
@@ -472,7 +479,10 @@ class VideoDetail extends React.Component<*> {
                         <div key={index} className="vo-metadata__row">
                             <input
                                 type="text"
+                                id={'vo-metadata-key-' + index}
                                 className="vo-input vo-input--auto"
+                                aria-invalid={!!problems[index]}
+                                aria-describedby={problems[index] ? 'vo-metadata-problem-' + index : undefined}
                                 aria-label={translate('scale_videooptimizer.metadata_key')}
                                 placeholder={translate('scale_videooptimizer.metadata_key')}
                                 value={row.key}
@@ -480,13 +490,16 @@ class VideoDetail extends React.Component<*> {
                             />
                             <input
                                 type="text"
+                                id={'vo-metadata-value-' + index}
                                 className="vo-input vo-input--auto"
+                                aria-invalid={!!problems[index]}
                                 aria-label={translate('scale_videooptimizer.metadata_value')}
                                 placeholder={translate('scale_videooptimizer.metadata_value')}
                                 value={row.value}
                                 onChange={(event) => this.handleMetadataChange(index, 'value', event.target.value)}
                             />
                             <Button skin="link" onClick={() => this.removeMetadataRow(index)}>{translate('scale_videooptimizer.remove_video')}</Button>
+                            {problems[index] && <div id={'vo-metadata-problem-' + index} className="vo-field-error">{translate(problems[index])}</div>}
                         </div>
                     ))}
                     <Button skin="secondary" onClick={this.addMetadataRow} disabled={this.metadata.length >= MAX_METADATA}>

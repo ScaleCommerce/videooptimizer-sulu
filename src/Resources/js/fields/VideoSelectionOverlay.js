@@ -5,7 +5,7 @@ import {observable, action} from 'mobx';
 import {Overlay, Loader, Button} from 'sulu-admin-bundle/components';
 import FolderList from 'sulu-admin-bundle/components/FolderList';
 import {translate} from 'sulu-admin-bundle/utils';
-import {getLibraries, getTags, getVideoPage, initiateUpload, uploadParts, completeUpload, isAbortError, abortError, ingestVideoUrl, pollVideo, posterFor, bustCache, failureMessage, errorText} from '../services/api';
+import {getLibraries, getTags, getVideoPage, initiateUpload, uploadParts, completeUpload, isAbortError, abortError, ingestVideoUrl, pollVideo, posterFor, bustCache, failureMessage, errorText, PROCESSING_SLOW_MS} from '../services/api';
 import {can} from '../services/permissions';
 import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
@@ -33,6 +33,8 @@ class VideoSelectionOverlay extends React.Component<*> {
     @observable ingestTitle = '';
     @observable ingesting = false;
     @observable ingestStatus = null;
+    @observable uploadSlow = false;
+    @observable ingestSlow = false;
     @observable error = null;
     @observable search = '';
     @observable readyOnly = false;
@@ -64,11 +66,23 @@ class VideoSelectionOverlay extends React.Component<*> {
         if (this.uploadController) {
             this.uploadController.abort();
             this.uploadController = null;
+            this.uploadSlow = false;
             this.uploading = false;
             this.uploadStatus = null;
             this.uploadPercent = null;
             this.uploadCancellable = false;
         }
+    }
+
+    // pollVideo callback that shows the "taking longer than usual" hint once processing exceeds PROCESSING_SLOW_MS.
+    slowHintTicker(flag: 'uploadSlow' | 'ingestSlow') {
+        const started = Date.now();
+
+        return action(() => {
+            if (!this[flag] && Date.now() - started > PROCESSING_SLOW_MS) {
+                this[flag] = true;
+            }
+        });
     }
 
     // Cancel button of the upload tab (same effect as closing the overlay).
@@ -211,6 +225,7 @@ class VideoSelectionOverlay extends React.Component<*> {
         const controller = new AbortController();
         this.uploadController = controller;
         this.uploading = true;
+        this.uploadSlow = false;
         this.error = null;
         this.uploadStatus = translate('scale_videooptimizer.uploading');
         this.uploadPercent = 0;
@@ -251,12 +266,13 @@ class VideoSelectionOverlay extends React.Component<*> {
                     this.uploadPercent = null;
                     this.uploadCancellable = false;
                 }))
-                .then(() => pollVideo(upload.uuid, (v) => v.status === 'ready' || v.status === 'failed', {signal: controller.signal}))
+                .then(() => pollVideo(upload.uuid, (v) => v.status === 'ready' || v.status === 'failed', {signal: controller.signal, onTick: this.slowHintTicker('uploadSlow')}))
                 .then(action((video) => {
                     if (this.uploadController !== controller) {
                         return;
                     }
                     this.uploadController = null;
+                    this.uploadSlow = false;
                     this.uploading = false;
                     this.uploadStatus = null;
                     this.uploadPercent = null;
@@ -273,6 +289,7 @@ class VideoSelectionOverlay extends React.Component<*> {
                     return;
                 }
                 this.uploadController = null;
+                this.uploadSlow = false;
                 this.uploading = false;
                 this.uploadStatus = null;
                 this.uploadPercent = null;
@@ -294,6 +311,7 @@ class VideoSelectionOverlay extends React.Component<*> {
             return;
         }
         this.ingesting = true;
+        this.ingestSlow = false;
         this.error = null;
         this.ingestStatus = translate('scale_videooptimizer.processing');
 
@@ -302,10 +320,11 @@ class VideoSelectionOverlay extends React.Component<*> {
             source_url: this.ingestSourceUrl.trim(),
             title: this.ingestTitle.trim() || undefined,
         })
-            .then((result) => pollVideo(result.uuid, (v) => v.status === 'ready' || v.status === 'failed')
+            .then((result) => pollVideo(result.uuid, (v) => v.status === 'ready' || v.status === 'failed', {onTick: this.slowHintTicker('ingestSlow')})
                 .then(action((video) => {
                     this.ingesting = false;
                     this.ingestStatus = null;
+                    this.ingestSlow = false;
                     if (video.status === 'failed') {
                         this.error = failureMessage(video);
                         return;
@@ -317,6 +336,7 @@ class VideoSelectionOverlay extends React.Component<*> {
             .catch(action((e) => {
                 this.ingesting = false;
                 this.ingestStatus = null;
+                this.ingestSlow = false;
                 this.error = errorText(e);
             }));
     };
@@ -374,6 +394,7 @@ class VideoSelectionOverlay extends React.Component<*> {
                     <input
                         type="search"
                         className="vo-search"
+                        aria-label={translate('scale_videooptimizer.search_videos')}
                         placeholder={translate('scale_videooptimizer.search_videos')}
                         value={this.search}
                         onChange={this.handleSearch}
@@ -447,11 +468,13 @@ class VideoSelectionOverlay extends React.Component<*> {
         return (
             <div className="vo-uploader">
                 <p className="vo-hint">{translate('scale_videooptimizer.upload_hint')}</p>
-                <input type="file" accept="video/*" disabled={this.uploading} onChange={this.handleFileChange} />
+                <input type="file" aria-label={translate('scale_videooptimizer.upload_file')} accept="video/*" disabled={this.uploading} onChange={this.handleFileChange} />
                 <UploadProgress status={this.uploadStatus} percent={this.uploadPercent} onCancel={this.uploadCancellable ? this.cancelUpload : null} />
+                {this.uploading && this.uploadSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
 
-                <label className="vo-label">{translate('scale_videooptimizer.ingest_from_url')}</label>
+                <label className="vo-label" htmlFor="vo-overlay-ingest-url">{translate('scale_videooptimizer.ingest_from_url')}</label>
                 <input
+                    id="vo-overlay-ingest-url"
                     type="url"
                     className="vo-input"
                     placeholder={translate('scale_videooptimizer.source_url')}
@@ -462,6 +485,7 @@ class VideoSelectionOverlay extends React.Component<*> {
                 <input
                     type="text"
                     className="vo-input"
+                    aria-label={translate('sulu_admin.title')}
                     placeholder={translate('sulu_admin.title')}
                     value={this.ingestTitle}
                     disabled={this.ingesting}
@@ -478,7 +502,8 @@ class VideoSelectionOverlay extends React.Component<*> {
                     </Button>
                 </div>
                 <div className="vo-hint" style={{padding: '4px 0 0'}}>{translate('scale_videooptimizer.ingest_url_help')}</div>
-                {this.ingestStatus && <div className="vo-upload-status">{this.ingestStatus}</div>}
+                {this.ingestStatus && <div className="vo-upload-status" role="status">{this.ingestStatus}</div>}
+                {this.ingesting && this.ingestSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
             </div>
         );
     }

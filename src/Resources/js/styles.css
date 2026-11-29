@@ -537,3 +537,9 @@
     .vo-card { padding: 20px 16px; }
     .vo-actions { flex-wrap: wrap; }
 }
+
+.vo-field-error {
+    flex-basis: 100%;
+    color: #b42318;
+    font-size: 13px;
+}
