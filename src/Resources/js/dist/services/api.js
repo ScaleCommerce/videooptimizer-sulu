@@ -359,8 +359,9 @@ function wait(ms) {
   });
 }
 
-// PUTs one part, retrying network errors and non-2xx answers with backoff (1 s, 2 s). A missing ETag is
-// a bucket CORS problem and an aborted upload was cancelled on purpose: neither is retried.
+// PUTs one part, retrying network errors and 5xx/408/429 answers with backoff (1 s, 2 s). Other 4xx answers
+// (an expired or wrong presigned URL …) cannot succeed on a retry, a missing ETag is a bucket CORS problem and
+// an aborted upload was cancelled on purpose: none of these is retried.
 function putPart(url, blob, signal) {
   var attempt = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 1;
   return fetch(url, signal ? {
@@ -372,13 +373,16 @@ function putPart(url, blob, signal) {
     body: blob
   }).then(function (response) {
     if (!response.ok) {
-      throw new Error('Part upload failed (' + response.status + ')');
+      var error = new Error('Part upload failed (' + response.status + ')');
+      error.status = response.status;
+      error.noRetry = response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429;
+      throw error;
     }
     var etag = response.headers.get('ETag');
     if (!etag) {
-      var error = new Error('Missing ETag on uploaded part — check bucket CORS (expose ETag).');
-      error.noRetry = true;
-      throw error;
+      var _error = new Error('Missing ETag on uploaded part — check bucket CORS (expose ETag).');
+      _error.noRetry = true;
+      throw _error;
     }
     return etag;
   })["catch"](function (error) {

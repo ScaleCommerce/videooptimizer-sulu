@@ -16,21 +16,21 @@ class EmbedRenderState implements ResetInterface
     private bool $degraded = false;
 
     private ?int $maxLifetime = null;
-    private bool $noIndex = false;
+    private bool $temporary = false;
 
     /**
-     * The page shows a temporary state (e.g. a video that is unavailable right now): search engines must not index it.
+     * The page shows a temporary state (e.g. a video that is unavailable right now): it answers 503 with
+     * Retry-After, never noindex.
      */
-    public function markNoIndex(): void
+    public function markTemporary(): void
     {
-        $this->noIndex = true;
+        $this->temporary = true;
     }
 
-    public function isNoIndex(): bool
+    public function isTemporary(): bool
     {
-        return $this->noIndex;
+        return $this->temporary;
     }
-
 
     /**
      * The page shows data cached for `$seconds` (e.g. a video list): its HTTP cache lifetime may not exceed that.
@@ -59,6 +59,6 @@ class EmbedRenderState implements ResetInterface
     {
         $this->degraded = false;
         $this->maxLifetime = null;
-        $this->noIndex = false;
+        $this->temporary = false;
     }
 }

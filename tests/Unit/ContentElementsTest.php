@@ -148,7 +148,7 @@ class ContentElementsTest extends TestCase
         $html = $twig->render('@ScaleVideoOptimizer/blocks/vo_video_list.html.twig', ['block' => [], 'app' => (object) ['request' => Request::create('/videos')]]);
 
         self::assertSame(2, substr_count($html, 'class="vo-list__card"'));
-        self::assertStringContainsString('Play video', $html, 'A card without a title still has a label.');
+        self::assertStringContainsString('>Video<', $html, 'A card without a title still has a label.');
     }
 
     public function testPagerKeepsTheBasePathAndOtherQueryParameters(): void
@@ -168,6 +168,29 @@ class ContentElementsTest extends TestCase
         self::assertSame('/videos', VideoOptimizerExtension::cursorUrl('/videos?vo_cursor=a', null));
         self::assertSame('/videos?vo_cursor=b', VideoOptimizerExtension::cursorUrl('/videos', 'b'));
         self::assertSame('/x/videos?a=1&vo_cursor=b', VideoOptimizerExtension::cursorUrl('/x/videos?a=1&vo_cursor=a#frag', 'b'));
+    }
+
+    public function testTheFacadeButtonIsNamedWithTheActionAndTheTitle(): void
+    {
+        $titled = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Our story', 'video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
+        $fromVideo = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'lightbox']]);
+        $untitled = $this->render('vo_single_video.html.twig', ['block' => ['video' => ['uuid' => self::UUID], 'presentation' => 'facade']]);
+
+        self::assertStringContainsString('aria-label="Play: Our story"', $titled);
+        self::assertStringContainsString('aria-label="Play: Stored title"', $fromVideo);
+        $both = $this->render('vo_single_video.html.twig', ['block' => ['headline' => 'Headline', 'video' => ['uuid' => self::UUID, 'title' => 'Stored title'], 'presentation' => 'facade']]);
+        self::assertStringContainsString('aria-label="Play: Stored title"', $both, 'The video title wins over the block headline.');
+        self::assertStringContainsString('class="vo-facade"', $untitled);
+        self::assertStringContainsString('aria-label="Play"', $untitled);
+    }
+
+    public function testCursorUrlDropsTrackingParameters(): void
+    {
+        $tracking = ['utm_source=x', 'utm_campaign=y', 'gclid=1', 'gbraid=1', 'wbraid=1', 'dclid=1', 'fbclid=1', 'msclkid=1', '_gl=1', 'srsltid=1', 'mc_cid=1', 'mc_eid=1', '_ga=1', '_ke=1', 'yclid=1', 'UTM_Medium=z'];
+        $uri = '/videos?tag=a&' . implode('&', $tracking) . '&vo_cursor=a&page_id=3';
+
+        self::assertSame('/videos?tag=a&page_id=3&vo_cursor=b', VideoOptimizerExtension::cursorUrl($uri, 'b'));
+        self::assertSame('/videos?tag=a&page_id=3', VideoOptimizerExtension::cursorUrl($uri, null));
     }
 
     public function testDetailNeverRendersTheDataOfAVideoThatIsNotVerified(): void
@@ -239,7 +262,7 @@ class ContentElementsTest extends TestCase
         $extension = $this->extension();
         self::assertSame('Dieses Video wurde nicht gefunden.', $extension->translate('not_found', 'de-DE'));
         self::assertSame('This video was not found.', $extension->translate('not_found', 'fr'));
-        self::assertSame('Szene 2 · 1:05', $extension->translate('scene', 'de', ['n' => '2', 'time' => '1:05']));
+        self::assertSame('1:05 Szene 2', $extension->translate('scene', 'de', ['n' => '2', 'time' => '1:05']));
     }
 
     public function testTextsCanBeOverriddenWithASymfonyTranslation(): void
@@ -484,7 +507,7 @@ class ContentElementsTest extends TestCase
         // duration 120: floor(120 / 11 * (i + 1))
         self::assertSame([10, 32, 65, 87, 109], array_column($scenes, 'start'));
         self::assertSame('0:10', $scenes[0]['time']);
-        self::assertSame('Scene 1 · 0:10', $scenes[0]['label']);
+        self::assertSame('0:10 Scene 1', $scenes[0]['label']);
         self::assertSame('https://api.videooptimizer.eu/api/v1/videos/' . self::UUID . '/thumbnails/7', $scenes[3]['src']);
     }
 
@@ -507,10 +530,10 @@ class ContentElementsTest extends TestCase
 Finale", 'de');
 
         self::assertSame('Intro', $scenes[0]['title']);
-        self::assertSame('Intro · 0:10', $scenes[0]['label']);
+        self::assertSame('0:10 Intro', $scenes[0]['label']);
         self::assertSame('', $scenes[1]['title']);
-        self::assertSame('Szene 2 · 1:05', $scenes[1]['label']);
-        self::assertSame('Finale · 1:49', $scenes[2]['label']);
+        self::assertSame('1:05 Szene 2', $scenes[1]['label']);
+        self::assertSame('1:49 Finale', $scenes[2]['label']);
     }
 
     public function testSceneStartsUseTheExactFractionalDuration(): void
@@ -542,10 +565,13 @@ B"]]);
 
         self::assertStringContainsString('data-vo-chapters data-vo-chapters-embed="https://videooptimizer.eu/embed/' . self::UUID . '?autoplay=1"', $html);
         self::assertSame(3, substr_count($html, 'data-vo-start="'));
-        self::assertStringContainsString('data-vo-start="10" aria-label="A · 0:10"', $html);
+        self::assertStringContainsString('data-vo-start="10" aria-label="0:10 A"', $html);
         self::assertStringContainsString('src="https://api.videooptimizer.eu/api/v1/videos/' . self::UUID . '/thumbnails/0" width="320" height="180" alt="" loading="lazy" decoding="async"', $html);
         self::assertStringContainsString('<ul class="vo-chapters__scenes" aria-label="Scenes">', $html);
         self::assertStringContainsString('<iframe', $html);
+        // WCAG 2.5.3: the accessible name starts with the visible text, in the visible order (time, then title).
+        self::assertMatchesRegularExpression('#<span class="vo-scene__time">0:10</span>\s*<span class="vo-scene__title">A</span>#', $html);
+        self::assertStringContainsString('aria-label="1:49 Scene 3"', $html, 'The scene without a title: the time first, as it is shown.');
     }
 
     public function testChaptersBlockOmitsTheRowWithoutADuration(): void

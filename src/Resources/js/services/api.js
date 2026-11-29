@@ -286,13 +286,17 @@ function wait(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// PUTs one part, retrying network errors and non-2xx answers with backoff (1 s, 2 s). A missing ETag is
-// a bucket CORS problem and an aborted upload was cancelled on purpose: neither is retried.
+// PUTs one part, retrying network errors and 5xx/408/429 answers with backoff (1 s, 2 s). Other 4xx answers
+// (an expired or wrong presigned URL …) cannot succeed on a retry, a missing ETag is a bucket CORS problem and
+// an aborted upload was cancelled on purpose: none of these is retried.
 function putPart(url: string, blob: Blob, signal: ?AbortSignal, attempt: number = 1) {
     return fetch(url, signal ? {method: 'PUT', body: blob, signal} : {method: 'PUT', body: blob})
         .then((response) => {
             if (!response.ok) {
-                throw new Error('Part upload failed (' + response.status + ')');
+                const error = new Error('Part upload failed (' + response.status + ')');
+                error.status = response.status;
+                error.noRetry = response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429;
+                throw error;
             }
             const etag = response.headers.get('ETag');
             if (!etag) {

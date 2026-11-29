@@ -2,6 +2,31 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.2.1] - 2026-11-29
+
+### Upgrade
+- Behind a CDN or load balancer configure Symfony's trusted proxies (`framework.trusted_proxies`/`trusted_headers`): the per-client lookup limit uses `Request::getClientIp()`, without it all visitors share one client's 10 lookups per minute ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
+- Rebuild the Sulu admin assets and hard-reload the admin for the upload retry change ([#40](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/40))
+- Scene buttons are named "<time> <title>" ("0:10 Intro", untitled "0:10 Scene 1") in the visible order: the translation keys `scene` and `scene_title` changed to `%time% Scene %n%` / `%time% %title%`, overrides of them must follow ([#39](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/39))
+- Native `<video>` elements carry `aria-label` (title, else the translated "Video"; `video_optimizer_native()` takes `label` and `locale` as 5th/6th argument); the facade/lightbox button is named "Play: <title>" (new translation keys `play_title` and `video`) and the `play` text is "Play" / "Abspielen" (was "Play video"/"Video abspielen"): translation overrides and tests that match the old text must change ([#37](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/37))
+- A native player that autoplays while its native controls are off now has a pause/play button (`.vo-bg-toggle` inside `.vo-frame`, marker `data-vo-toggle` on the `<video>`): republish the assets (`assets:install`); style or hide the button in your theme if needed ([#36](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/36))
+- A temporarily unavailable video detail (budget used up, rate limit, outage, video not ready, 400/403) and a list follow-up page that cannot be shown now answer HTTP 503 with `Retry-After: 60` instead of 200 with `X-Robots-Tag: noindex`; monitoring or cache rules that expect 200 there must accept 503 ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
+
+### Security
+- Uncached video lookups: one client (IPv4 address or IPv6 /64, from `Request::getClientIp()`, so configure trusted proxies) may use at most 10 of the 30 per minute, a client over its share does not consume the pool; verified videos are remembered for 24 h instead of 1 h; list follow-up pages (`vo_cursor`) share the same budget ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
+
+### Fixed
+- A hosted mini player is armed by a click or touch tap into the iframe, not by keyboard focus: a window blur onto the iframe is ignored when a key was pressed within the last second, unless the pointer is over it ([#38](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/38))
+- Browser upload no longer retries a part that storage refuses with a 4xx other than 408/429 (expired or wrong presigned URL); the error keeps the status ("Part upload failed (403)") ([#40](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/40))
+- Chapter scene buttons' accessible name starts with the visible time and title in the visible order (WCAG 2.5.3) ([#39](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/39))
+- Native players have an accessible name and the facade button names the action and the title ("Play: <title>") ([#37](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/37))
+- Autoplaying native players without native controls (theme, block option or `interactive: false`) get the hero's pause/play button (WCAG 2.2.2) ([#36](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/36))
+- Video list paging links drop `utm_*`, `gclid`, `gbraid`, `wbraid`, `dclid`, `fbclid`, `msclkid`, `_gl`, `srsltid`, `mc_cid`, `mc_eid`, `_ga`, `_ke` and `yclid` instead of copying them from the request ([#35](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/35))
+- Temporary states answer 503 with `Retry-After: 60` and never `noindex` ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
+
+### Changed
+- CI runs the GitHub actions and the JavaScript toolchain on Node.js 24 ([#32](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/32))
+
 ## [2.2.0] - 2026-11-28
 
 ### Upgrade

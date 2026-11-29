@@ -12,6 +12,8 @@ use Scale\VideoOptimizerBundle\Service\EmbedRenderState;
 use Scale\VideoOptimizerBundle\Service\SettingsManager;
 use Scale\VideoOptimizerBundle\Service\VideoOwnership;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class VideoOwnershipTest extends TestCase
 {
@@ -99,7 +101,7 @@ class VideoOwnershipTest extends TestCase
         $ownership->check(self::UUID);
     }
 
-    public function testUnavailableAndNotReadyVideosMarkThePageNoindex(): void
+    public function testUnavailableAndNotReadyVideosMarkThePageTemporary(): void
     {
         foreach ([new VideoOptimizerException('down', 503), ['status' => 'processing', 'library_id' => self::LIBRARY]] as $answer) {
             $client = $this->prophesize(VideoOptimizerClient::class);
@@ -109,11 +111,11 @@ class VideoOwnershipTest extends TestCase
 
             (new VideoOwnership($client->reveal(), new ArrayAdapter(), $state))->check(self::UUID);
 
-            self::assertTrue($state->isNoIndex());
+            self::assertTrue($state->isTemporary());
         }
     }
 
-    public function testAMissingVideoDoesNotMarkNoindex(): void
+    public function testAMissingVideoIsNotTemporary(): void
     {
         $client = $this->prophesize(VideoOptimizerClient::class);
         $client->getVideo(self::UUID)->willThrow(new VideoOptimizerException('nope', 404));
@@ -121,7 +123,7 @@ class VideoOwnershipTest extends TestCase
 
         (new VideoOwnership($client->reveal(), new ArrayAdapter(), $state))->check(self::UUID);
 
-        self::assertFalse($state->isNoIndex());
+        self::assertFalse($state->isTemporary());
     }
 
     public function testListedReadyVideosAreRememberedSoTheDetailLinkCostsNoLookup(): void
@@ -237,5 +239,160 @@ class VideoOwnershipTest extends TestCase
         for ($i = 0; $i < 100; ++$i) {
             self::assertSame('ok', $ownership->check(self::UUID));
         }
+    }
+
+    private function stack(string $ip): RequestStack
+    {
+        $stack = new RequestStack();
+        $stack->push(Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => $ip]));
+
+        return $stack;
+    }
+
+    private function notFoundClient(int &$calls): VideoOptimizerClient
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->getVideo(\Prophecy\Argument::any())->will(function () use (&$calls): array {
+            ++$calls;
+            throw new VideoOptimizerException('not found', 404);
+        });
+
+        return $client->reveal();
+    }
+
+    public function testOneClientMayTakeOnlyItsShareOfTheLookupBudget(): void
+    {
+        $calls = 0;
+        $cache = new ArrayAdapter();
+        $client = $this->notFoundClient($calls);
+        $greedy = new VideoOwnership($client, $cache, null, null, null, $this->stack('203.0.113.7'));
+        $other = new VideoOwnership($client, $cache, null, null, null, $this->stack('203.0.113.8'));
+
+        $results = [];
+        for ($i = 0; $i < 15; ++$i) {
+            $results[] = $greedy->check(sprintf('00000000-0000-4000-8000-%012d', $i));
+        }
+
+        self::assertSame(10, VideoOwnership::MAX_NEW_PER_CLIENT_PER_MINUTE);
+        self::assertSame(10, $calls);
+        self::assertSame(['unavailable'], array_values(array_unique(array_slice($results, 10))));
+        // The greedy client's refused requests did not use the pool: another client still gets its 10 lookups.
+        $before = $calls;
+        for ($i = 0; $i < 10; ++$i) {
+            self::assertSame('missing', $other->check(sprintf('00000000-0000-4000-9000-%012d', $i)));
+        }
+        self::assertSame($before + 10, $calls);
+    }
+
+    public function testClientsShareTheSiteWidePoolAndRefusedClientsDoNotConsumeIt(): void
+    {
+        $calls = 0;
+        $cache = new ArrayAdapter();
+        $client = $this->notFoundClient($calls);
+        $n = 0;
+        foreach (['203.0.113.1', '203.0.113.2', '203.0.113.3'] as $ip) {
+            $ownership = new VideoOwnership($client, $cache, null, null, null, $this->stack($ip));
+            for ($i = 0; $i < 12; ++$i) {
+                $ownership->check(sprintf('00000000-0000-4000-8000-%012d', $n++));
+            }
+        }
+
+        // 10 + 10 + 10: refused requests beyond a client's share never touched the pool.
+        self::assertSame(VideoOwnership::MAX_NEW_PER_MINUTE, $calls);
+        $fourth = new VideoOwnership($client, $cache, null, null, null, $this->stack('203.0.113.4'));
+        self::assertSame('unavailable', $fourth->check('00000000-0000-4000-8000-ffffffffffff'));
+        self::assertSame(VideoOwnership::MAX_NEW_PER_MINUTE, $calls, 'Pool is empty: no further API call.');
+    }
+
+    public function testIpv6ClientsAreCountedByTheirSlash64(): void
+    {
+        $calls = 0;
+        $cache = new ArrayAdapter();
+        $client = $this->notFoundClient($calls);
+        for ($i = 0; $i < 14; ++$i) {
+            $ip = sprintf('2001:db8:1:2:%x::%x', $i + 1, $i + 1); // same /64, different interface ids
+            (new VideoOwnership($client, $cache, null, null, null, $this->stack($ip)))->check(sprintf('00000000-0000-4000-8000-%012d', $i));
+        }
+
+        self::assertSame(10, $calls);
+    }
+
+    public function testListCursorsShareTheLookupBudget(): void
+    {
+        $calls = 0;
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->listVideosPage(\Prophecy\Argument::cetera())->will(function () use (&$calls): array {
+            ++$calls;
+
+            return ['videos' => [], 'next_cursor' => null, 'has_more' => false];
+        });
+        $cache = new ArrayAdapter();
+        $state = new EmbedRenderState();
+        $ownership = new VideoOwnership($client->reveal(), $cache, $state, null, null, $this->stack('203.0.113.9'));
+        $provider = new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), $cache, $state, $ownership);
+
+        $errors = 0;
+        for ($i = 0; $i < 14; ++$i) {
+            $errors += $provider->page(null, null, 'cursor' . $i)['error'] ? 1 : 0;
+        }
+        self::assertSame(10, $calls);
+        self::assertSame(4, $errors);
+        $first = $provider->page(null, null, null);
+        self::assertFalse($first['error'], 'The first page needs no budget.');
+    }
+
+    public function testListCursorsOverBudgetDoNotCallTheApi(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->listVideosPage(\Prophecy\Argument::cetera())->shouldNotBeCalled();
+        $ownership = $this->prophesize(VideoOwnership::class);
+        $ownership->takeNewLookup()->willReturn(false);
+        $state = new EmbedRenderState();
+
+        $page = (new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), new ArrayAdapter(), $state, $ownership->reveal()))->page(null, null, 'abc');
+
+        self::assertTrue($page['error']);
+        self::assertTrue($state->isDegraded());
+        self::assertTrue($state->isTemporary(), 'A follow-up page that cannot be shown answers 503.');
+    }
+
+    public function testTheFirstListPageOutageStaysDegradedButNotTemporary(): void
+    {
+        $client = $this->prophesize(VideoOptimizerClient::class);
+        $client->listVideosPage(\Prophecy\Argument::cetera())->willThrow(new VideoOptimizerException('down', 503));
+        $state = new EmbedRenderState();
+
+        (new \Scale\VideoOptimizerBundle\Service\VideoListProvider($client->reveal(), new ArrayAdapter(), $state))->page(null, null, null);
+
+        self::assertTrue($state->isDegraded());
+        self::assertFalse($state->isTemporary());
+    }
+
+    public function testIpv4MappedIpv6ClientsAreCountedPerIpv4Address(): void
+    {
+        $calls = 0;
+        $cache = new ArrayAdapter();
+        $client = $this->notFoundClient($calls);
+        foreach (['::ffff:203.0.113.7', '::ffff:203.0.113.8'] as $k => $ip) {
+            $ownership = new VideoOwnership($client, $cache, null, null, null, $this->stack($ip));
+            for ($i = 0; $i < 10; ++$i) {
+                $ownership->check(sprintf('00000000-0000-4000-8%03d-%012d', $k, $i));
+            }
+        }
+
+        self::assertSame(20, $calls, 'Two mapped IPv4 clients have a share each.');
+    }
+
+    public function testTheCounterIsOverwrittenInPlace(): void
+    {
+        $calls = 0;
+        $cache = new ArrayAdapter();
+        $ownership = new VideoOwnership($this->notFoundClient($calls), $cache, null, null, null, $this->stack('203.0.113.7'));
+        $ownership->check(self::UUID);
+        $ownership->check('00000000-0000-4000-8000-000000000001');
+
+        $item = $cache->getItem('vo_own_rate_' . intdiv(time(), 60));
+        self::assertTrue($item->isHit());
+        self::assertSame(2, $item->get());
     }
 }

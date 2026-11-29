@@ -282,6 +282,32 @@ describe('uploadParts', () => {
         await expect(uploadParts(file, parts, 6)).rejects.toThrow(/ETag/);
     });
 
+    it('does not retry a 4xx part (an expired URL cannot succeed) except 408 and 429, but retries 5xx', async () => {
+        vi.useFakeTimers();
+        try {
+            for (const status of [400, 403, 404]) {
+                const fetchMock = vi.fn(async () => ({ok: false, status, headers: {get: () => null}}));
+                vi.stubGlobal('fetch', fetchMock);
+
+                await expect(uploadParts(file, [parts[0]], 6)).rejects.toThrow('Part upload failed (' + status + ')');
+                expect(fetchMock).toHaveBeenCalledTimes(1);
+            }
+            for (const status of [408, 429, 500]) {
+                const fetchMock = vi.fn(async () => ({ok: false, status, headers: {get: () => null}}));
+                vi.stubGlobal('fetch', fetchMock);
+
+                const promise = uploadParts(file, [parts[0]], 6).catch((e) => e);
+                await vi.advanceTimersByTimeAsync(3000);
+                const error = await promise;
+
+                expect(error.message).toBe('Part upload failed (' + status + ')');
+                expect(fetchMock).toHaveBeenCalledTimes(3);
+            }
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('rejects with an AbortError when the signal is already aborted', async () => {
         const controller = new AbortController();
         controller.abort();

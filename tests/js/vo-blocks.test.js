@@ -157,6 +157,61 @@ describe('vo-blocks.js', () => {
         });
     });
 
+    describe('pause/play button of an autoplaying native player without controls', () => {
+        const player = '<div class="vo-frame"><video class="vo-native vo-native--static" muted autoplay playsinline data-vo-toggle data-hls="https://cdn/x.m3u8"></video></div>';
+
+        it('adds a labelled button next to the video that pauses and resumes it', () => {
+            mount(player);
+            load();
+
+            const button = document.querySelector('.vo-frame > .vo-bg-toggle');
+            const video = document.querySelector('video');
+            expect(button).not.toBeNull();
+            expect(button.tagName).toBe('BUTTON');
+            expect(button.getAttribute('aria-label')).toBe('Pause video'); // eager autoplay: about to play
+
+            video.dispatchEvent(new Event('vo-play-blocked'));
+            expect(button.getAttribute('aria-label')).toBe('Play video');
+            video.dispatchEvent(new Event('playing'));
+            expect(button.getAttribute('aria-label')).toBe('Pause video');
+            video.pause = vi.fn();
+            video.setAttribute('data-vo-wired', '');
+            button.click();
+            expect(video.pause).toHaveBeenCalled();
+            expect(button.getAttribute('data-state')).toBe('paused');
+            expect(button.getAttribute('aria-label')).toBe('Play video');
+            expect(video.hasAttribute('data-vo-user-paused')).toBe(true);
+
+            button.click();
+            expect(video.play).toHaveBeenCalled();
+            expect(button.getAttribute('aria-label')).toBe('Pause video');
+        });
+
+        it('uses the page language', () => {
+            document.documentElement.lang = 'de';
+            mount(player);
+            load();
+            document.documentElement.lang = '';
+
+            expect(document.querySelector('.vo-bg-toggle').getAttribute('aria-label')).toBe('Video anhalten');
+        });
+
+        it('is not added to a player with native controls or without the marker', () => {
+            mount('<div class="vo-frame"><video class="vo-native" controls muted autoplay data-hls="https://cdn/x.m3u8"></video></div>');
+            load();
+
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+        });
+
+        it('is paused from the start for visitors who prefer reduced motion', () => {
+            window.matchMedia = () => ({matches: true});
+            mount('<div class="vo-frame"><video class="vo-native vo-native--static" muted data-vo-toggle data-vo-native-autoload data-hls="https://cdn/x.m3u8"></video></div>');
+            load();
+
+            expect(document.querySelector('.vo-bg-toggle').getAttribute('data-state')).toBe('paused');
+        });
+    });
+
     describe('background video pause/play button', () => {
         const hero = '<section class="vo-bg-hero"><video class="vo-bg-hero__video" muted autoplay loop data-hls="https://cdn/x.m3u8"></video></section>';
 
@@ -510,6 +565,27 @@ describe('floating mini player', () => {
         expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
     });
 
+    it('counts a click on the pause/play toggle as the visitor, the script\'s own start not', () => {
+        const {frame, scroll} = mountFloating('<video class="vo-native vo-native--static" muted autoplay data-vo-toggle data-hls="https://cdn/x.m3u8"></video>');
+        const video = frame.querySelector('video');
+        setPlaying(video, true);
+        video.dispatchEvent(new Event('play')); // autoplay at load: announced
+        scroll(0);
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
+
+        // The visitor pauses and resumes with the toggle: this play is not announced, so it counts.
+        video.pause = vi.fn(() => setPlaying(video, false));
+        video.setAttribute('data-vo-wired', '');
+        const toggle = frame.querySelector('.vo-bg-toggle');
+        toggle.click();
+        video.play = vi.fn(() => { setPlaying(video, true); video.dispatchEvent(new Event('play')); return Promise.resolve(); });
+        toggle.click();
+        scroll(1);
+        scroll(0);
+
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(true);
+    });
+
     it('does not pin an autoplaying player the visitor never touched', () => {
         const {frame, scroll} = mountFloating('<video class="vo-native" autoplay></video>');
         const video = frame.querySelector('video');
@@ -691,6 +767,7 @@ describe('floating mini player', () => {
 
     it('unpins a hosted mini player and reloads it without autoplay when a lightbox opens', () => {
         const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=1"></iframe>');
+        frame.querySelector('iframe').dispatchEvent(new Event('pointerenter'));
         frame.querySelector('iframe').focus();
         window.dispatchEvent(new Event('blur'));
         scroll(0);
@@ -742,6 +819,7 @@ describe('floating mini player', () => {
     it('pins a hosted embed after the visitor clicked into it and closing reloads it without autoplay', () => {
         const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=1&t=30"></iframe>');
         const iframe = frame.querySelector('iframe');
+        iframe.dispatchEvent(new Event('pointerenter')); // the pointer is over the iframe: the focus is a click
         iframe.focus();
         window.dispatchEvent(new Event('blur'));
 
@@ -753,6 +831,41 @@ describe('floating mini player', () => {
         expect(src.searchParams.get('autoplay')).toBe('0');
         expect(src.searchParams.has('t')).toBe(false);
         expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
+    });
+
+    it('does not count keyboard focus into a hosted embed (Tab), but a blur without a recent key press and a pointer click', () => {
+        const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=0"></iframe>');
+        const iframe = frame.querySelector('iframe');
+
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab'}));
+        iframe.focus(); // tabbed in
+        window.dispatchEvent(new Event('blur'));
+        scroll(0);
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
+
+        // Even with a pointer known to be over it the Tab case above is a key press; a later pointer click arms it.
+        scroll(1);
+        iframe.dispatchEvent(new Event('pointerenter'));
+        window.dispatchEvent(new Event('blur'));
+        scroll(0);
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(true);
+    });
+
+    it('counts a blur onto the iframe without a recent key press (click or touch tap, no pointer events)', () => {
+        const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=0"></iframe>');
+        const iframe = frame.querySelector('iframe');
+        vi.useFakeTimers();
+        try {
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'a'}));
+            vi.advanceTimersByTime(1500);
+            iframe.focus();
+            window.dispatchEvent(new Event('blur'));
+        } finally {
+            vi.useRealTimers();
+        }
+        scroll(0);
+
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(true);
     });
 
     it('counts a scene click of the chapters block as the visitor starting a hosted embed', () => {

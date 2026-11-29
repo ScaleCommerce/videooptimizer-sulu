@@ -300,15 +300,25 @@ class VideoOptimizerExtension extends AbstractExtension
         return null === $uuid ? null : $this->embedResolver->peekPosterSrcset($uuid);
     }
 
+    /** Campaign/click-tracking parameters (besides `utm_*`) that paging links drop. */
+    private const TRACKING_PARAMETERS = ['gclid', 'gbraid', 'wbraid', 'dclid', 'fbclid', 'msclkid', '_gl', 'srsltid', 'mc_cid', 'mc_eid', '_ga', '_ke', 'yclid'];
+
     /**
      * The current URI with `vo_cursor` replaced (null: removed), keeping the base path (subdirectory installs)
-     * and every other query parameter.
+     * and every other query parameter except campaign/click-tracking ones (a cache that ignores them in its key
+     * would otherwise serve the first visitor's values in everybody's paging links).
      */
     public static function cursorUrl(string $requestUri, ?string $cursor): string
     {
         $path = (string) strtok($requestUri, '?#');
         parse_str((string) parse_url($requestUri, \PHP_URL_QUERY), $query);
         unset($query['vo_cursor']);
+        foreach (array_keys($query) as $name) {
+            $lower = strtolower((string) $name);
+            if (str_starts_with($lower, 'utm_') || \in_array($lower, self::TRACKING_PARAMETERS, true)) {
+                unset($query[$name]);
+            }
+        }
         if (null !== $cursor && '' !== $cursor) {
             $query['vo_cursor'] = $cursor;
         }
@@ -577,10 +587,12 @@ class VideoOptimizerExtension extends AbstractExtension
      * the above-the-fold 'direct' + priority case, which keeps autoplay+muted (when requested) and
      * preload="auto".
      *
+     * The `<video>` is named for assistive technology: `aria-label` is the video's title, else `$label`, else the translated "Video".
+     *
      * @param array<string, mixed>|null $video
      * @param array<string, string|int> $options
      */
-    public function renderNative(?array $video, array $options = [], bool $eager = false, bool $autoload = false): string
+    public function renderNative(?array $video, array $options = [], bool $eager = false, bool $autoload = false, ?string $label = null, ?string $locale = null): string
     {
         $uuid = self::uuidOf($video);
         if (null === $uuid) {
@@ -626,7 +638,9 @@ class VideoOptimizerExtension extends AbstractExtension
             $preload = 'none' === $themePreload ? 'none' : 'metadata';
         }
 
-        $attrs = 'class="vo-native' . ($interactive ? '' : ' vo-native--static') . '" playsinline' . ($controls ? ' controls' : '') . ' preload="' . $preload . '"';
+        $storedTitle = self::str($video['title'] ?? '');
+        $name = '' !== trim($storedTitle) ? $storedTitle : ('' !== trim((string) $label) ? (string) $label : $this->translate('video', $locale));
+        $attrs = 'aria-label="' . htmlspecialchars($name, \ENT_QUOTES) . '" class="vo-native' . ($interactive ? '' : ' vo-native--static') . '" playsinline' . ($controls ? ' controls' : '') . ' preload="' . $preload . '"';
         if ($autoplay) {
             $attrs .= ' autoplay muted';
         } elseif ($muted) {
@@ -637,6 +651,10 @@ class VideoOptimizerExtension extends AbstractExtension
         }
         if ($loop) {
             $attrs .= ' loop';
+        }
+        if ($autoplays && !$controls) {
+            // WCAG 2.2.2: nothing else could pause it, so vo-blocks.js adds the hero's pause/play button.
+            $attrs .= ' data-vo-toggle';
         }
         if ($autoload && $wantsAutoplay) {
             // Marks a deferred, already-visible <video> (direct + non-priority) so vo-blocks.js can

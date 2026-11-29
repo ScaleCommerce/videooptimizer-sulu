@@ -20,7 +20,7 @@
             <ul class="vo-list__items">
                 {% for item in list.items %}
                     {% set href = video_optimizer_detail_url(pagePath, item.uuid) %}
-                    {% set title = item.title|default(video_optimizer_t('play', locale)) %}
+                    {% set title = item.title|default(video_optimizer_t('video', locale)) %}
                     {% set srcset = video_optimizer_card_srcset(item.uuid) %}
                     {% set eager = block.priority|default(false) and loop.first %}
                     {% set thumb %}

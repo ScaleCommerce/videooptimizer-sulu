@@ -1,6 +1,6 @@
 {
-    "scene": "Scene %n% · %time%",
-    "scene_title": "%title% · %time%",
+    "scene": "%time% Scene %n%",
+    "scene_title": "%time% %title%",
     "scenes": "Scenes",
     "not_found": "This video was not found.",
     "no_videos": "No videos found.",
@@ -8,6 +8,8 @@
     "pagination": "Video pages",
     "first": "First page",
     "next": "More videos",
-    "play": "Play video",
+    "play": "Play",
+    "play_title": "Play: %title%",
+    "video": "Video",
     "temporarily_unavailable": "This video is temporarily unavailable."
 }

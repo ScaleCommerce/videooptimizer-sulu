@@ -187,8 +187,8 @@
     }
 
     var LABELS = {
-        en: {pause: 'Pause background video', play: 'Play background video', close: 'Close', dialog: 'Video player', mini: 'Close mini player'},
-        de: {pause: 'Hintergrundvideo anhalten', play: 'Hintergrundvideo abspielen', close: 'Schließen', dialog: 'Videoplayer', mini: 'Mini-Player schließen'}
+        en: {pause: 'Pause background video', play: 'Play background video', pauseVideo: 'Pause video', playVideo: 'Play video', close: 'Close', dialog: 'Video player', mini: 'Close mini player'},
+        de: {pause: 'Hintergrundvideo anhalten', play: 'Hintergrundvideo abspielen', pauseVideo: 'Video anhalten', playVideo: 'Video abspielen', close: 'Schließen', dialog: 'Videoplayer', mini: 'Mini-Player schließen'}
     };
 
     // Label in the page language (html lang, default en); `el` may override with data-vo-label-<key>.
@@ -223,13 +223,15 @@
 
     // WCAG 2.2.2: moving content that plays for more than five seconds needs a way to pause it.
     // Adds a pause/play button to looping background videos (the hero, or custom markup that opts in
-    // with data-vo-toggle). The state follows the video's own play/pause events, so a blocked autoplay
+    // with data-vo-toggle) and to native players that autoplay without native controls (the server marks
+    // them data-vo-toggle; the button stays reachable under vo-native--static, where only the video ignores clicks). The state follows the video's own play/pause events, so a blocked autoplay
     // or reduced motion shows "play". Labels: page language, or data-vo-label-pause / -play.
     function addPlaybackToggle(video, baseUrl, startPaused) {
         if (!video.classList.contains('vo-bg-hero__video') && !video.hasAttribute('data-vo-toggle')) {
             return;
         }
         var parent = video.parentElement;
+        var keys = video.classList.contains('vo-native') ? {pause: 'pauseVideo', play: 'playVideo'} : {pause: 'pause', play: 'play'};
         if (!parent || parent.querySelector('.vo-bg-toggle')) {
             return;
         }
@@ -239,7 +241,7 @@
         parent.appendChild(button);
 
         function sync(paused) {
-            button.setAttribute('aria-label', label(paused ? 'play' : 'pause', video));
+            button.setAttribute('aria-label', label(paused ? keys.play : keys.pause, video));
             button.setAttribute('data-state', paused ? 'paused' : 'playing');
         }
 
@@ -340,6 +342,23 @@
             if (reducedMotion) {
                 video.pause();
             }
+        });
+    }
+
+    // Autoplaying native players whose native controls are off get the same pause/play button as the hero
+    // (WCAG 2.2.2). It is a visitor control: playing from it is not announced to the mini player (a click on it
+    // counts as the visitor starting the video), while the script's own start (scroll, source attach) stays announced.
+    function initNativeToggles(baseUrl) {
+        var reducedMotion = prefersReducedMotion();
+        document.querySelectorAll('.vo-native[data-vo-toggle]').forEach(function (video) {
+            if (video.closest('.vo-native-holder')) {
+                return;
+            }
+            // Until the script starts it (deferred on scroll, or never with reduced motion / Save-Data) it is paused.
+            var startPaused = reducedMotion || saveData() || video.hasAttribute('data-vo-native-autoload') || video.hasAttribute('data-vo-native-onplay');
+            whenRendered(video, function () {
+                addPlaybackToggle(video, baseUrl, startPaused);
+            });
         });
     }
 
@@ -779,9 +798,27 @@
             }
             // A scene click of the chapters block, also on the hosted embed.
             frame.addEventListener('vo-visitor-started', visitorTookOver);
-            // A click into a cross-origin iframe shows up as the window losing focus to it.
+            // A click or touch tap into a cross-origin iframe shows up as the window losing focus to it. Keyboard
+            // focus does the same, so the blur is not counted when a key was pressed a moment ago (Tab into the
+            // iframe) unless the pointer is known to be over it. pointerenter does not arrive reliably for
+            // cross-site iframes and never for touch, so the keyboard is excluded rather than the pointer required.
+            // pointerenter/pointerleave do not bubble: captured on the frame, which also covers a later autoload.
+            var pointerOverIframe = false;
+            var lastKeydown = 0;
+            frame.addEventListener('pointerenter', function (event) {
+                if (event.target && event.target.tagName === 'IFRAME') {
+                    pointerOverIframe = true;
+                }
+            }, true);
+            frame.addEventListener('pointerleave', function (event) {
+                if (event.target && event.target.tagName === 'IFRAME') {
+                    pointerOverIframe = false;
+                }
+            }, true);
+            document.addEventListener('keydown', function () { lastKeydown = Date.now(); }, true);
             window.addEventListener('blur', function () {
-                if (document.activeElement && document.activeElement.tagName === 'IFRAME' && frame.contains(document.activeElement)) {
+                if (document.activeElement && document.activeElement.tagName === 'IFRAME' && frame.contains(document.activeElement)
+                    && (pointerOverIframe || Date.now() - lastKeydown > 1000)) {
                     visitorTookOver();
                 }
             });
@@ -928,6 +965,7 @@
         initNativePlayers(baseUrl);
         initNativeAutoload(baseUrl);
         initNativeOnPlay(baseUrl);
+        initNativeToggles(baseUrl);
         initLightbox(baseUrl);
         initFacades(baseUrl);
         initAutoload();
