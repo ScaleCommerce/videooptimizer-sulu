@@ -170,6 +170,15 @@ class ContentElementsTest extends TestCase
         self::assertSame('/x/videos?a=1&vo_cursor=b', VideoOptimizerExtension::cursorUrl('/x/videos?a=1&vo_cursor=a#frag', 'b'));
     }
 
+    public function testCursorUrlDropsTrackingParameters(): void
+    {
+        $tracking = ['utm_source=x', 'utm_campaign=y', 'gclid=1', 'gbraid=1', 'wbraid=1', 'dclid=1', 'fbclid=1', 'msclkid=1', '_gl=1', 'srsltid=1', 'mc_cid=1', 'mc_eid=1', '_ga=1', '_ke=1', 'yclid=1', 'UTM_Medium=z'];
+        $uri = '/videos?tag=a&' . implode('&', $tracking) . '&vo_cursor=a&page_id=3';
+
+        self::assertSame('/videos?tag=a&page_id=3&vo_cursor=b', VideoOptimizerExtension::cursorUrl($uri, 'b'));
+        self::assertSame('/videos?tag=a&page_id=3', VideoOptimizerExtension::cursorUrl($uri, null));
+    }
+
     public function testDetailNeverRendersTheDataOfAVideoThatIsNotVerified(): void
     {
         // The embed knows a title for it, but the ownership check says it is not ours.

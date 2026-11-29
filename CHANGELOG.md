@@ -12,6 +12,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - Uncached video lookups: one client (IPv4 address or IPv6 /64, from `Request::getClientIp()`, so configure trusted proxies) may use at most 10 of the 30 per minute, a client over its share does not consume the pool; verified videos are remembered for 24 h instead of 1 h; list follow-up pages (`vo_cursor`) share the same budget ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
 
 ### Fixed
+- Video list paging links drop `utm_*`, `gclid`, `gbraid`, `wbraid`, `dclid`, `fbclid`, `msclkid`, `_gl`, `srsltid`, `mc_cid`, `mc_eid`, `_ga`, `_ke` and `yclid` instead of copying them from the request ([#35](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/35))
 - Temporary states answer 503 with `Retry-After: 60` and never `noindex` (that stays out of the plugin: a verified "not found" keeps its neutral text) ([#34](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/34))
 
 ## [2.2.0] - 2026-11-28
