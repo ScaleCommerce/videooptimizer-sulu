@@ -8,9 +8,9 @@ use Scale\VideoOptimizerBundle\Schedule\OwnershipIndexSchedule;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
-use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
-use Symfony\Component\HttpKernel\DependencyInjection\Extension;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
 
 class ScaleVideoOptimizerExtension extends Extension implements PrependExtensionInterface
@@ -33,8 +33,8 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
         $container->setParameter('scale_video_optimizer.lookup_budget_client', self::scalar($config['lookup_budget_client'] ?? null, 10));
         $container->setParameter('scale_video_optimizer.ownership_index_interval', self::scalar($config['ownership_index_interval'] ?? null, 15));
 
-        $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
-        $loader->load('services.xml');
+        $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
+        $loader->load('services.php');
 
         // The embed cache is invalidated from the admin kernel but read by the website kernel, which
         // have separate cache.app directories before Symfony 7.4. A pool in the shared dir reaches both.
