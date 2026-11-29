@@ -767,6 +767,7 @@ describe('floating mini player', () => {
 
     it('unpins a hosted mini player and reloads it without autoplay when a lightbox opens', () => {
         const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=1"></iframe>');
+        frame.querySelector('iframe').dispatchEvent(new Event('pointerenter'));
         frame.querySelector('iframe').focus();
         window.dispatchEvent(new Event('blur'));
         scroll(0);
@@ -818,6 +819,7 @@ describe('floating mini player', () => {
     it('pins a hosted embed after the visitor clicked into it and closing reloads it without autoplay', () => {
         const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=1&t=30"></iframe>');
         const iframe = frame.querySelector('iframe');
+        iframe.dispatchEvent(new Event('pointerenter')); // the pointer is over the iframe: the focus is a click
         iframe.focus();
         window.dispatchEvent(new Event('blur'));
 
@@ -829,6 +831,41 @@ describe('floating mini player', () => {
         expect(src.searchParams.get('autoplay')).toBe('0');
         expect(src.searchParams.has('t')).toBe(false);
         expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
+    });
+
+    it('does not count keyboard focus into a hosted embed (Tab), but a blur without a recent key press and a pointer click', () => {
+        const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=0"></iframe>');
+        const iframe = frame.querySelector('iframe');
+
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab'}));
+        iframe.focus(); // tabbed in
+        window.dispatchEvent(new Event('blur'));
+        scroll(0);
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(false);
+
+        // Even with a pointer known to be over it the Tab case above is a key press; a later pointer click arms it.
+        scroll(1);
+        iframe.dispatchEvent(new Event('pointerenter'));
+        window.dispatchEvent(new Event('blur'));
+        scroll(0);
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(true);
+    });
+
+    it('counts a blur onto the iframe without a recent key press (click or touch tap, no pointer events)', () => {
+        const {frame, scroll} = mountFloating('<iframe src="https://videooptimizer.eu/embed/abc?autoplay=0"></iframe>');
+        const iframe = frame.querySelector('iframe');
+        vi.useFakeTimers();
+        try {
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'a'}));
+            vi.advanceTimersByTime(1500);
+            iframe.focus();
+            window.dispatchEvent(new Event('blur'));
+        } finally {
+            vi.useRealTimers();
+        }
+        scroll(0);
+
+        expect(frame.classList.contains('vo-frame--pinned')).toBe(true);
     });
 
     it('counts a scene click of the chapters block as the visitor starting a hosted embed', () => {

@@ -16,6 +16,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - Uncached video lookups: one client (IPv4 address or IPv6 /64, from `Request::getClientIp()`, so configure trusted proxies) may use at most 10 of the 30 per minute, a client over its share does not consume the pool; verified videos are remembered for 24 h instead of 1 h; list follow-up pages (`vo_cursor`) share the same budget ([#33](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/33))
 
 ### Fixed
+- A hosted mini player is armed by a click or touch tap into the iframe, not by keyboard focus: a window blur onto the iframe is ignored when a key was pressed within the last second, unless the pointer is over it ([#38](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/38))
 - Browser upload no longer retries a part that storage refuses with a 4xx other than 408/429 (expired or wrong presigned URL); the error keeps the status ("Part upload failed (403)") ([#40](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/40))
 - Chapter scene buttons' accessible name starts with the visible time and title in the visible order (WCAG 2.5.3) ([#39](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/39))
 - Native players have an accessible name and the facade button names the action and the title ("Play: <title>") ([#37](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/37))

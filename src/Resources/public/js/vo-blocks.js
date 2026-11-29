@@ -798,9 +798,27 @@
             }
             // A scene click of the chapters block, also on the hosted embed.
             frame.addEventListener('vo-visitor-started', visitorTookOver);
-            // A click into a cross-origin iframe shows up as the window losing focus to it.
+            // A click or touch tap into a cross-origin iframe shows up as the window losing focus to it. Keyboard
+            // focus does the same, so the blur is not counted when a key was pressed a moment ago (Tab into the
+            // iframe) unless the pointer is known to be over it. pointerenter does not arrive reliably for
+            // cross-site iframes and never for touch, so the keyboard is excluded rather than the pointer required.
+            // pointerenter/pointerleave do not bubble: captured on the frame, which also covers a later autoload.
+            var pointerOverIframe = false;
+            var lastKeydown = 0;
+            frame.addEventListener('pointerenter', function (event) {
+                if (event.target && event.target.tagName === 'IFRAME') {
+                    pointerOverIframe = true;
+                }
+            }, true);
+            frame.addEventListener('pointerleave', function (event) {
+                if (event.target && event.target.tagName === 'IFRAME') {
+                    pointerOverIframe = false;
+                }
+            }, true);
+            document.addEventListener('keydown', function () { lastKeydown = Date.now(); }, true);
             window.addEventListener('blur', function () {
-                if (document.activeElement && document.activeElement.tagName === 'IFRAME' && frame.contains(document.activeElement)) {
+                if (document.activeElement && document.activeElement.tagName === 'IFRAME' && frame.contains(document.activeElement)
+                    && (pointerOverIframe || Date.now() - lastKeydown > 1000)) {
                     visitorTookOver();
                 }
             });
