@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.2] - 2026-12-01
 
 ### Upgrade
 - Republish the bundle assets (`assets:install`) so the new `vo-blocks.js` is served ([#52](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/52))
