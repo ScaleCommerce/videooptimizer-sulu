@@ -28,6 +28,9 @@ class ScaleVideoOptimizerExtension extends Extension implements PrependExtension
         }
         $container->setParameter('scale_video_optimizer.e2e_mode', $e2eMode);
         $container->setParameter('scale_video_optimizer.auto_inject_assets', (bool) ($config['auto_inject_assets'] ?? true));
+        // No cast: an env placeholder (%env(bool:…)%, a string here) must reach the container unresolved.
+        $playbackToggle = $config['playback_toggle'] ?? true;
+        $container->setParameter('scale_video_optimizer.playback_toggle', \is_bool($playbackToggle) || \is_string($playbackToggle) ? $playbackToggle : true);
         // Kept as processed: an %env(int:…)% placeholder is resolved at runtime.
         $container->setParameter('scale_video_optimizer.lookup_budget_site', self::scalar($config['lookup_budget_site'] ?? null, 30));
         $container->setParameter('scale_video_optimizer.lookup_budget_client', self::scalar($config['lookup_budget_client'] ?? null, 10));

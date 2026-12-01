@@ -264,6 +264,7 @@ scale_video_optimizer:
     api_base_url: 'https://api.videooptimizer.eu/api/v1'
     embed_base_url: 'https://player.videooptimizer.eu'
     auto_inject_assets: true   # default; set false to load the frontend CSS/JS manually (see below)
+    playback_toggle: true      # default; set false to drop the pause/play button (see "Accessibility")
     ownership_index_interval: 15   # minutes between refreshes of the ownership index, 5-1440 (see "Video detail at scale")
     lookup_budget_site: 30         # uncached video lookups per minute, site-wide, 1-1000 (index missing/incomplete, index "not ready" videos, list cursors)
     lookup_budget_client: 10       # the share of that budget one client may use per minute, 1-1000
@@ -317,6 +318,20 @@ Render the CDN player in Twig:
 
 The stored value is `{ uuid, libraryId, title, posterUrl }`; the embed points at
 `https://player.videooptimizer.eu/embed/<uuid>`.
+
+### Structured data: `video_optimizer_schema()`
+
+Prints a schema.org `VideoObject` (JSON-LD) for search engines: name, thumbnail, embed URL, duration and
+upload date come from the video, the description from you:
+
+```twig
+{{ video_optimizer_schema(content.video, content.title, content.teaser) }}
+```
+
+The signature is `video_optimizer_schema(video, name = null, description = null)`. The name falls back to
+the video's title. The description is text visible on the page next to the video (rich text is fine: tags
+are stripped); it is left out when empty. The bundle's blocks pass their visible text (hero subline, media
+split text, single video and spotlight caption).
 
 ### Rendering your own markup: `video_optimizer_sources()`
 
@@ -383,6 +398,20 @@ function passes data through; it does not adapt it to any particular consumer's 
 ### Accessibility
 
 Looping background videos get a pause/play button (WCAG 2.2.2) and stay paused for visitors with `prefers-reduced-motion` until they press play. Labels follow `<html lang>` (en, de) or `data-vo-label-pause` / `data-vo-label-play` on the `<video>`; custom markup opts in with `data-vo-toggle`. A native player that autoplays while its controls are off (theme `controls`/`interactive: false` or the block's controls option) gets the same button (labels "Pause video" / "Play video", `data-vo-label-pauseVideo` / `-playVideo`), also with `interactive: false`; a click on it counts as the visitor starting the video for the mini player. Every native `<video>` is named for screen readers (`aria-label`: the video's title, else "Video") and the facade/lightbox button reads "Play: <title>" (translation keys `play_title`, `video`). The lightbox is a native modal `<dialog>`: the page behind it is inert, focus stays inside and Escape closes it.
+
+**Switching the pause/play button off.** A theme that brings its own control can drop the button: for the
+whole site with `scale_video_optimizer.playback_toggle: false` (the bundle's background videos and
+autoplaying native players then carry `data-vo-no-toggle`), or for single videos with `data-vo-no-toggle`
+on the `<video>` or any ancestor (a section, or `<body>`). The attribute works by its presence, its value is
+ignored. The option only marks markup the bundle renders: custom markup (e.g. with `data-vo-toggle`) sets
+the attribute itself. Players that do not play by themselves never get the button, so nothing changes for them.
+
+WCAG 2.2.2 still applies: moving content that plays longer than five seconds needs a way to pause it, so the
+theme has to provide one. A theme control that pauses a video sets `data-vo-user-paused` on
+the `<video>` (and removes it when it plays again): the bundle never starts a video carrying it by itself,
+not even when the source is attached after the page load. Without the button, a background video stays on its poster for visitors with
+`prefers-reduced-motion` (it is not wired), and an autoplaying native player without controls stays still
+with reduced motion or Save-Data.
 
 ### Player theme and subtitles in the native player
 

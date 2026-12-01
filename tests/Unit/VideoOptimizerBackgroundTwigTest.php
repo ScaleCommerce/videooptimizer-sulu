@@ -276,6 +276,95 @@ class VideoOptimizerBackgroundTwigTest extends TestCase
         self::assertStringNotContainsString('<script>alert(1)', $html);
     }
 
+    public function testSchemaPrintsTheUploadDateWhenTheEmbedHasOne(): void
+    {
+        $resolver = $this->prophesize(VideoOptimizerEmbedResolver::class);
+        $resolver->getSources('abc')->willReturn(['poster' => null, 'hlsUrl' => null, 'duration' => null, 'sources' => [], 'uploadDate' => '2026-09-23T07:04:13+00:00']);
+        $ext = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+
+        self::assertStringContainsString('"uploadDate":"2026-09-23T07:04:13+00:00"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip']));
+    }
+
+    public function testSchemaOmitsTheUploadDateWithoutOne(): void
+    {
+        $resolver = $this->prophesize(VideoOptimizerEmbedResolver::class);
+        // Also an entry cached before the field existed (no key at all).
+        $resolver->getSources('abc')->willReturn(['poster' => null, 'hlsUrl' => null, 'duration' => null, 'sources' => []]);
+        $resolver->getSources('def')->willReturn(['poster' => null, 'hlsUrl' => null, 'duration' => null, 'sources' => [], 'uploadDate' => null]);
+        $ext = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+
+        self::assertStringNotContainsString('uploadDate', $ext->schema(['uuid' => 'abc', 'title' => 'Clip']));
+        self::assertStringNotContainsString('uploadDate', $ext->schema(['uuid' => 'def', 'title' => 'Clip']));
+    }
+
+    /**
+     * Blocks pass `headline|default('')`: a block without a headline must still get a name (Google requires it).
+     */
+    public function testSchemaNameFallsBackToTheVideoTitleWhenTheGivenNameIsBlank(): void
+    {
+        $resolver = $this->prophesize(VideoOptimizerEmbedResolver::class);
+        $resolver->getSources('abc')->willReturn(['poster' => null, 'hlsUrl' => null, 'duration' => null, 'sources' => [], 'title' => 'Live title']);
+        $ext = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+
+        self::assertStringContainsString('"name":"Stored title"', $ext->schema(['uuid' => 'abc', 'title' => 'Stored title'], ''));
+        self::assertStringContainsString('"name":"Stored title"', $ext->schema(['uuid' => 'abc', 'title' => 'Stored title'], '  '));
+        // Without a stored title, the live title from the embed response.
+        self::assertStringContainsString('"name":"Live title"', $ext->schema(['uuid' => 'abc'], ''));
+        self::assertStringContainsString('"name":"Live title"', $ext->schema(['uuid' => 'abc', 'title' => ''], null));
+        self::assertStringContainsString('"name":"Headline"', $ext->schema(['uuid' => 'abc', 'title' => 'Stored title'], 'Headline'));
+    }
+
+    public function testSchemaPrintsTheCallersDescriptionAsPlainText(): void
+    {
+        $ext = $this->schemaExtension();
+
+        self::assertStringContainsString('"description":"Short intro"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], null, 'Short intro'));
+        self::assertStringContainsString('"name":"Clip"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], null, 'Short intro'));
+        // Rich text (e.g. a text_editor field): tags stripped, entities decoded, whitespace collapsed.
+        self::assertStringContainsString(
+            '"description":"Fast videos for everyone \u0026 more."', // JSON_HEX_AMP
+            $ext->schema(['uuid' => 'abc'], 'Clip', "<p>Fast <strong>videos</strong>\n for everyone</p><p>&amp; more.</p>"),
+        );
+    }
+
+    public function testSchemaOmitsAnEmptyDescription(): void
+    {
+        $ext = $this->schemaExtension();
+
+        self::assertStringNotContainsString('description', $ext->schema(['uuid' => 'abc', 'title' => 'Clip']));
+        self::assertStringNotContainsString('description', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Clip', null));
+        self::assertStringNotContainsString('description', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Clip', ''));
+        self::assertStringNotContainsString('description', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Clip', "  <p> </p>\n"));
+    }
+
+    public function testSchemaDescriptionCannotBreakOutOfTheScriptTag(): void
+    {
+        $html = $this->schemaExtension()->schema(['uuid' => 'abc', 'title' => 'Clip'], null, 'a &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; b');
+
+        self::assertSame(1, substr_count($html, '</script>'));
+        self::assertStringNotContainsString('<script>alert(1)', $html);
+    }
+
+    private function schemaExtension(): VideoOptimizerExtension
+    {
+        $resolver = $this->prophesize(VideoOptimizerEmbedResolver::class);
+        $resolver->getSources('abc')->willReturn(['poster' => null, 'hlsUrl' => null, 'duration' => null, 'sources' => [], 'uploadDate' => null]);
+
+        return new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+    }
+
+    public function testBackgroundIsMarkedWithoutToggleWhenTheGlobalSettingIsOff(): void
+    {
+        $resolver = $this->prophesize(VideoOptimizerEmbedResolver::class);
+        $resolver->getSources('abc')->willReturn(['sources' => [], 'poster' => null, 'hlsUrl' => 'https://cdn.example.net/master.m3u8']);
+
+        $on = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal());
+        self::assertStringNotContainsString('data-vo-no-toggle', $on->renderBackground(['uuid' => 'abc']));
+
+        $off = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal(), playbackToggle: false);
+        self::assertStringContainsString(' data-vo-no-toggle', $off->renderBackground(['uuid' => 'abc']));
+    }
+
     public function testSchemaReturnsEmptyWithoutVideo(): void
     {
         self::assertSame('', $this->extension()->schema(null));

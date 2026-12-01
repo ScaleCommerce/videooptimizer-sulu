@@ -226,8 +226,13 @@
     // with data-vo-toggle) and to native players that autoplay without native controls (the server marks
     // them data-vo-toggle; the button stays reachable under vo-native--static, where only the video ignores clicks). The state follows the video's own play/pause events, so a blocked autoplay
     // or reduced motion shows "play". Labels: page language, or data-vo-label-pause / -play.
+    // data-vo-no-toggle on the video or any ancestor (the server sets it with `playback_toggle: false`)
+    // opts out, for themes that bring their own control.
     function addPlaybackToggle(video, baseUrl, startPaused) {
         if (!video.classList.contains('vo-bg-hero__video') && !video.hasAttribute('data-vo-toggle')) {
+            return;
+        }
+        if (video.closest('[data-vo-no-toggle]')) {
             return;
         }
         var parent = video.parentElement;

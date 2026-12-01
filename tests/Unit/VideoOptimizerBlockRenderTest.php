@@ -495,6 +495,68 @@ class VideoOptimizerBlockRenderTest extends TestCase
         self::assertStringNotContainsString('data-vo-toggle', $this->nativeWithTheme(['controls' => false, 'autoplay' => true], [], false));
     }
 
+    public function testTheGlobalToggleSettingOffMarksAutoplayingPlayersWithoutToggle(): void
+    {
+        $resolver = $this->resolver();
+        $resolver->getPlayable('abc')->willReturn(['theme' => ['controls' => false, 'autoplay' => true]] + $this->playable());
+        $extension = new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager()->reveal(), playbackToggle: false);
+
+        $html = $extension->renderNative(['uuid' => 'abc'], [], true);
+
+        self::assertStringNotContainsString(' data-vo-toggle', $html);
+        self::assertStringContainsString(' data-vo-no-toggle', $html);
+        // Players that would get no toggle anyway stay unmarked.
+        $resolver->getPlayable('def')->willReturn(['theme' => ['controls' => true, 'autoplay' => true]] + $this->playable());
+        self::assertStringNotContainsString('toggle', $extension->renderNative(['uuid' => 'def'], [], true));
+    }
+
+    /**
+     * The JSON-LD description is the visible text the block shows next to the video.
+     */
+    public function testBlocksPassTheirVisibleTextAsSchemaDescription(): void
+    {
+        $resolver = $this->resolver();
+        $resolver->getDimensions('abc')->willReturn(['width' => 1920, 'height' => 1080, 'orientation' => 'landscape']);
+        $resolver->getPosterSrcset('abc')->willReturn(null);
+        $resolver->getSources('abc')->willReturn($this->sources(['sources' => []]));
+        $video = ['uuid' => 'abc', 'title' => 'Clip'];
+
+        $cases = [
+            ['vo_media_split.html.twig', ['text' => '<p>Split <em>text</em></p>', 'side' => 'left'], 'Split text'],
+            ['vo_single_video.html.twig', ['caption' => 'Single caption'], 'Single caption'],
+            ['vo_spotlight.html.twig', ['caption' => 'Spotlight caption'], 'Spotlight caption'],
+            ['vo_background_hero.html.twig', ['subline' => 'Hero subline'], 'Hero subline'],
+        ];
+        foreach ($cases as [$template, $fields, $expected]) {
+            $html = $this->render($resolver, $template, ['block' => ['video' => $video, 'headline' => 'Hello'] + $fields]);
+            self::assertStringContainsString('"description":"' . $expected . '"', $html, $template);
+
+            // Without the text there is no description (Sulu passes missing properties as null).
+            $empty = array_map(static fn (): ?string => null, $fields);
+            $html = $this->render($resolver, $template, ['block' => ['video' => $video, 'headline' => 'Hello'] + $empty + ['side' => 'left']]);
+            self::assertStringContainsString('application/ld+json', $html, $template);
+            self::assertStringNotContainsString('"description"', $html, $template);
+        }
+    }
+
+    /**
+     * Captions and sublines are plain text fields (printed escaped): "<" and "&" in them are text, not markup.
+     */
+    public function testPlainTextFieldsKeepAngleBracketsAndAmpersandsInTheDescription(): void
+    {
+        $resolver = $this->resolver();
+        $resolver->getDimensions('abc')->willReturn(['width' => 1920, 'height' => 1080, 'orientation' => 'landscape']);
+        $resolver->getPosterSrcset('abc')->willReturn(null);
+        $resolver->getSources('abc')->willReturn($this->sources(['sources' => []]));
+        $caption = 'Use <video> tags & a<b, not &amp;';
+        $expected = '"description":"Use \u003Cvideo\u003E tags \u0026 a\u003Cb, not \u0026amp;"';
+
+        foreach ([['vo_single_video.html.twig', 'caption'], ['vo_spotlight.html.twig', 'caption'], ['vo_background_hero.html.twig', 'subline']] as [$template, $field]) {
+            $html = $this->render($resolver, $template, ['block' => ['video' => ['uuid' => 'abc', 'title' => 'Clip'], $field => $caption]]);
+            self::assertStringContainsString($expected, $html, $template);
+        }
+    }
+
     public function testEveryNativePlayerIsNamed(): void
     {
         $resolver = $this->resolver();

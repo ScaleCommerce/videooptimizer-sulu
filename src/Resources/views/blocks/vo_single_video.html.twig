@@ -10,6 +10,7 @@
                 format: video_optimizer_format(block),
                 floating: block.floating|default(false),
                 label: block.headline|default(''),
+                description: block.caption|default('')|e,
                 sizes: '(min-width: 1000px) 960px, 100vw',
                 priority: block.priority|default(false)
             } only %}

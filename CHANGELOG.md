@@ -2,6 +2,20 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.2] - 2026-12-01
+
+### Upgrade
+- Republish the bundle assets (`assets:install`) so the new `vo-blocks.js` is served ([#52](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/52))
+- The embed cache key changed (`vo_embed_v5_`): every video is fetched from the embed API once more after the update ([#51](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/51))
+
+### Added
+- `video_optimizer_schema(video, name, description)`: optional third argument, printed as the JSON-LD `description` (plain text) when not empty; the blocks pass their visible text (hero subline, media split text, single video and spotlight caption) ([#51](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/51))
+- Option `playback_toggle` (default on) and the attribute `data-vo-no-toggle` (on the video or an ancestor) to switch off the pause/play button of background videos and autoplaying native players ([#52](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/52))
+
+### Fixed
+- JSON-LD: the `VideoObject` carries the `uploadDate` from the embed response; Google Search Console reported it missing (a video without it is not shown as a video result) ([#51](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/51))
+- JSON-LD: a block without a headline printed a `VideoObject` without `name`; the name now falls back to the video's title ([#51](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/51))
+
 ## [2.4.1] - 2026-11-29
 
 ### Upgrade
