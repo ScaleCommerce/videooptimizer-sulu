@@ -9,6 +9,7 @@
                     playerOpts: video_optimizer_player_options(block),
                 format: video_optimizer_format(block),
                     label: block.headline|default(''),
+                    description: block.text|default(''),
                     sizes: '(min-width: 820px) 45vw, 100vw',
                     priority: block.priority|default(false)
                 } only %}

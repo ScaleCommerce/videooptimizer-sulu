@@ -45,6 +45,15 @@ class ExtensionWiringTest extends TestCase
         self::assertFalse($container->hasDefinition('scale_video_optimizer.cache'));
     }
 
+    public function testPlaybackToggleOptionReachesTheTwigExtension(): void
+    {
+        self::assertTrue($this->load([])->getParameter('scale_video_optimizer.playback_toggle'));
+        self::assertFalse($this->load([], ['playback_toggle' => false])->getParameter('scale_video_optimizer.playback_toggle'));
+
+        $arguments = $this->load([])->getDefinition(\Scale\VideoOptimizerBundle\Twig\VideoOptimizerExtension::class)->getArguments();
+        self::assertSame('%scale_video_optimizer.playback_toggle%', (string) end($arguments));
+    }
+
     public function testWebhookReceiverReferencesRealSuluServices(): void
     {
         $container = $this->load([]);

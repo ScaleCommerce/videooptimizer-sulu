@@ -251,6 +251,16 @@ describe('vo-blocks.js', () => {
             expect(document.querySelector('.vo-bg-toggle')).toBeNull();
         });
 
+        it('is not added with data-vo-no-toggle on the video or an ancestor', () => {
+            mount('<div class="vo-frame"><video class="vo-native vo-native--static" muted autoplay playsinline data-vo-toggle data-vo-no-toggle data-hls="https://cdn/x.m3u8"></video></div>');
+            load();
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+
+            mount('<main data-vo-no-toggle>' + player + '</main>');
+            load();
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+        });
+
         it('is paused from the start for visitors who prefer reduced motion', () => {
             window.matchMedia = () => ({matches: true});
             mount('<div class="vo-frame"><video class="vo-native vo-native--static" muted data-vo-toggle data-vo-native-autoload data-hls="https://cdn/x.m3u8"></video></div>');
@@ -316,6 +326,23 @@ describe('vo-blocks.js', () => {
             expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
         });
 
+        it('keeps a pause set by the theme\'s own control (data-vo-user-paused) without a button', async () => {
+            mount('<section><video class="vo-bg-hero__video" autoplay data-vo-no-toggle data-hls="https://cdn/x.m3u8"></video></section>');
+            load();
+            document.querySelector('video').setAttribute('data-vo-user-paused', ''); // the theme pauses before the stream is ready
+
+            let manifestParsed;
+            window.Hls = function () { return {on: (event, cb) => { if (event === 'parsed') { manifestParsed = cb; } }, loadSource() {}, attachMedia() {}}; };
+            window.Hls.isSupported = () => true;
+            window.Hls.Events = {ERROR: 'error', MANIFEST_PARSED: 'parsed'};
+            hlsScript().onload();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            manifestParsed();
+
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+            expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+        });
+
         it('adds no button to a hidden video until it is shown', () => {
             const callbacks = [];
             window.ResizeObserver = class {
@@ -366,6 +393,21 @@ describe('vo-blocks.js', () => {
             mount('<div><video data-vo-hls data-vo-toggle data-hls="https://cdn/x.m3u8"></video></div>');
             load();
             expect(document.querySelector('.vo-bg-toggle')).not.toBeNull();
+        });
+
+        it('adds no button with data-vo-no-toggle on the video or an ancestor, and still plays', () => {
+            mount('<section><video class="vo-bg-hero__video" data-vo-no-toggle data-hls="https://cdn/x.m3u8"></video></section>');
+            load();
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+            expect(hlsScript()).not.toBeNull();
+
+            mount('<div data-vo-no-toggle><section><video class="vo-bg-hero__video" data-hls="https://cdn/x.m3u8"></video></section></div>');
+            load();
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
+
+            mount('<div data-vo-no-toggle><video data-vo-hls data-vo-toggle data-hls="https://cdn/x.m3u8"></video></div>');
+            load();
+            expect(document.querySelector('.vo-bg-toggle')).toBeNull();
         });
     });
 

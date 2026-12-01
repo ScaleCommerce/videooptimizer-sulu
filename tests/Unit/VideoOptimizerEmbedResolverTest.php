@@ -59,6 +59,20 @@ class VideoOptimizerEmbedResolverTest extends TestCase
         self::assertNull(VideoOptimizerEmbedResolver::extractSources([])['title']);
     }
 
+    public function testExtractSourcesKeepsTheUploadDateAsIso8601(): void
+    {
+        // The embed response carries the video's created_at as `uploadDate` (schema.org VideoObject).
+        self::assertSame('2026-09-23T07:04:13+00:00', VideoOptimizerEmbedResolver::extractSources(['uploadDate' => '2026-09-23T07:04:13.652Z'])['uploadDate']);
+        // An offset is kept, the day is not shifted.
+        self::assertSame('2026-09-23T23:30:00+02:00', VideoOptimizerEmbedResolver::extractSources(['uploadDate' => '2026-09-23T23:30:00+02:00'])['uploadDate']);
+
+        self::assertNull(VideoOptimizerEmbedResolver::extractSources([])['uploadDate']);
+        self::assertNull(VideoOptimizerEmbedResolver::extractSources(['uploadDate' => null])['uploadDate']);
+        self::assertNull(VideoOptimizerEmbedResolver::extractSources(['uploadDate' => ''])['uploadDate']);
+        self::assertNull(VideoOptimizerEmbedResolver::extractSources(['uploadDate' => 'not a date'])['uploadDate']);
+        self::assertNull(VideoOptimizerEmbedResolver::extractSources(['uploadDate' => 1727075053])['uploadDate']);
+    }
+
     public function testFailedLookupsAreCachedBrieflyAndReturnTheFallback(): void
     {
         $client = $this->prophesize(VideoOptimizerClient::class);
@@ -68,7 +82,7 @@ class VideoOptimizerEmbedResolverTest extends TestCase
         $resolver = new VideoOptimizerEmbedResolver($client->reveal(), $this->recordingCache($ttls));
 
         self::assertSame(
-            ['title' => null, 'poster' => null, 'hlsUrl' => null, 'width' => null, 'height' => null, 'duration' => null, 'srcset' => null, 'theme' => null, 'tracks' => [], 'sources' => []],
+            ['title' => null, 'poster' => null, 'hlsUrl' => null, 'width' => null, 'height' => null, 'duration' => null, 'uploadDate' => null, 'srcset' => null, 'theme' => null, 'tracks' => [], 'sources' => []],
             $resolver->getSources('abc'),
         );
         self::assertSame([60], $ttls, 'A failure is remembered for 60 s so a broken API is not hit on every render.');
@@ -179,7 +193,7 @@ class VideoOptimizerEmbedResolverTest extends TestCase
         $resolver->getSources('first');
         $resolver->getSources('second');
 
-        self::assertFalse($cache->hasItem('vo_embed_v4_second'), 'A skipped video must not be negatively cached.');
+        self::assertFalse($cache->hasItem('vo_embed_v5_second'), 'A skipped video must not be negatively cached.');
 
         $cache->deleteItem('vo_embed_api_down');
         $client->getEmbed('second')->willReturn(['sources' => [['src' => 'https://cdn.example.net/m.m3u8', 'type' => 'application/vnd.apple.mpegurl']]]);

@@ -38,7 +38,7 @@ class VideoOptimizerEmbedResolver
     }
 
     /**
-     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
+     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, uploadDate: ?string, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
      */
     public function getSources(string $uuid): array
     {
@@ -56,7 +56,7 @@ class VideoOptimizerEmbedResolver
     }
 
     /**
-     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
+     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, uploadDate: ?string, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
      */
     private function lookup(string $uuid): array
     {
@@ -142,16 +142,16 @@ class VideoOptimizerEmbedResolver
 
     private static function cacheKey(string $uuid): string
     {
-        // v4: entries cached before 2.2.0 carry no title; v3: before 2.1.0 no subtitle tracks; v2 predates 1.8.1 (24 h lifetime).
-        return 'vo_embed_v4_' . $uuid;
+        // v5: entries cached before 2.4.2 carry no upload date; v4: before 2.2.0 no title; v3: before 2.1.0 no subtitle tracks; v2 predates 1.8.1 (24 h lifetime).
+        return 'vo_embed_v5_' . $uuid;
     }
 
     /**
-     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
+     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, uploadDate: ?string, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
      */
     private static function unavailable(): array
     {
-        return ['title' => null, 'poster' => null, 'hlsUrl' => null, 'width' => null, 'height' => null, 'duration' => null, 'srcset' => null, 'theme' => null, 'tracks' => [], 'sources' => []];
+        return ['title' => null, 'poster' => null, 'hlsUrl' => null, 'width' => null, 'height' => null, 'duration' => null, 'uploadDate' => null, 'srcset' => null, 'theme' => null, 'tracks' => [], 'sources' => []];
     }
 
     /**
@@ -203,7 +203,7 @@ class VideoOptimizerEmbedResolver
     /**
      * @param array<string, mixed> $data
      *
-     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
+     * @return array{title: ?string, poster: ?string, hlsUrl: ?string, width: ?int, height: ?int, duration: ?float, uploadDate: ?string, srcset: ?string, theme: ?array<int|string, mixed>, tracks: array<int, array{src: string, srclang: string, label: string, kind: string, default: bool}>, sources: array<int, array{src:string,type:string,label:string}>}
      */
     public static function extractSources(array $data): array
     {
@@ -241,6 +241,7 @@ class VideoOptimizerEmbedResolver
             'width' => $width,
             'height' => $height,
             'duration' => $duration,
+            'uploadDate' => self::isoDate($data['uploadDate'] ?? null),
             'srcset' => self::parsePosterSrcset($data['posterSrcset'] ?? null),
             'theme' => $theme,
             'tracks' => self::extractTracks($data['tracks'] ?? null),
@@ -333,6 +334,24 @@ class VideoOptimizerEmbedResolver
         }
 
         return [] === $entries ? null : implode(', ', $entries);
+    }
+
+    /**
+     * Normalizes the embed's `uploadDate` (the video's creation time, e.g. "2026-09-23T07:04:13.652Z") to
+     * ISO 8601 for schema.org. The UTC offset is kept, so the day does not shift; anything unparseable is null.
+     */
+    public static function isoDate(mixed $value): ?string
+    {
+        // A calendar date first: DateTimeImmutable would also accept relative formats such as "now".
+        if (!\is_string($value) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}/', $value)) {
+            return null;
+        }
+
+        try {
+            return (new \DateTimeImmutable($value))->format(\DATE_ATOM);
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     /**

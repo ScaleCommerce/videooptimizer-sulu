@@ -16,6 +16,17 @@ test('demo page: markup, JSON-LD and no console errors', async ({page}) => {
     const first = JSON.parse(ld[0]);
     expect(first['@type']).toBe('VideoObject');
     expect(first.embedUrl).toContain(IDS.video);
+    // Every VideoObject has the embed's upload date; blocks with visible text pass it as the description.
+    const objects = ld.map((json) => JSON.parse(json)).filter((o) => o['@type'] === 'VideoObject');
+    for (const o of objects) {
+        expect(o.uploadDate).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+    }
+    const described = objects.filter((o) => typeof o.description === 'string');
+    expect(described.length).toBeGreaterThan(0);
+    for (const o of described) {
+        expect(o.description).not.toMatch(/[<>]/);
+        expect(o.description.trim()).not.toBe('');
+    }
     expect(errors).toEqual([]);
 });
 

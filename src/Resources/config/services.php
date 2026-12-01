@@ -170,6 +170,7 @@ return static function (ContainerConfigurator $container): void {
             service('translator')->nullOnInvalid(),
             service(VideoOwnership::class),
             service(EmbedRenderState::class),
+            param('scale_video_optimizer.playback_toggle'),
         ])
         ->tag('twig.extension');
 

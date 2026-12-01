@@ -37,6 +37,7 @@ class VideoOptimizerExtension extends AbstractExtension
         private ?TranslatorInterface $translator = null,
         private ?VideoOwnership $ownership = null,
         private ?EmbedRenderState $renderState = null,
+        private bool $playbackToggle = true,
     ) {
     }
 
@@ -412,11 +413,14 @@ class VideoOptimizerExtension extends AbstractExtension
 
     /**
      * Renders a schema.org VideoObject JSON-LD block for SEO/rich results. Metadata (poster,
-     * duration) comes from the cached embed lookup; returns '' when there is no video.
+     * duration, upload date) comes from the cached embed lookup; returns '' when there is no video.
+     *
+     * $description is editorial text visible on the page next to the video (the API has none). It is
+     * printed as plain text (tags stripped, entities decoded, whitespace collapsed) and left out when empty.
      *
      * @param array<string, mixed>|null $video
      */
-    public function schema(?array $video, ?string $name = null): string
+    public function schema(?array $video, ?string $name = null, ?string $description = null): string
     {
         $uuid = self::uuidOf($video);
         if (null === $uuid) {
@@ -427,9 +431,18 @@ class VideoOptimizerExtension extends AbstractExtension
 
         $data = ['@context' => 'https://schema.org', '@type' => 'VideoObject'];
 
-        $name = $name ?? ($video['title'] ?? null);
-        if (\is_string($name) && '' !== $name) {
-            $data['name'] = $name;
+        // Google requires a name: a blank one (blocks pass `headline|default('')`) falls back to the stored
+        // title, then to the live title of the embed response.
+        foreach ([$name, $video['title'] ?? null, $sources['title'] ?? null] as $candidate) {
+            if (\is_string($candidate) && '' !== trim($candidate)) {
+                $data['name'] = $candidate;
+                break;
+            }
+        }
+
+        $description = self::plainText($description);
+        if (null !== $description) {
+            $data['description'] = $description;
         }
 
         $poster = self::posterFor($video, $sources['poster'] ?? null);
@@ -447,11 +460,32 @@ class VideoOptimizerExtension extends AbstractExtension
             $data['duration'] = $duration;
         }
 
+        // Absent from entries cached before 2.4.2.
+        $uploadDate = $sources['uploadDate'] ?? null;
+        if (\is_string($uploadDate) && '' !== $uploadDate) {
+            $data['uploadDate'] = $uploadDate;
+        }
+
         // JSON_HEX_TAG escapes < and > so a title containing "</script>" cannot break out of the tag
         // (angle brackets become </> regardless of slashes, so unescaped slashes stay safe).
         $json = json_encode($data, \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
 
         return '<script type="application/ld+json">' . $json . '</script>';
+    }
+
+    /**
+     * Rich or plain text as a single line of plain text, null when nothing is left.
+     */
+    private static function plainText(?string $text): ?string
+    {
+        if (null === $text) {
+            return null;
+        }
+        // Tags become spaces first, so "<p>a</p><p>b</p>" does not run together as "ab".
+        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $text)), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        return '' === $text ? null : $text;
     }
 
     /**
@@ -571,7 +605,7 @@ class VideoOptimizerExtension extends AbstractExtension
             : '';
 
         return AssetInjectionListener::SENTINEL . $preload . \sprintf(
-            '<video class="vo-bg-hero__video" muted autoplay loop playsinline aria-hidden="true" preload="%s"%s%s%s%s></video>',
+            '<video class="vo-bg-hero__video" muted autoplay loop playsinline aria-hidden="true" preload="%s"%s%s%s%s%s></video>',
             $priority ? 'auto' : 'metadata',
             null !== $posterAttr ? \sprintf(' poster="%s"', $posterAttr) : '',
             null !== $hlsUrl ? \sprintf(' data-hls="%s"', htmlspecialchars($hlsUrl, \ENT_QUOTES)) : '',
@@ -579,6 +613,8 @@ class VideoOptimizerExtension extends AbstractExtension
             null !== $hlsUrl && null !== $mp4Url ? \sprintf(' data-mp4="%s"', htmlspecialchars($mp4Url, \ENT_QUOTES)) : '',
             // Absence is the default (deferred), so custom markup inherits it without changes.
             $eager || $priority ? ' data-vo-hls-eager' : '',
+            // Global `playback_toggle: false`: vo-blocks.js adds no pause/play button.
+            $this->playbackToggle ? '' : ' data-vo-no-toggle',
         );
     }
 
@@ -659,8 +695,9 @@ class VideoOptimizerExtension extends AbstractExtension
             $attrs .= ' loop';
         }
         if ($autoplays && !$controls) {
-            // WCAG 2.2.2: nothing else could pause it, so vo-blocks.js adds the hero's pause/play button.
-            $attrs .= ' data-vo-toggle';
+            // WCAG 2.2.2: nothing else could pause it, so vo-blocks.js adds the hero's pause/play button,
+            // unless the site switched it off globally (`playback_toggle: false`) and brings its own control.
+            $attrs .= $this->playbackToggle ? ' data-vo-toggle' : ' data-vo-no-toggle';
         }
         if ($autoload && $wantsAutoplay) {
             // Marks a deferred, already-visible <video> (direct + non-priority) so vo-blocks.js can

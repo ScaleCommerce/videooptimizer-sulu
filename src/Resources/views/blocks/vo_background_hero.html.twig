@@ -9,7 +9,7 @@
 <section class="vo-block vo-bg-hero vo-bg-hero--{{ block.height|default('large') }} vo-bg-hero--overlay-{{ block.overlay|default('gradient') }}"{% if heroStyles %} style="{{ heroStyles|join('; ') }}"{% endif %}>
     {% if block.video and block.video.uuid %}
         {{ video_optimizer_background(block.video, block.priority|default(false), block.videoEager|default(false)) }}
-        {{ video_optimizer_schema(block.video, block.headline|default('')) }}
+        {{ video_optimizer_schema(block.video, block.headline|default(''), block.subline|default('')|e) }}
     {% endif %}
     <div class="vo-bg-hero__overlay"></div>
     <div class="vo-container vo-bg-hero__content">
