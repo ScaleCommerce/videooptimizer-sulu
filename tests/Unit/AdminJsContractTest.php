@@ -154,7 +154,8 @@ final class AdminJsContractTest extends TestCase
         self::assertMatchesRegularExpression('/FormField.{0,40}id[=:]\s*["\']vo-video-title["\']/s', $detail);
         self::assertMatchesRegularExpression('/htmlFor[=:]\s*\{?id\}?/', self::read($root . 'components/FormField.js'));
         self::assertStringContainsString('aria-pressed', $detail);
-        self::assertStringContainsString('thumbnail_n', $detail);
+        self::assertStringContainsString('FrameThumb', $detail);
+        self::assertStringContainsString('thumbnail_n', self::read($root . 'components/FrameThumb.js'), 'Each frame is named "Frame N".');
         self::assertStringContainsString('aria-pressed', self::read($root . 'views/Libraries.js'));
     }
 

@@ -20,12 +20,14 @@ import {
     ingestVideoUrl,
     failureMessage,
     errorText,
+    ingestFeedback,
+    isVideoPlatformUrl,
     pollVideo,
     posterFor,
     bustCache,
     PROCESSING_SLOW_MS,
 } from '../services/api';
-import {can} from '../services/permissions';
+import {can, canChangePoster} from '../services/permissions';
 import {replaceRoute} from '../services/routing';
 import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
@@ -34,6 +36,7 @@ import TagFilter from '../components/TagFilter';
 import Feedback from '../components/Feedback';
 import ApiNotice from '../components/ApiNotice';
 import FormField from '../components/FormField';
+import PlatformLinkHint from '../components/PlatformLinkHint';
 
 @observer
 class Videos extends React.Component<*> {
@@ -53,6 +56,10 @@ class Videos extends React.Component<*> {
     // The open detail component (its Save/Delete drive the toolbar).
     @observable.ref detail = null;
     @observable error = null;
+    // Neutral explanation instead of an error (e.g. a YouTube link cannot be imported).
+    @observable info = null;
+    // Tab the open video starts on (1 = poster, from the tile action).
+    @observable detailTab = 0;
     // The libraries or the list could not be loaded (e.g. token rejected): no empty states or actions next to the error.
     @observable loadFailed = false;
     @observable uploading = false;
@@ -103,6 +110,7 @@ class Videos extends React.Component<*> {
 
     @action resetListState() {
         this.error = null;
+        this.info = null;
         this.success = null;
         this.loadFailed = false;
     }
@@ -141,6 +149,8 @@ class Videos extends React.Component<*> {
     @action resetSelected() {
         this.selected = null;
         this.success = null;
+        this.info = null;
+        this.detailTab = 0;
     }
 
     // pollVideo callback that shows the "taking longer than usual" hint once processing exceeds PROCESSING_SLOW_MS.
@@ -237,16 +247,17 @@ class Videos extends React.Component<*> {
         return this.libraries.find((l) => l.id === this.activeLibraryId) || null;
     }
 
-    @action clearError = () => { this.error = null; this.success = null; };
+    @action clearError = () => { this.error = null; this.success = null; this.info = null; };
 
     // Messages of the video detail (it has no feedback bar of its own inside this view).
     @action handleDetailMessage = (message) => {
+        this.info = null;
         this.error = message && 'error' === message.type ? message.text : null;
         this.success = message && 'error' !== message.type ? message.text : null;
     };
 
-    @action open = (video) => { this.selected = video; this.videoBox.set(video.uuid); };
-    @action back = () => { this.error = null; this.success = null; this.videoBox.set(undefined); };
+    @action open = (video, tab = 0) => { this.info = null; this.detailTab = tab; this.selected = video; this.videoBox.set(video.uuid); };
+    @action back = () => { this.error = null; this.success = null; this.info = null; this.detailTab = 0; this.videoBox.set(undefined); };
     @action onChanged = (video) => { this.selected = video; this.pager.replace(video); };
     @action onDeleted = () => { const id = this.selected.uuid; this.pager.remove(id); replaceRoute(this.props.router, () => this.videoBox.set(undefined)); };
 
@@ -381,9 +392,17 @@ class Videos extends React.Component<*> {
         if (!this.ingestSourceUrl.trim() || !this.activeLibraryId) {
             return;
         }
+        if (isVideoPlatformUrl(this.ingestSourceUrl)) {
+            // The button stays enabled (a disabled one is skipped by Tab): explain instead, in the status live region.
+            this.error = null;
+            this.info = translate('scale_videooptimizer.ingest_platform_link');
+
+            return;
+        }
         this.ingesting = true;
         this.ingestSlow = false;
         this.error = null;
+        this.info = null;
         this.ingestStatus = translate('scale_videooptimizer.processing');
 
         ingestVideoUrl({
@@ -408,7 +427,9 @@ class Videos extends React.Component<*> {
                 this.ingesting = false;
                 this.ingestStatus = null;
                 this.ingestSlow = false;
-                this.error = errorText(e);
+                const feedback = ingestFeedback(e);
+                this.error = feedback.info ? null : feedback.text;
+                this.info = feedback.info ? feedback.text : null;
             }));
     };
 
@@ -446,10 +467,23 @@ class Videos extends React.Component<*> {
             <React.Fragment>
                 <div className="vo-video-grid">
                     {videos.map((video) => (
-                        <button key={video.uuid} type="button" className="vo-video" onClick={() => this.open(video)}>
-                            {posterFor(video) ? <img src={bustCache(posterFor(video))} alt="" /> : <span className="vo-video-ph">▶</span>}
-                            <span className="vo-video-title">{video.title || video.uuid}</span>
-                        </button>
+                        <div key={video.uuid} className="vo-video-item">
+                            <button type="button" className="vo-video" onClick={() => this.open(video)}>
+                                {posterFor(video) ? <img src={bustCache(posterFor(video))} alt="" /> : <span className="vo-video-ph">▶</span>}
+                                <span className="vo-video-title">{video.title || video.uuid}</span>
+                            </button>
+                            {canChangePoster(video) && (
+                                <button
+                                    type="button"
+                                    className="vo-video-poster"
+                                    aria-label={translate('scale_videooptimizer.change_poster') + ': ' + (video.title || video.uuid)}
+                                    title={translate('scale_videooptimizer.change_poster')}
+                                    onClick={() => this.open(video, 1)}
+                                >
+                                    {translate('scale_videooptimizer.change_poster')}
+                                </button>
+                            )}
+                        </div>
                     ))}
                 </div>
                 {this.hasMore && (
@@ -493,6 +527,7 @@ class Videos extends React.Component<*> {
                         </Button>
                     </div>
                 </FormField>
+                <PlatformLinkHint url={this.ingestSourceUrl} />
                 {this.ingestStatus && <div className="vo-upload-status" role="status">{this.ingestStatus}</div>}
                 {this.ingesting && this.ingestSlow && <div className="vo-hint">{translate('scale_videooptimizer.processing_slow_hint')}</div>}
             </div>
@@ -523,12 +558,13 @@ class Videos extends React.Component<*> {
                     <ApiNotice message={this.error} onRetry={this.load} onOpenSettings={this.openSettings} />
                 ) : (
                     <React.Fragment>
-                        <Feedback error={this.error} success={this.success} onClose={this.clearError} />
+                        <Feedback error={this.error} info={this.info} success={this.success} onClose={this.clearError} />
                         {this.selected ? (
                             <VideoDetail
                                 key={this.selected.uuid}
                                 ref={this.setDetail}
                                 video={this.selected}
+                                initialTab={this.detailTab}
                                 hideActions
                                 onMessage={this.handleDetailMessage}
                                 onChanged={this.onChanged}

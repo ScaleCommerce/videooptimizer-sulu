@@ -2,6 +2,20 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.3] - 2026-12-11
+
+### Upgrade
+- Update Sulu to 3.0.11 or later before updating this bundle: it now requires `sulu/sulu ^3.0.11`, every 3.0 release up to 3.0.10 has security advisories ([#55](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/55))
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the new admin UI is served ([#53](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/53), [#54](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/54))
+
+### Added
+- Videos view: "Change preview image" on ready videos, for users who may edit videos; it opens the video on its Poster tab ([#54](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/54))
+
+### Changed
+- Minimum Sulu version raised to 3.0.11 (security advisories in 3.0.0–3.0.10; Composer 2.9+ refuses to install those versions); CI tests on 3.0.11 and the latest 3.0 ([#55](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/55))
+- URL import (Videos view and video picker): a YouTube link gets an info hint that explains why it cannot be imported and what to do instead; the API's refusal of such a link is shown as info, not as an error ([#53](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/53))
+- Video detail: poster frames show a loading state until their image has arrived and a "could not be loaded" state when it fails ([#54](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/54))
+
 ## [2.4.2] - 2026-12-01
 
 ### Upgrade

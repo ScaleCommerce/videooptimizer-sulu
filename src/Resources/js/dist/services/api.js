@@ -33,10 +33,12 @@ exports.getTags = getTags;
 exports.getThumbnails = getThumbnails;
 exports.getVideo = getVideo;
 exports.getVideoPage = getVideoPage;
+exports.ingestFeedback = ingestFeedback;
 exports.ingestVideoUrl = ingestVideoUrl;
 exports.initiatePosterUpload = initiatePosterUpload;
 exports.initiateUpload = initiateUpload;
 exports.isAbortError = isAbortError;
+exports.isVideoPlatformUrl = isVideoPlatformUrl;
 exports.pollVideo = pollVideo;
 exports.posterContentType = posterContentType;
 exports.posterFor = posterFor;
@@ -52,20 +54,29 @@ exports.uploadParts = uploadParts;
 exports.uploadPoster = uploadPoster;
 exports.uploadSubtitle = uploadSubtitle;
 require("core-js/modules/es.array.index-of.js");
+require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.array.join.js");
 require("core-js/modules/es.array.reduce.js");
 require("core-js/modules/es.array.slice.js");
+require("core-js/modules/es.array.some.js");
 require("core-js/modules/es.date.now.js");
 require("core-js/modules/es.function.name.js");
 require("core-js/modules/es.object.assign.js");
 require("core-js/modules/es.object.to-string.js");
 require("core-js/modules/es.promise.js");
 require("core-js/modules/es.regexp.exec.js");
+require("core-js/modules/es.string.ends-with.js");
+require("core-js/modules/es.string.iterator.js");
+require("core-js/modules/es.string.replace.js");
 require("core-js/modules/es.string.split.js");
 require("core-js/modules/es.string.trim.js");
 require("core-js/modules/esnext.iterator.constructor.js");
 require("core-js/modules/esnext.iterator.reduce.js");
+require("core-js/modules/web.dom-collections.iterator.js");
 require("core-js/modules/web.timers.js");
+require("core-js/modules/web.url.js");
+require("core-js/modules/web.url.to-json.js");
+require("core-js/modules/web.url-search-params.js");
 var _services = require("sulu-admin-bundle/services");
 var _utils = require("sulu-admin-bundle/utils");
 var BASE = '/admin/api/videooptimizer';
@@ -140,6 +151,26 @@ function errorText(error) {
     return (0, _utils.translate)('scale_videooptimizer.ingest_platform_link');
   }
   return error && error.message || String(error);
+}
+
+// Whether a URL points to a video platform page (YouTube), which the API refuses for URL import.
+function isVideoPlatformUrl(value) {
+  try {
+    var host = new URL(String(value).trim()).hostname.toLowerCase().replace(/\.$/, '');
+    return ['youtube.com', 'youtu.be', 'youtube-nocookie.com'].some(function (domain) {
+      return host === domain || host.endsWith('.' + domain);
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+// How a failed URL import is shown: the platform refusal is an explanation (info), everything else an error.
+function ingestFeedback(error) {
+  return {
+    text: errorText(error),
+    info: !!error && error.code === 'source_url_video_platform'
+  };
 }
 
 // Message for a video that ended in status 'failed': the API's readable reason (e.g. a URL import

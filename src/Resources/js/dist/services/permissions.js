@@ -5,6 +5,7 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.can = can;
+exports.canChangePoster = canChangePoster;
 exports.setPermissions = setPermissions;
 require("core-js/modules/es.symbol.js");
 require("core-js/modules/es.symbol.description.js");
@@ -30,4 +31,9 @@ function can(area, type) {
     return true;
   }
   return entry[type];
+}
+
+// The quick "change preview image" action of a video tile: only for finished videos and users who may edit videos.
+function canChangePoster(video) {
+  return !!video && video.status === 'ready' && can('videos', 'edit');
 }

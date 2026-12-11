@@ -5,6 +5,8 @@ import Snackbar from 'sulu-admin-bundle/components/Snackbar';
 type Props = {
     error: ?string,
     success: ?string,
+    // Neutral explanation (not a failure); shown when there is no error.
+    info?: ?string,
     // Called when the message is closed or (success only) dismissed after a few seconds.
     onClose: () => void,
 };
@@ -23,7 +25,7 @@ export default class Feedback extends React.Component<Props> {
     }
 
     componentDidUpdate(prevProps: Props) {
-        if (prevProps.error !== this.props.error || prevProps.success !== this.props.success) {
+        if (prevProps.error !== this.props.error || prevProps.success !== this.props.success || prevProps.info !== this.props.info) {
             this.schedule();
         }
     }
@@ -34,7 +36,7 @@ export default class Feedback extends React.Component<Props> {
 
     schedule() {
         this.clearTimer();
-        if (!this.props.error && this.props.success) {
+        if (!this.props.error && !this.props.info && this.props.success) {
             this.timer = setTimeout(this.props.onClose, SUCCESS_VISIBLE_MS);
         }
     }
@@ -47,12 +49,15 @@ export default class Feedback extends React.Component<Props> {
     }
 
     render() {
-        const {error, success, onClose} = this.props;
+        const {error, success, info, onClose} = this.props;
 
         return (
             <div className="vo-feedback">
                 <div role="alert">{error && <Snackbar message={error} type="error" onCloseClick={onClose} />}</div>
-                <div role="status">{!error && success && <Snackbar message={success} type="success" onCloseClick={onClose} />}</div>
+                <div role="status">
+                    {!error && info && <Snackbar message={info} type="info" onCloseClick={onClose} />}
+                    {!error && !info && success && <Snackbar message={success} type="success" onCloseClick={onClose} />}
+                </div>
             </div>
         );
     }

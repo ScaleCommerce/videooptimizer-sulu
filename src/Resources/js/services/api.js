@@ -87,6 +87,22 @@ export function errorText(error: Object): string {
     return (error && error.message) || String(error);
 }
 
+// Whether a URL points to a video platform page (YouTube), which the API refuses for URL import.
+export function isVideoPlatformUrl(value: mixed): boolean {
+    try {
+        const host = new URL(String(value).trim()).hostname.toLowerCase().replace(/\.$/, '');
+
+        return ['youtube.com', 'youtu.be', 'youtube-nocookie.com'].some((domain) => host === domain || host.endsWith('.' + domain));
+    } catch (e) {
+        return false;
+    }
+}
+
+// How a failed URL import is shown: the platform refusal is an explanation (info), everything else an error.
+export function ingestFeedback(error: Object): {text: string, info: boolean} {
+    return {text: errorText(error), info: !!error && error.code === 'source_url_video_platform'};
+}
+
 // Message for a video that ended in status 'failed': the API's readable reason (e.g. a URL import
 // download error) when present, otherwise the generic text.
 export function failureMessage(video: Object): string {

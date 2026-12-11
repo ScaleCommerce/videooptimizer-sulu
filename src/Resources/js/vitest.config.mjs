@@ -33,6 +33,10 @@ export default defineConfig({
     plugins: [babelSources],
     resolve: {
         alias: {
+            // The tests live outside this folder: resolve React from here, so they share the copy the components use.
+            'sulu-admin-bundle/components/Snackbar': here('../../../tests/js/stubs/snackbar.js'),
+            react: here('./node_modules/react'),
+            'react-dom': here('./node_modules/react-dom'),
             'sulu-admin-bundle/services': here('../../../tests/js/stubs/sulu-services.js'),
             'sulu-admin-bundle/utils': here('../../../tests/js/stubs/sulu-utils.js'),
         },

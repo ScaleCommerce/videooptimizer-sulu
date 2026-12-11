@@ -566,3 +566,61 @@
 .vo-block-preview { display: flex; align-items: center; gap: 8px; }
 .vo-block-preview img { width: 48px; height: 27px; object-fit: cover; border-radius: 2px; }
 .vo-block-preview span { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Info hint (not a warning or error) */
+.vo-info {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 4px solid #1f6feb;
+    background: #eef4ff;
+    color: #1d3b6f;
+    font-size: 13px;
+}
+
+/* Frames of the poster tab: placeholder while loading, message when the image failed */
+.vo-thumb--loading, .vo-thumb--failed { min-width: 160px; min-height: 90px; }
+.vo-thumb--loading img, .vo-thumb--failed img { opacity: 0; position: absolute; inset: 0; }
+.vo-thumb-state {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    color: #d0d5dd;
+    font-size: 12px;
+    text-align: center;
+}
+.vo-thumb-state--failed { color: #fda29b; }
+.vo-thumb-spinner {
+    width: 22px;
+    height: 22px;
+    border: 3px solid rgba(255, 255, 255, .25);
+    border-top-color: #10b6b0;
+    border-radius: 50%;
+    animation: vo-spin .8s linear infinite;
+}
+@keyframes vo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vo-thumb-spinner { animation-duration: 3s; } }
+.vo-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Quick action on a video tile: opens the poster tab (own button, next to the tile button) */
+.vo-video-poster {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(10, 29, 49, .75);
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+}
+.vo-video-poster:hover, .vo-video-poster:focus-visible { background: rgba(10, 29, 49, .95); }

@@ -255,7 +255,7 @@ async function handle(req, res) {
             if (req.method === 'DELETE') { state.videos = state.videos.filter((x) => x !== v); return send(res, 204, ''); }
         }
         if (sub === 'thumbnails' && m[3]) { return serveMedia(req, res, 'poster.jpg'); }
-        if (sub === 'thumbnails') { return send(res, 200, {data: [0, 1, 2].map((i) => ({index: i, url: PUBLIC_BASE + '/media/poster.jpg'}))}); }
+        if (sub === 'thumbnails') { return send(res, 200, {data: {thumbnails: [0, 1, 2].map((i) => ({index: i, url: PUBLIC_BASE + '/media/poster.jpg'}))}}); }
         if (sub === 'subtitles') { return send(res, 200, {data: []}); }
         if (sub === 'thumbnail') { v.poster.source = 'thumbnail'; return send(res, 200, {data: {ok: true}}); }
     }

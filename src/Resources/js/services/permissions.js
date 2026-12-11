@@ -20,3 +20,8 @@ export function can(area: string, type: string): boolean {
 
     return entry[type];
 }
+
+// The quick "change preview image" action of a video tile: only for finished videos and users who may edit videos.
+export function canChangePoster(video: ?{status?: string}): boolean {
+    return !!video && video.status === 'ready' && can('videos', 'edit');
+}
