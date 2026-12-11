@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.3] - 2026-12-11
 
 ### Upgrade
 - Update Sulu to 3.0.11 or later before updating this bundle: it now requires `sulu/sulu ^3.0.11`, every 3.0 release up to 3.0.10 has security advisories ([#55](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/55))
