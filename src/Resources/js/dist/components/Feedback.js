@@ -64,7 +64,7 @@ var Feedback = exports["default"] = /*#__PURE__*/function (_React$Component) {
   }, {
     key: "componentDidUpdate",
     value: function componentDidUpdate(prevProps) {
-      if (prevProps.error !== this.props.error || prevProps.success !== this.props.success) {
+      if (prevProps.error !== this.props.error || prevProps.success !== this.props.success || prevProps.info !== this.props.info) {
         this.schedule();
       }
     }
@@ -77,7 +77,7 @@ var Feedback = exports["default"] = /*#__PURE__*/function (_React$Component) {
     key: "schedule",
     value: function schedule() {
       this.clearTimer();
-      if (!this.props.error && this.props.success) {
+      if (!this.props.error && !this.props.info && this.props.success) {
         this.timer = setTimeout(this.props.onClose, SUCCESS_VISIBLE_MS);
       }
     }
@@ -95,6 +95,7 @@ var Feedback = exports["default"] = /*#__PURE__*/function (_React$Component) {
       var _this$props = this.props,
         error = _this$props.error,
         success = _this$props.success,
+        info = _this$props.info,
         onClose = _this$props.onClose;
       return /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-feedback"
@@ -106,7 +107,11 @@ var Feedback = exports["default"] = /*#__PURE__*/function (_React$Component) {
         onCloseClick: onClose
       })), /*#__PURE__*/_react["default"].createElement("div", {
         role: "status"
-      }, !error && success && /*#__PURE__*/_react["default"].createElement(_Snackbar["default"], {
+      }, !error && info && /*#__PURE__*/_react["default"].createElement(_Snackbar["default"], {
+        message: info,
+        type: "info",
+        onCloseClick: onClose
+      }), !error && !info && success && /*#__PURE__*/_react["default"].createElement(_Snackbar["default"], {
         message: success,
         type: "success",
         onCloseClick: onClose

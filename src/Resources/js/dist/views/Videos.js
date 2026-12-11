@@ -61,7 +61,8 @@ var _TagFilter = _interopRequireDefault(require("../components/TagFilter"));
 var _Feedback = _interopRequireDefault(require("../components/Feedback"));
 var _ApiNotice = _interopRequireDefault(require("../components/ApiNotice"));
 var _FormField = _interopRequireDefault(require("../components/FormField"));
-var _dec, _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32, _descriptor33, _descriptor34, _descriptor35, _descriptor36, _descriptor37, _descriptor38;
+var _PlatformLinkHint = _interopRequireDefault(require("../components/PlatformLinkHint"));
+var _dec, _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32, _descriptor33, _descriptor34, _descriptor35, _descriptor36, _descriptor37, _descriptor38, _descriptor39, _descriptor40;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _initializerDefineProperty(e, i, r, l) { r && Object.defineProperty(e, i, { enumerable: r.enumerable, configurable: r.configurable, writable: r.writable, value: r.initializer ? r.initializer.call(l) : void 0 }); }
 function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
@@ -102,25 +103,29 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     // The open detail component (its Save/Delete drive the toolbar).
     _initializerDefineProperty(_this, "detail", _descriptor0, _this);
     _initializerDefineProperty(_this, "error", _descriptor1, _this);
+    // Neutral explanation instead of an error (e.g. a YouTube link cannot be imported).
+    _initializerDefineProperty(_this, "info", _descriptor10, _this);
+    // Tab the open video starts on (1 = poster, from the tile action).
+    _initializerDefineProperty(_this, "detailTab", _descriptor11, _this);
     // The libraries or the list could not be loaded (e.g. token rejected): no empty states or actions next to the error.
-    _initializerDefineProperty(_this, "loadFailed", _descriptor10, _this);
-    _initializerDefineProperty(_this, "uploading", _descriptor11, _this);
-    _initializerDefineProperty(_this, "uploadStatus", _descriptor12, _this);
-    _initializerDefineProperty(_this, "uploadPercent", _descriptor13, _this);
-    _initializerDefineProperty(_this, "uploadCancellable", _descriptor14, _this);
-    _initializerDefineProperty(_this, "uploadSlow", _descriptor15, _this);
-    _initializerDefineProperty(_this, "ingestSlow", _descriptor16, _this);
-    _initializerDefineProperty(_this, "success", _descriptor17, _this);
-    _initializerDefineProperty(_this, "ingestSourceUrl", _descriptor18, _this);
-    _initializerDefineProperty(_this, "ingestTitle", _descriptor19, _this);
-    _initializerDefineProperty(_this, "ingesting", _descriptor20, _this);
-    _initializerDefineProperty(_this, "ingestStatus", _descriptor21, _this);
+    _initializerDefineProperty(_this, "loadFailed", _descriptor12, _this);
+    _initializerDefineProperty(_this, "uploading", _descriptor13, _this);
+    _initializerDefineProperty(_this, "uploadStatus", _descriptor14, _this);
+    _initializerDefineProperty(_this, "uploadPercent", _descriptor15, _this);
+    _initializerDefineProperty(_this, "uploadCancellable", _descriptor16, _this);
+    _initializerDefineProperty(_this, "uploadSlow", _descriptor17, _this);
+    _initializerDefineProperty(_this, "ingestSlow", _descriptor18, _this);
+    _initializerDefineProperty(_this, "success", _descriptor19, _this);
+    _initializerDefineProperty(_this, "ingestSourceUrl", _descriptor20, _this);
+    _initializerDefineProperty(_this, "ingestTitle", _descriptor21, _this);
+    _initializerDefineProperty(_this, "ingesting", _descriptor22, _this);
+    _initializerDefineProperty(_this, "ingestStatus", _descriptor23, _this);
     // Hidden file input driven by the toolbar "upload" button (Sulu media pattern).
     _this.fileInputRef = /*#__PURE__*/_react["default"].createRef();
     // Aborts a running browser upload when the view is left (it must not create a video afterwards).
     _this.uploadController = null;
     _this.disposers = [];
-    _initializerDefineProperty(_this, "setDetail", _descriptor22, _this);
+    _initializerDefineProperty(_this, "setDetail", _descriptor24, _this);
     // The URL changed (back button, link): follow it once the first load is done (that one reads the URL itself).
     _this.handleLibraryRoute = function () {
       if (_this.loading) {
@@ -145,19 +150,19 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
         _this.error = 428 === state.error.status ? (0, _utils.translate)('scale_videooptimizer.not_configured') : state.error.message || String(state.error);
       }
     }));
-    _initializerDefineProperty(_this, "load", _descriptor23, _this);
+    _initializerDefineProperty(_this, "load", _descriptor25, _this);
     // Library folder click / "all videos": only the URL changes, the reaction loads the list.
-    _initializerDefineProperty(_this, "selectLibrary", _descriptor24, _this);
-    _initializerDefineProperty(_this, "showAll", _descriptor25, _this);
-    _initializerDefineProperty(_this, "selectTag", _descriptor26, _this);
-    _initializerDefineProperty(_this, "loadMore", _descriptor27, _this);
-    _initializerDefineProperty(_this, "clearError", _descriptor28, _this);
+    _initializerDefineProperty(_this, "selectLibrary", _descriptor26, _this);
+    _initializerDefineProperty(_this, "showAll", _descriptor27, _this);
+    _initializerDefineProperty(_this, "selectTag", _descriptor28, _this);
+    _initializerDefineProperty(_this, "loadMore", _descriptor29, _this);
+    _initializerDefineProperty(_this, "clearError", _descriptor30, _this);
     // Messages of the video detail (it has no feedback bar of its own inside this view).
-    _initializerDefineProperty(_this, "handleDetailMessage", _descriptor29, _this);
-    _initializerDefineProperty(_this, "open", _descriptor30, _this);
-    _initializerDefineProperty(_this, "back", _descriptor31, _this);
-    _initializerDefineProperty(_this, "onChanged", _descriptor32, _this);
-    _initializerDefineProperty(_this, "onDeleted", _descriptor33, _this);
+    _initializerDefineProperty(_this, "handleDetailMessage", _descriptor31, _this);
+    _initializerDefineProperty(_this, "open", _descriptor32, _this);
+    _initializerDefineProperty(_this, "back", _descriptor33, _this);
+    _initializerDefineProperty(_this, "onChanged", _descriptor34, _this);
+    _initializerDefineProperty(_this, "onDeleted", _descriptor35, _this);
     _this.openSettings = function () {
       var router = _this.props.router;
       if (router) {
@@ -181,13 +186,13 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     };
     // Presigned multipart upload: token stays server-side, parts go straight to storage, then we
     // poll until processing finishes. Mirrors the field-overlay upload flow.
-    _initializerDefineProperty(_this, "startUpload", _descriptor34, _this);
+    _initializerDefineProperty(_this, "startUpload", _descriptor36, _this);
     // Cancel button: stops the running part upload. Nothing is created in VideoOptimizer, and storage
     // discards the incomplete multipart upload on its own (the API has no abort endpoint).
-    _initializerDefineProperty(_this, "cancelUpload", _descriptor35, _this);
-    _initializerDefineProperty(_this, "handleIngestUrlChange", _descriptor36, _this);
-    _initializerDefineProperty(_this, "handleIngestTitleChange", _descriptor37, _this);
-    _initializerDefineProperty(_this, "startIngest", _descriptor38, _this);
+    _initializerDefineProperty(_this, "cancelUpload", _descriptor37, _this);
+    _initializerDefineProperty(_this, "handleIngestUrlChange", _descriptor38, _this);
+    _initializerDefineProperty(_this, "handleIngestTitleChange", _descriptor39, _this);
+    _initializerDefineProperty(_this, "startIngest", _descriptor40, _this);
     return _this;
   }
   _inherits(Videos, _React$Component);
@@ -212,6 +217,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     key: "resetListState",
     value: function resetListState() {
       this.error = null;
+      this.info = null;
       this.success = null;
       this.loadFailed = false;
     }
@@ -247,6 +253,8 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     value: function resetSelected() {
       this.selected = null;
       this.success = null;
+      this.info = null;
+      this.detailTab = 0;
     }
 
     // pollVideo callback that shows the "taking longer than usual" hint once processing exceeds PROCESSING_SLOW_MS.
@@ -328,8 +336,10 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       return /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-video-grid"
       }, videos.map(function (video) {
-        return /*#__PURE__*/_react["default"].createElement("button", {
+        return /*#__PURE__*/_react["default"].createElement("div", {
           key: video.uuid,
+          className: "vo-video-item"
+        }, /*#__PURE__*/_react["default"].createElement("button", {
           type: "button",
           className: "vo-video",
           onClick: function onClick() {
@@ -342,7 +352,15 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
           className: "vo-video-ph"
         }, "\u25B6"), /*#__PURE__*/_react["default"].createElement("span", {
           className: "vo-video-title"
-        }, video.title || video.uuid));
+        }, video.title || video.uuid)), (0, _permissions.canChangePoster)(video) && /*#__PURE__*/_react["default"].createElement("button", {
+          type: "button",
+          className: "vo-video-poster",
+          "aria-label": (0, _utils.translate)('scale_videooptimizer.change_poster') + ': ' + (video.title || video.uuid),
+          title: (0, _utils.translate)('scale_videooptimizer.change_poster'),
+          onClick: function onClick() {
+            return _this6.open(video, 1);
+          }
+        }, (0, _utils.translate)('scale_videooptimizer.change_poster')));
       })), this.hasMore && /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-load-more"
       }, /*#__PURE__*/_react["default"].createElement(_components.Button, {
@@ -380,7 +398,9 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
         onClick: this.startIngest,
         loading: this.ingesting,
         disabled: !this.ingestSourceUrl.trim()
-      }, (0, _utils.translate)('scale_videooptimizer.ingest')))), this.ingestStatus && /*#__PURE__*/_react["default"].createElement("div", {
+      }, (0, _utils.translate)('scale_videooptimizer.ingest')))), /*#__PURE__*/_react["default"].createElement(_PlatformLinkHint["default"], {
+        url: this.ingestSourceUrl
+      }), this.ingestStatus && /*#__PURE__*/_react["default"].createElement("div", {
         className: "vo-upload-status",
         role: "status"
       }, this.ingestStatus), this.ingesting && this.ingestSlow && /*#__PURE__*/_react["default"].createElement("div", {
@@ -415,12 +435,14 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
         onOpenSettings: this.openSettings
       }) : /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, /*#__PURE__*/_react["default"].createElement(_Feedback["default"], {
         error: this.error,
+        info: this.info,
         success: this.success,
         onClose: this.clearError
       }), this.selected ? /*#__PURE__*/_react["default"].createElement(_VideoDetail["default"], {
         key: this.selected.uuid,
         ref: this.setDetail,
         video: this.selected,
+        initialTab: this.detailTab,
         hideActions: true,
         onMessage: this.handleDetailMessage,
         onChanged: this.onChanged,
@@ -519,91 +541,105 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
   initializer: function initializer() {
     return null;
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "loadFailed", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return false;
-  }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "uploading", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return false;
-  }
-}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "uploadStatus", [_mobx.observable], {
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "info", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "uploadPercent", [_mobx.observable], {
+}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "detailTab", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return 0;
+  }
+}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "loadFailed", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "uploading", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "uploadStatus", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "uploadCancellable", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return false;
-  }
-}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "uploadSlow", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return false;
-  }
-}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "ingestSlow", [_mobx.observable], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    return false;
-  }
-}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "success", [_mobx.observable], {
+}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "uploadPercent", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "ingestSourceUrl", [_mobx.observable], {
+}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "uploadCancellable", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "uploadSlow", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "ingestSlow", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return false;
+  }
+}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "success", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return null;
+  }
+}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "ingestSourceUrl", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "ingestTitle", [_mobx.observable], {
+}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "ingestTitle", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return '';
   }
-}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "ingesting", [_mobx.observable], {
+}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "ingesting", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "ingestStatus", [_mobx.observable], {
+}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "ingestStatus", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "setDetail", [_mobx.action], {
+}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "setDetail", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -613,7 +649,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this7.detail = detail;
     };
   }
-}), _applyDecoratedDescriptor(_class2.prototype, "resetListState", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "resetListState"), _class2.prototype), _applyDecoratedDescriptor(_class2.prototype, "resetSelected", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "resetSelected"), _class2.prototype), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "load", [_mobx.action], {
+}), _applyDecoratedDescriptor(_class2.prototype, "resetListState", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "resetListState"), _class2.prototype), _applyDecoratedDescriptor(_class2.prototype, "resetSelected", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "resetSelected"), _class2.prototype), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "load", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -647,7 +683,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       }));
     };
   }
-}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "selectLibrary", [_mobx.action], {
+}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "selectLibrary", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -658,7 +694,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this9.libraryBox.set(id);
     };
   }
-}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "showAll", [_mobx.action], {
+}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "showAll", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -669,7 +705,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this0.libraryBox.set(undefined);
     };
   }
-}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "selectTag", [_mobx.action], {
+}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "selectTag", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -682,7 +718,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this1.pager.load(_this1.filters());
     };
   }
-}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "loadMore", [_mobx.action], {
+}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "loadMore", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -692,7 +728,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this10.pager.loadMore();
     };
   }
-}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "clearError", [_mobx.action], {
+}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "clearError", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -701,31 +737,36 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     return function () {
       _this11.error = null;
       _this11.success = null;
+      _this11.info = null;
     };
   }
-}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "handleDetailMessage", [_mobx.action], {
+}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "handleDetailMessage", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this12 = this;
     return function (message) {
+      _this12.info = null;
       _this12.error = message && 'error' === message.type ? message.text : null;
       _this12.success = message && 'error' !== message.type ? message.text : null;
     };
   }
-}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "open", [_mobx.action], {
+}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "open", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this13 = this;
     return function (video) {
+      var tab = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 0;
+      _this13.info = null;
+      _this13.detailTab = tab;
       _this13.selected = video;
       _this13.videoBox.set(video.uuid);
     };
   }
-}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "back", [_mobx.action], {
+}), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "back", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -734,10 +775,12 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
     return function () {
       _this14.error = null;
       _this14.success = null;
+      _this14.info = null;
+      _this14.detailTab = 0;
       _this14.videoBox.set(undefined);
     };
   }
-}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "onChanged", [_mobx.action], {
+}), _descriptor34 = _applyDecoratedDescriptor(_class2.prototype, "onChanged", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -748,7 +791,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this15.pager.replace(video);
     };
   }
-}), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "onDeleted", [_mobx.action], {
+}), _descriptor35 = _applyDecoratedDescriptor(_class2.prototype, "onDeleted", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -762,7 +805,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       });
     };
   }
-}), _descriptor34 = _applyDecoratedDescriptor(_class2.prototype, "startUpload", [_mobx.action], {
+}), _descriptor36 = _applyDecoratedDescriptor(_class2.prototype, "startUpload", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -849,7 +892,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       }));
     };
   }
-}), _descriptor35 = _applyDecoratedDescriptor(_class2.prototype, "cancelUpload", [_mobx.action], {
+}), _descriptor37 = _applyDecoratedDescriptor(_class2.prototype, "cancelUpload", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -868,7 +911,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this18.uploadSlow = false;
     };
   }
-}), _descriptor36 = _applyDecoratedDescriptor(_class2.prototype, "handleIngestUrlChange", [_mobx.action], {
+}), _descriptor38 = _applyDecoratedDescriptor(_class2.prototype, "handleIngestUrlChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -878,7 +921,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this19.ingestSourceUrl = value || '';
     };
   }
-}), _descriptor37 = _applyDecoratedDescriptor(_class2.prototype, "handleIngestTitleChange", [_mobx.action], {
+}), _descriptor39 = _applyDecoratedDescriptor(_class2.prototype, "handleIngestTitleChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -888,7 +931,7 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       _this20.ingestTitle = value || '';
     };
   }
-}), _descriptor38 = _applyDecoratedDescriptor(_class2.prototype, "startIngest", [_mobx.action], {
+}), _descriptor40 = _applyDecoratedDescriptor(_class2.prototype, "startIngest", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
@@ -898,9 +941,16 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
       if (!_this21.ingestSourceUrl.trim() || !_this21.activeLibraryId) {
         return;
       }
+      if ((0, _api.isVideoPlatformUrl)(_this21.ingestSourceUrl)) {
+        // The button stays enabled (a disabled one is skipped by Tab): explain instead, in the status live region.
+        _this21.error = null;
+        _this21.info = (0, _utils.translate)('scale_videooptimizer.ingest_platform_link');
+        return;
+      }
       _this21.ingesting = true;
       _this21.ingestSlow = false;
       _this21.error = null;
+      _this21.info = null;
       _this21.ingestStatus = (0, _utils.translate)('scale_videooptimizer.processing');
       (0, _api.ingestVideoUrl)({
         library_id: _this21.activeLibraryId,
@@ -927,7 +977,9 @@ var Videos = (_dec = _mobx.observable.ref, (0, _mobxReact.observer)(_class = (_c
         _this21.ingesting = false;
         _this21.ingestStatus = null;
         _this21.ingestSlow = false;
-        _this21.error = (0, _api.errorText)(e);
+        var feedback = (0, _api.ingestFeedback)(e);
+        _this21.error = feedback.info ? null : feedback.text;
+        _this21.info = feedback.info ? feedback.text : null;
       }));
     };
   }

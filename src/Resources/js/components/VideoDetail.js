@@ -8,6 +8,7 @@ import {userStore} from 'sulu-admin-bundle/stores';
 import VideoSubtitles from './VideoSubtitles';
 import Feedback from './Feedback';
 import FormField from './FormField';
+import FrameThumb from './FrameThumb';
 import SingleMediaSelectionOverlay from 'sulu-media-bundle/containers/SingleMediaSelectionOverlay';
 import {
     updateVideo, deleteVideo, getThumbnails, selectThumbnail,
@@ -51,7 +52,8 @@ class VideoDetail extends React.Component<*> {
     @observable confirmDelete = false;
     @observable mediaOverlayOpen = false;
     @observable playing = false;
-    @observable tab = 0;
+    // 0 = details, 1 = poster, 2 = subtitles; `initialTab` opens a tab directly (e.g. from a video tile).
+    @observable tab = this.props.initialTab || 0;
 
     // Locale for Sulu's media selection overlay: use the form's locale when embedded in a field,
     // otherwise fall back to the user's current content locale (standalone videos view).
@@ -439,10 +441,13 @@ class VideoDetail extends React.Component<*> {
                         </button>
                     )}
                     {this.thumbnails.map((t) => (
-                        <button key={t.index} type="button" className="vo-thumb" disabled={this.busy === 'thumb' || !canEdit}
-                            onClick={() => this.pickThumbnail(t.index)}>
-                            <img src={bustCache(t.url)} alt={translate('scale_videooptimizer.thumbnail_n', {number: t.index + 1})} />
-                        </button>
+                        <FrameThumb
+                            key={t.index}
+                            url={bustCache(t.url)}
+                            number={t.index + 1}
+                            disabled={this.busy === 'thumb' || !canEdit}
+                            onPick={() => this.pickThumbnail(t.index)}
+                        />
                     ))}
                 </div>
 

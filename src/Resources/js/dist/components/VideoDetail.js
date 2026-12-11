@@ -62,6 +62,7 @@ var _stores = require("sulu-admin-bundle/stores");
 var _VideoSubtitles = _interopRequireDefault(require("./VideoSubtitles"));
 var _Feedback = _interopRequireDefault(require("./Feedback"));
 var _FormField = _interopRequireDefault(require("./FormField"));
+var _FrameThumb = _interopRequireDefault(require("./FrameThumb"));
 var _SingleMediaSelectionOverlay = _interopRequireDefault(require("sulu-media-bundle/containers/SingleMediaSelectionOverlay"));
 var _api = require("../services/api");
 var _permissions = require("../services/permissions");
@@ -130,6 +131,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
     _initializerDefineProperty(_this, "confirmDelete", _descriptor10, _this);
     _initializerDefineProperty(_this, "mediaOverlayOpen", _descriptor11, _this);
     _initializerDefineProperty(_this, "playing", _descriptor12, _this);
+    // 0 = details, 1 = poster, 2 = subtitles; `initialTab` opens a tab directly (e.g. from a video tile).
     _initializerDefineProperty(_this, "tab", _descriptor13, _this);
     // Locale for Sulu's media selection overlay: use the form's locale when embedded in a field,
     // otherwise fall back to the user's current content locale (standalone videos view).
@@ -360,20 +362,15 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
       }), /*#__PURE__*/_react["default"].createElement("span", {
         className: "vo-thumb-badge"
       }, (0, _utils.translate)('scale_videooptimizer.poster_source_custom'))), this.thumbnails.map(function (t) {
-        return /*#__PURE__*/_react["default"].createElement("button", {
+        return /*#__PURE__*/_react["default"].createElement(_FrameThumb["default"], {
           key: t.index,
-          type: "button",
-          className: "vo-thumb",
+          url: (0, _api.bustCache)(t.url),
+          number: t.index + 1,
           disabled: _this4.busy === 'thumb' || !canEdit,
-          onClick: function onClick() {
+          onPick: function onPick() {
             return _this4.pickThumbnail(t.index);
           }
-        }, /*#__PURE__*/_react["default"].createElement("img", {
-          src: (0, _api.bustCache)(t.url),
-          alt: (0, _utils.translate)('scale_videooptimizer.thumbnail_n', {
-            number: t.index + 1
-          })
-        }));
+        });
       })), canEdit && /*#__PURE__*/_react["default"].createElement(_react["default"].Fragment, null, /*#__PURE__*/_react["default"].createElement("span", {
         className: "vo-label",
         id: "vo-poster-label"
@@ -666,7 +663,7 @@ var VideoDetail = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/func
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    return 0;
+    return this.props.initialTab || 0;
   }
 }), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "play", [_mobx.action], {
   configurable: true,

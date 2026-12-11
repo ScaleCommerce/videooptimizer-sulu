@@ -5,7 +5,7 @@ import {observable, action} from 'mobx';
 import {Button, Checkbox, FileUploadButton, Input, Loader, Overlay, Tabs} from 'sulu-admin-bundle/components';
 import FolderList from 'sulu-admin-bundle/components/FolderList';
 import {translate} from 'sulu-admin-bundle/utils';
-import {getLibraries, getTags, getVideoPage, initiateUpload, uploadParts, completeUpload, isAbortError, abortError, ingestVideoUrl, pollVideo, posterFor, bustCache, failureMessage, errorText, PROCESSING_SLOW_MS} from '../services/api';
+import {getLibraries, getTags, getVideoPage, initiateUpload, uploadParts, completeUpload, isAbortError, abortError, ingestVideoUrl, pollVideo, posterFor, bustCache, failureMessage, errorText, ingestFeedback, isVideoPlatformUrl, PROCESSING_SLOW_MS} from '../services/api';
 import {can} from '../services/permissions';
 import VideoDetail from '../components/VideoDetail';
 import VideoPager from '../services/VideoPager';
@@ -13,6 +13,7 @@ import UploadProgress from '../components/UploadProgress';
 import TagFilter from '../components/TagFilter';
 import FormField from '../components/FormField';
 import Feedback from '../components/Feedback';
+import PlatformLinkHint from '../components/PlatformLinkHint';
 
 @observer
 class VideoSelectionOverlay extends React.Component<*> {
@@ -39,6 +40,8 @@ class VideoSelectionOverlay extends React.Component<*> {
     @observable uploadSlow = false;
     @observable ingestSlow = false;
     @observable error = null;
+    // Neutral explanation instead of an error (e.g. a YouTube link cannot be imported).
+    @observable info = null;
     @observable search = '';
     @observable readyOnly = false;
     @observable managing = null;
@@ -125,6 +128,7 @@ class VideoSelectionOverlay extends React.Component<*> {
     @action setLoading = (value) => {
         this.loading = value;
         this.error = null;
+        this.info = null;
     };
 
     @action selectLibrary = (id) => {
@@ -133,6 +137,7 @@ class VideoSelectionOverlay extends React.Component<*> {
         this.readyOnly = false;
         this.managing = null;
         this.error = null;
+        this.info = null;
         this.pager.load(this.filters());
     };
 
@@ -140,6 +145,7 @@ class VideoSelectionOverlay extends React.Component<*> {
         this.activeLibraryId = null;
         this.managing = null;
         this.error = null;
+        this.info = null;
         this.pager.load(this.filters());
     };
 
@@ -163,6 +169,7 @@ class VideoSelectionOverlay extends React.Component<*> {
 
     @action clearError = () => {
         this.error = null;
+        this.info = null;
     };
 
     @action setTab = (tab) => {
@@ -316,9 +323,17 @@ class VideoSelectionOverlay extends React.Component<*> {
         if (!this.ingestSourceUrl.trim() || !this.activeLibraryId) {
             return;
         }
+        if (isVideoPlatformUrl(this.ingestSourceUrl)) {
+            // The button stays enabled (a disabled one is skipped by Tab): explain instead, in the status live region.
+            this.error = null;
+            this.info = translate('scale_videooptimizer.ingest_platform_link');
+
+            return;
+        }
         this.ingesting = true;
         this.ingestSlow = false;
         this.error = null;
+        this.info = null;
         this.ingestStatus = translate('scale_videooptimizer.processing');
 
         ingestVideoUrl({
@@ -343,7 +358,9 @@ class VideoSelectionOverlay extends React.Component<*> {
                 this.ingesting = false;
                 this.ingestStatus = null;
                 this.ingestSlow = false;
-                this.error = errorText(e);
+                const feedback = ingestFeedback(e);
+                this.error = feedback.info ? null : feedback.text;
+                this.info = feedback.info ? feedback.text : null;
             }));
     };
 
@@ -499,6 +516,7 @@ class VideoSelectionOverlay extends React.Component<*> {
                         onChange={this.handleIngestTitleChange}
                     />
                 </FormField>
+                <PlatformLinkHint url={this.ingestSourceUrl} />
                 <div className="vo-actions">
                     <Button
                         skin="secondary"
@@ -527,7 +545,7 @@ class VideoSelectionOverlay extends React.Component<*> {
                 size="large"
             >
                 <div className="vo-overlay">
-                    <Feedback error={this.error} success={null} onClose={this.clearError} />
+                    <Feedback error={this.error} info={this.info} success={null} onClose={this.clearError} />
                     {this.loading ? <Loader /> : (
                         <React.Fragment>
                             {can('videos', 'add') && (
