@@ -4,7 +4,7 @@
 # locally `just e2e` in the dev repo does the same with the dev environment.
 #
 #   BUNDLE_DIR=$PWD SITE_DIR=$RUNNER_TEMP/site DATABASE_URL=mysql://… bash e2e/ci/prepare-site.sh
-# SULU_VERSION=3.0.8 pins Sulu (and the skeleton) to that version, e.g. the minimum supported one; default: latest 3.0.
+# SULU_VERSION=3.0.11 pins Sulu (and the skeleton) to that version, e.g. the minimum supported one; default: latest 3.0.
 set -euo pipefail
 
 BUNDLE_DIR="$(cd "${BUNDLE_DIR:-.}" && pwd)"

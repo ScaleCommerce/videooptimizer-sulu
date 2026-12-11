@@ -46,7 +46,7 @@ jobs:
         if: matrix.deps == 'lowest'
         run: >-
           composer update --prefer-dist --no-progress
-          --with sulu/sulu:3.0.8
+          --with sulu/sulu:3.0.11
           --with 'symfony/cache:6.4.*' --with 'symfony/config:6.4.*' --with 'symfony/dependency-injection:6.4.*'
           --with 'symfony/console:6.4.*' --with 'symfony/http-client:6.4.*' --with 'symfony/http-foundation:6.4.*'
           --with 'symfony/http-kernel:6.4.*' --with 'symfony/scheduler:6.4.*'
@@ -105,7 +105,7 @@ jobs:
       fail-fast: false
       matrix:
         # latest 3.0 and the minimum supported version
-        sulu: [latest, '3.0.8']
+        sulu: [latest, '3.0.11']
     services:
       mysql:
         image: mysql:8.4
