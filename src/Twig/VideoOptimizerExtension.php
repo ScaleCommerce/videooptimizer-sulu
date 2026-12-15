@@ -417,10 +417,12 @@ class VideoOptimizerExtension extends AbstractExtension
      *
      * $description is editorial text visible on the page next to the video (the API has none). It is
      * printed as plain text (tags stripped, entities decoded, whitespace collapsed) and left out when empty.
+     * $fallback is used instead when $description has no text left that way: text the including page shows
+     * elsewhere (e.g. a lead above the video), passed to the blocks as `schema_description`.
      *
      * @param array<string, mixed>|null $video
      */
-    public function schema(?array $video, ?string $name = null, ?string $description = null): string
+    public function schema(?array $video, ?string $name = null, ?string $description = null, ?string $fallback = null): string
     {
         $uuid = self::uuidOf($video);
         if (null === $uuid) {
@@ -440,7 +442,7 @@ class VideoOptimizerExtension extends AbstractExtension
             }
         }
 
-        $description = self::plainText($description);
+        $description = self::plainText($description) ?? self::plainText($fallback);
         if (null !== $description) {
             $data['description'] = $description;
         }

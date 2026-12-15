@@ -1,3 +1,4 @@
+{# schema_description (optional, never printed): text the including template shows elsewhere on the page; the JSON-LD description when the block's own text is empty. #}
 <section class="vo-block vo-single{% if not block.priority|default(false) %} vo-reveal{% endif %}">
     <div class="vo-container vo-single__inner">
         {% if block.headline %}<h2>{{ block.headline }}</h2>{% endif %}
@@ -11,6 +12,7 @@
                 floating: block.floating|default(false),
                 label: block.headline|default(''),
                 description: block.caption|default('')|e,
+                schemaFallback: schema_description|default(''),
                 sizes: '(min-width: 1000px) 960px, 100vw',
                 priority: block.priority|default(false)
             } only %}

@@ -27,6 +27,12 @@ test('demo page: markup, JSON-LD and no console errors', async ({page}) => {
         expect(o.description).not.toMatch(/[<>]/);
         expect(o.description.trim()).not.toBe('');
     }
+    // The chapters blocks have no text of their own: the page passes the intro right before the first one as
+    // schema_description; the second one follows a video block and gets none. The passed text is not printed twice.
+    const chapters = (name) => objects.find((o) => o.name === name);
+    expect(chapters('Kapitel · nativer Player').description).toBe('Der Kapitel-Block hat keinen eigenen Text: Dieser Absatz beschreibt das Video darunter auch im JSON-LD.');
+    expect(chapters('Kapitel · gehosteter Player').description).toBeUndefined();
+    await expect(page.getByText('Der Kapitel-Block hat keinen eigenen Text')).toHaveCount(1);
     expect(errors).toEqual([]);
 });
 

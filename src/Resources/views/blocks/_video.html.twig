@@ -9,6 +9,7 @@
     - playerOpts:   result of video_optimizer_player_options(block)
     - label:        names the player: native <video> aria-label, "Play: <label>" on the facade, embed title (e.g. the block headline)
     - description:  visible text next to the video (rich text allowed), the JSON-LD description (optional)
+    - schemaFallback: the JSON-LD description when `description` is empty: text the including page shows elsewhere (optional)
     - sizes:        responsive <img sizes> value for the poster
     - format:       result of video_optimizer_format(block): fixed aspect ratio + focal point (optional)
     - floating:     true: pin the playing direct player bottom right while it is scrolled out of view
@@ -77,4 +78,4 @@
     {% endif %}
 </div>
 {% if floats %}</div>{% endif %}
-{{ video_optimizer_schema(video, label|default(''), description|default('')) }}
+{{ video_optimizer_schema(video, label|default(''), description|default(''), schemaFallback|default('')) }}

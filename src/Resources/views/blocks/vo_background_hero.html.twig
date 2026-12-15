@@ -1,3 +1,4 @@
+{# schema_description (optional, never printed): text the including template shows elsewhere on the page; the JSON-LD description when the block's own text is empty. #}
 {% set heroStyles = [] %}
 {# Only inject validated hex colors into the inline style to avoid CSS injection via the style attribute. #}
 {% if block.headlineColor|default('') matches '/^#[0-9A-Fa-f]{3,8}$/' %}
@@ -9,7 +10,7 @@
 <section class="vo-block vo-bg-hero vo-bg-hero--{{ block.height|default('large') }} vo-bg-hero--overlay-{{ block.overlay|default('gradient') }}"{% if heroStyles %} style="{{ heroStyles|join('; ') }}"{% endif %}>
     {% if block.video and block.video.uuid %}
         {{ video_optimizer_background(block.video, block.priority|default(false), block.videoEager|default(false)) }}
-        {{ video_optimizer_schema(block.video, block.headline|default(''), block.subline|default('')|e) }}
+        {{ video_optimizer_schema(block.video, block.headline|default(''), block.subline|default('')|e, schema_description|default('')) }}
     {% endif %}
     <div class="vo-bg-hero__overlay"></div>
     <div class="vo-container vo-bg-hero__content">

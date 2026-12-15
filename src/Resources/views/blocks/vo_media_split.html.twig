@@ -1,3 +1,4 @@
+{# schema_description (optional, never printed): text the including template shows elsewhere on the page; the JSON-LD description when the block's own text is empty. #}
 <section class="vo-block vo-media-split vo-media-split--{{ block.side|default('left') }}{% if not block.priority|default(false) %} vo-reveal{% endif %}">
     <div class="vo-container vo-media-split__grid">
         <div class="vo-media-split__media">
@@ -10,6 +11,7 @@
                 format: video_optimizer_format(block),
                     label: block.headline|default(''),
                     description: block.text|default(''),
+                    schemaFallback: schema_description|default(''),
                     sizes: '(min-width: 820px) 45vw, 100vw',
                     priority: block.priority|default(false)
                 } only %}

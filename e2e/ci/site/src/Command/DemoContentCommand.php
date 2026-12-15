@@ -235,6 +235,10 @@ final class DemoContentCommand extends Command
                     'priority' => false,
                 ] + $player,
                 [
+                    'type' => 'intro',
+                    'text' => '<p>Der Kapitel-Block hat keinen eigenen Text: Dieser Absatz beschreibt das Video darunter auch im JSON-LD.</p>',
+                ],
+                [
                     'type' => 'vo_video_chapters',
                     'video' => $video,
                     'headline' => 'Kapitel · nativer Player',
