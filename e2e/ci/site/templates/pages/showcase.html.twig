@@ -2,14 +2,18 @@
 
 {% block content %}
     <div class="vo-blocks" data-vo-base="{{ asset('bundles/scalevideooptimizer/') }}">
+        {# The text of an intro block right before a video block describes that video in its JSON-LD. #}
+        {% set lead = null %}
         {% for block in content.blocks %}
             {% if block.type == 'intro' %}
+                {% set lead = block.text %}
                 <section class="vo-block vo-reveal">
                     <div class="vo-container">{{ block.text|raw }}</div>
                 </section>
             {% else %}
                 {% include '@ScaleVideoOptimizer/blocks/' ~ block.type ~ '.html.twig'
-                    with { block: block } only %}
+                    with { block: block, schema_description: lead } only %}
+                {% set lead = null %}
             {% endif %}
         {% endfor %}
     </div>

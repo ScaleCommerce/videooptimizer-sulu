@@ -2,6 +2,8 @@
     Video with chapters: the player (shown directly) and a row of scene previews below it. A preview starts the
     video at that scene (vo-blocks.js: `currentTime` for the native player, `t=` for the hosted embed). The
     previews are the video's auto-generated thumbnails, so the row is left out while the duration is unknown.
+    schema_description (optional, never printed): text the including template shows elsewhere on the page; the
+    JSON-LD description.
 #}
 {% set locale = app.request.locale|default('en') %}
 {% set playerOpts = video_optimizer_player_options(block) %}
@@ -15,6 +17,7 @@
                 player: video_optimizer_player(block),
                 playerOpts: playerOpts,
                 label: block.headline|default(''),
+                description: schema_description|default(''),
                 sizes: '(min-width: 1000px) 960px, 100vw',
                 floating: block.floating|default(false),
                 priority: false

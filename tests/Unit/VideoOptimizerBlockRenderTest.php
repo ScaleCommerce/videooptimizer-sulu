@@ -557,6 +557,57 @@ class VideoOptimizerBlockRenderTest extends TestCase
         }
     }
 
+    /**
+     * The including template may pass `schema_description` (text it shows elsewhere on the page, e.g. a lead):
+     * it is the JSON-LD description when the block's own text is empty, the block's own text wins, and it is
+     * never printed. Rendered with strict_variables and blocks as Sulu passes them (every property set).
+     */
+    public function testSchemaDescriptionFromTheIncludingTemplateIsTheFallback(): void
+    {
+        $resolver = $this->resolver();
+        $resolver->getDimensions('abc')->willReturn(['width' => 1920, 'height' => 1080, 'orientation' => 'landscape']);
+        $resolver->getPosterSrcset('abc')->willReturn(null);
+        $resolver->getSources('abc')->willReturn($this->sources(['sources' => []]));
+        $lead = '<p>Lead about <strong>the video</strong> &amp; more</p>';
+
+        $cases = [
+            'vo_spotlight.html.twig' => ['caption', 'Own caption', ['eyebrow', 'presentation', 'priority']],
+            'vo_single_video.html.twig' => ['caption', 'Own caption', ['floating', 'presentation', 'priority']],
+            'vo_media_split.html.twig' => ['text', '<p>Own <em>text</em></p>', ['ctaLabel', 'ctaUrl', 'eyebrow', 'presentation', 'priority', 'side']],
+            'vo_background_hero.html.twig' => ['subline', 'Own subline', ['ctaLabel', 'ctaUrl', 'eyebrow', 'headlineColor', 'height', 'overlay', 'priority', 'textColor', 'videoEager']],
+            'vo_video_chapters.html.twig' => [null, null, ['floating', 'sceneCount', 'sceneTitles']],
+        ];
+        foreach ($cases as $template => [$field, $own, $others]) {
+            $block = ['video' => ['uuid' => 'abc', 'title' => 'Clip'], 'headline' => 'Hello'] + array_fill_keys($others, null);
+            if (null !== $field) {
+                $block[$field] = null;
+            }
+
+            // Own text empty: the passed text is the description (as plain text), and it is not printed.
+            $html = $this->render($resolver, $template, ['block' => $block, 'schema_description' => $lead], strict: true);
+            self::assertStringContainsString('"description":"Lead about the video \u0026 more"', $html, $template);
+            self::assertStringNotContainsString('Lead about', preg_replace('#<script type="application/ld\+json">.*?</script>#s', '', $html), $template);
+
+            // An editor that leaves an empty paragraph or blanks still counts as empty.
+            if (null !== $field) {
+                $html = $this->render($resolver, $template, ['block' => [$field => 'text' === $field ? '<p></p>' : '  '] + $block, 'schema_description' => $lead], strict: true);
+                self::assertStringContainsString('"description":"Lead about the video \u0026 more"', $html, $template);
+            }
+
+            // Not passed: no description, and no error under strict_variables.
+            $html = $this->render($resolver, $template, ['block' => $block], strict: true);
+            self::assertStringContainsString('application/ld+json', $html, $template);
+            self::assertStringNotContainsString('"description"', $html, $template);
+
+            // The block's own visible text wins.
+            if (null !== $field) {
+                $html = $this->render($resolver, $template, ['block' => [$field => $own] + $block, 'schema_description' => $lead], strict: true);
+                self::assertStringContainsString('"description":"Own ', $html, $template);
+                self::assertStringNotContainsString('Lead about', $html, $template);
+            }
+        }
+    }
+
     public function testEveryNativePlayerIsNamed(): void
     {
         $resolver = $this->resolver();
@@ -790,13 +841,13 @@ class VideoOptimizerBlockRenderTest extends TestCase
     /**
      * @param array<string, mixed> $context
      */
-    private function render(ObjectProphecy $resolver, string $template, array $context, string $defaultPlayer = 'hosted'): string
+    private function render(ObjectProphecy $resolver, string $template, array $context, string $defaultPlayer = 'hosted', bool $strict = false): string
     {
         // Mirror the bundle's Twig namespace so blocks can include '@ScaleVideoOptimizer/blocks/_video.html.twig'.
         $loader = new FilesystemLoader();
         $loader->addPath(\dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
 
-        $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => false]);
+        $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => $strict]);
         $twig->addExtension(new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $this->settingsManager($defaultPlayer)->reveal()));
 
         return $twig->render('@ScaleVideoOptimizer/blocks/' . $template, $context);

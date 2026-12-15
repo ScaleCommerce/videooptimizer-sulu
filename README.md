@@ -333,6 +333,18 @@ the video's title. The description is text visible on the page next to the video
 are stripped); it is left out when empty. The bundle's blocks pass their visible text (hero subline, media
 split text, single video and spotlight caption).
 
+When a block has no text of its own, the template that includes it can pass text shown elsewhere on the page,
+e.g. an article lead right above the video, as `schema_description`. It is never printed; the block's own
+text wins:
+
+```twig
+{{ include('@ScaleVideoOptimizer/blocks/vo_spotlight.html.twig', {block: block, schema_description: content.lead}) }}
+```
+
+The hero, media split, single video, spotlight and chapters blocks accept it (rich text is fine; escape plain
+text that may contain `<` with `|e`). Pass only text the page shows: Google ignores descriptions that visitors
+cannot see. The showcase page template passes the text of an intro block right before a video block.
+
 ### Rendering your own markup: `video_optimizer_sources()`
 
 The rendering functions above emit finished markup with fixed bundle classes. When your theme's

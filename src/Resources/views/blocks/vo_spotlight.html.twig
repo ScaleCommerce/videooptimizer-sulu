@@ -1,3 +1,4 @@
+{# schema_description (optional, never printed): text the including template shows elsewhere on the page; the JSON-LD description when the block's own text is empty. #}
 <section class="vo-block vo-spotlight{% if not block.priority|default(false) %} vo-reveal{% endif %}">
     <div class="vo-container vo-spotlight__inner">
         {% if block.eyebrow %}<span class="vo-eyebrow">{{ block.eyebrow }}</span>{% endif %}
@@ -9,7 +10,7 @@
                 player: video_optimizer_player(block),
                 playerOpts: video_optimizer_player_options(block),
                 label: block.headline|default(''),
-                description: block.caption|default('')|e,
+                description: block.caption|default('')|trim ? block.caption|e : schema_description|default(''),
                 sizes: '(min-width: 1000px) 960px, 100vw',
                 priority: block.priority|default(false)
             } only %}
