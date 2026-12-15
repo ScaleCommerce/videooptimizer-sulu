@@ -5,7 +5,8 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
-- Block templates: optional variable `schema_description`, passed by the including template (e.g. an article lead shown above the video) and used as the JSON-LD `description` when the block's own text is empty (blanks or an empty paragraph count as empty); never printed (hero, media split, single video, spotlight, chapters) ([#56](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/56))
+- Block templates: optional variable `schema_description`, passed by the including template (e.g. an article lead shown above the video) and used as the JSON-LD `description` when the block's own text is empty as plain text; never printed (hero, media split, single video, spotlight, chapters) ([#56](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/56))
+- `video_optimizer_schema(video, name, description, fallback)`: optional fourth argument, the description when the third one is empty as plain text ([#56](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/56))
 
 ### Changed
 - Showcase page template: the text of an intro block right before a video block is passed as `schema_description` ([#56](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/56))

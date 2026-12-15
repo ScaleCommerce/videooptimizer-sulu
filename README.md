@@ -328,7 +328,7 @@ upload date come from the video, the description from you:
 {{ video_optimizer_schema(content.video, content.title, content.teaser) }}
 ```
 
-The signature is `video_optimizer_schema(video, name = null, description = null)`. The name falls back to
+The signature is `video_optimizer_schema(video, name = null, description = null, fallback = null)`. The name falls back to
 the video's title. The description is text visible on the page next to the video (rich text is fine: tags
 are stripped); it is left out when empty. The bundle's blocks pass their visible text (hero subline, media
 split text, single video and spotlight caption).
@@ -342,8 +342,10 @@ text wins:
 ```
 
 The hero, media split, single video, spotlight and chapters blocks accept it (rich text is fine; escape plain
-text that may contain `<` with `|e`). Pass only text the page shows: Google ignores descriptions that visitors
-cannot see. The showcase page template passes the text of an intro block right before a video block.
+text that may contain `<` with `|e`). Pass only text the page shows and that describes the video: Google ignores
+descriptions that visitors cannot see. The showcase page template passes the text of an intro block right
+before a video block. In your own markup, the same rule is the fourth argument:
+`video_optimizer_schema(video, name, description, fallback)`.
 
 ### Rendering your own markup: `video_optimizer_sources()`
 

@@ -11,7 +11,8 @@
                 format: video_optimizer_format(block),
                 floating: block.floating|default(false),
                 label: block.headline|default(''),
-                description: block.caption|default('')|trim ? block.caption|e : schema_description|default(''),
+                description: block.caption|default('')|e,
+                schemaFallback: schema_description|default(''),
                 sizes: '(min-width: 1000px) 960px, 100vw',
                 priority: block.priority|default(false)
             } only %}

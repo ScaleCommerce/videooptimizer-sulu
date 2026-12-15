@@ -314,6 +314,24 @@ class VideoOptimizerBackgroundTwigTest extends TestCase
         self::assertStringContainsString('"name":"Headline"', $ext->schema(['uuid' => 'abc', 'title' => 'Stored title'], 'Headline'));
     }
 
+    /**
+     * The fourth argument is used when the description has no text left as plain text: one emptiness rule for
+     * blanks, non-breaking spaces and empty paragraphs, and a visible "0" still counts as text.
+     */
+    public function testSchemaFallbackDescriptionIsUsedWhenTheDescriptionIsEmptyAsPlainText(): void
+    {
+        $ext = $this->schemaExtension();
+        $fallback = '<p>Lead <b>text</b></p>';
+
+        foreach ([null, '', '  ', '<p></p>', '<p>&nbsp;</p>', '<p>&#160;</p>', "\u{00A0}", '&nbsp;'] as $empty) {
+            self::assertStringContainsString('"description":"Lead text"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Name', $empty, $fallback), var_export($empty, true));
+        }
+        self::assertStringContainsString('"description":"0"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Name', '0', $fallback));
+        self::assertStringContainsString('"description":"Own"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Name', '<p>Own</p>', $fallback));
+        self::assertStringNotContainsString('"description"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Name', '<p>&nbsp;</p>', '  '));
+        self::assertStringNotContainsString('"description"', $ext->schema(['uuid' => 'abc', 'title' => 'Clip'], 'Name', null, null));
+    }
+
     public function testSchemaPrintsTheCallersDescriptionAsPlainText(): void
     {
         $ext = $this->schemaExtension();

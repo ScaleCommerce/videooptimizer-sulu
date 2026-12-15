@@ -588,10 +588,12 @@ class VideoOptimizerBlockRenderTest extends TestCase
             self::assertStringContainsString('"description":"Lead about the video \u0026 more"', $html, $template);
             self::assertStringNotContainsString('Lead about', preg_replace('#<script type="application/ld\+json">.*?</script>#s', '', $html), $template);
 
-            // An editor that leaves an empty paragraph or blanks still counts as empty.
+            // An editor that leaves an empty paragraph, blanks or non-breaking spaces still counts as empty.
             if (null !== $field) {
-                $html = $this->render($resolver, $template, ['block' => [$field => 'text' === $field ? '<p></p>' : '  '] + $block, 'schema_description' => $lead], strict: true);
-                self::assertStringContainsString('"description":"Lead about the video \u0026 more"', $html, $template);
+                foreach ('text' === $field ? ['<p></p>', '<p>&nbsp;</p>', '<p>&#160;</p>'] : ['  ', "\u{00A0} "] as $empty) {
+                    $html = $this->render($resolver, $template, ['block' => [$field => $empty] + $block, 'schema_description' => $lead], strict: true);
+                    self::assertStringContainsString('"description":"Lead about the video \u0026 more"', $html, $template . ' ' . $empty);
+                }
             }
 
             // Not passed: no description, and no error under strict_variables.
