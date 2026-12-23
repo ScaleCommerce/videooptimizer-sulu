@@ -4,6 +4,8 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.6] - 2026-12-23
+
 ### Upgrade
 - Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
 
