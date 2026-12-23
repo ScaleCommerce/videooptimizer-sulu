@@ -18,6 +18,24 @@ test('library: open from the list, rename, save from the toolbar', async ({page,
     await expect(page.getByText('Library saved.').first()).toBeVisible();
     const state = await fakeState(request);
     expect(state.libraries.find((l) => l.id === IDS.library).name).toBe('E2E Library renamed');
+    // A rename must not send the ladder: the API deletes the renditions of every option missing in it.
+    expect(state.libraryPatches).toEqual([{name: 'E2E Library renamed', description: ''}]);
+});
+
+test('library: removing a resolution asks first, cancel keeps the form', async ({page, request}) => {
+    await openAdmin(page, '/videooptimizer/libraries?library=' + IDS.library);
+    const chip = page.getByRole('button', {name: '480p', exact: true});
+    await chip.click();
+    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(page.getByText('Delete qualities?')).toBeVisible();
+    await page.getByRole('button', {name: 'Cancel'}).click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect((await fakeState(request)).libraryPatches).toEqual([]);
+
+    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    await page.getByRole('button', {name: 'Save and delete'}).click();
+    await expect(page.getByText('Library saved.').first()).toBeVisible();
+    expect((await fakeState(request)).libraryPatches).toEqual([{name: 'E2E Library', description: '', resolutions: '720p'}]);
 });
 
 test('library: the browser back button returns to the list', async ({page}) => {

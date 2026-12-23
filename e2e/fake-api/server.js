@@ -26,12 +26,13 @@ const IDS = {
     video2: 'e2e00000-0000-4000-8000-0000000000b2',
 };
 
-const state = {mode: 'ok', libraries: [], videos: [], uploads: {}, subtitleLanguages: [], requests: []};
+const state = {mode: 'ok', libraries: [], videos: [], uploads: {}, subtitleLanguages: [], requests: [], libraryPatches: []};
 
 function reset() {
     state.mode = 'ok';
     state.uploads = {};
     state.requests = [];
+    state.libraryPatches = [];
     state.subtitleLanguages = [];
     state.libraries = [
         library(IDS.library, 'E2E Library', true),
@@ -189,7 +190,7 @@ async function handle(req, res) {
     if (m) {
         const l = state.libraries.find((x) => x.id === m[1]);
         if (!l) { return send(res, 404, {message: 'Library not found'}); }
-        if (req.method === 'PATCH') { Object.assign(l, body); return send(res, 200, {data: withCounts(l)}); }
+        if (req.method === 'PATCH') { state.libraryPatches.push(body); Object.assign(l, body); return send(res, 200, {data: withCounts(l)}); }
         if (req.method === 'DELETE') {
             state.libraries = state.libraries.filter((x) => x !== l);
             state.videos = state.videos.filter((v) => v.library_id !== l.id);
