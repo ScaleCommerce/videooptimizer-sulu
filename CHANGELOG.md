@@ -4,6 +4,14 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.7] - 2026-12-23
+
+### Upgrade
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#61](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/61))
+
+### Changed
+- A library that uses all resolutions can be narrowed with resolutions the plan does not include still selected: the API accepts them ([#61](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/61))
+
 ### Added
 - `UPGRADE.md`: what existing installations have to do, per version ([#60](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/60))
 

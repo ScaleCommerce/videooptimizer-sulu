@@ -10,6 +10,8 @@
 
 [**Start your free 30-day trial**](https://videooptimizer.eu/en/integrations/sulu) (no credit card) · [Pricing](https://videooptimizer.eu/en/pricing) · [Documentation](#documentation) · [Report a bug](https://github.com/ScaleCommerce/videooptimizer-sulu/issues)
 
+![Sulu website page with a background video behind the headline and a video next to text](https://raw.githubusercontent.com/ScaleCommerce/videooptimizer-sulu/main/docs/screenshots/website.jpg)
+
 </div>
 
 Video shows what a picture cannot: how something moves, sounds and works. But an MP4 in the media library is one heavy
@@ -71,6 +73,22 @@ only when needed, and scroll-triggered players wait until they are visible.
 
 **Accessible.** Keyboard operation, subtitles, a pause button for moving videos, and no autoplay of background and
 native videos for visitors who prefer reduced motion.
+
+<div align="center">
+
+![Video grid of a library in the Sulu admin](https://raw.githubusercontent.com/ScaleCommerce/videooptimizer-sulu/main/docs/screenshots/videos.jpg)
+
+<sub>All videos of a library, right in the Sulu admin.</sub>
+
+![Detail view of a video with player, title, tags, player options and tabs for preview image and subtitles](https://raw.githubusercontent.com/ScaleCommerce/videooptimizer-sulu/main/docs/screenshots/video-detail.jpg)
+
+<sub>Player, tags and metadata of a video, with its preview image and subtitles one tab away.</sub>
+
+![Sulu page form with VideoOptimizer content blocks next to the live preview](https://raw.githubusercontent.com/ScaleCommerce/videooptimizer-sulu/main/docs/screenshots/editor.jpg)
+
+<sub>The content blocks in the page form, with the preview beside them.</sub>
+
+</div>
 
 ## Quick start
 

@@ -196,27 +196,19 @@ describe('library form', () => {
         expect(dialog().textContent).not.toContain('ladder_removal_all_note');
     });
 
-    it('names the locked resolutions of an "all resolutions" library instead of sending them', async () => {
+    it('sends a narrowed "all resolutions" library with the resolution the plan does not include', async () => {
         await mount({resolutions: null, available_resolutions: ['360p', '480p', '720p']});
         await click(chip('360p'));
         await save();
-        expect(dialog()).toBeNull();
-        expect(patched()).toEqual([]);
-        expect(view.error).toBe('scale_videooptimizer.ladder_locked {"options":"1080p"}');
-
-        await click(chip('1080p'));
-        await save();
         await confirm();
-        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '480p,720p'}]);
+        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '480p,720p,1080p'}]);
     });
 
-    it('ticks all resolutions when the library lost its list meanwhile, so the locked ones can be unticked', async () => {
-        await mount({available_resolutions: ['360p', '480p', '720p']});
-        await click(chip('480p'));
-        stored[0].resolutions = null;
+    it('shows the message of a 400 from the API', async () => {
+        await mount();
+        await click(chip('360p'));
+        Requester.patch.mockRejectedValue({status: 400, json: () => Promise.resolve({message: 'Not included in your plan: 360p'})});
         await save();
-        expect(patched()).toEqual([]);
-        expect(view.error).toBe('scale_videooptimizer.ladder_locked {"options":"1080p"}');
-        expect(chip('1080p').getAttribute('aria-pressed')).toBe('true');
+        expect(view.error).toBe('Not included in your plan: 360p');
     });
 });

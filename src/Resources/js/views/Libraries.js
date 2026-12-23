@@ -374,24 +374,17 @@ class Libraries extends React.Component<*> {
                     fresh,
                     catalog: this.encodings,
                 });
-                // The form takes over the stored state, so it shows what a locked option refers to.
-                if (plan.keys) {
-                    this.loadedLadder = plan.stored;
-                    this.selectedCodecs = plan.keys.codecs;
-                    this.selectedResolutions = plan.keys.resolutions;
-                }
                 if (plan.error) {
                     this.saving = false;
-                    if (plan.error === 'locked') {
-                        this.error = translate('scale_videooptimizer.ladder_locked', {options: plan.options.join(', ')});
-                    } else {
-                        this.error = translate(plan.error === 'empty'
-                            ? 'scale_videooptimizer.ladder_empty_hint'
-                            : 'scale_videooptimizer.ladder_unreadable');
-                    }
+                    this.error = translate(plan.error === 'empty'
+                        ? 'scale_videooptimizer.ladder_empty_hint'
+                        : 'scale_videooptimizer.ladder_unreadable');
 
                     return;
                 }
+                this.loadedLadder = plan.stored;
+                this.selectedCodecs = plan.keys.codecs;
+                this.selectedResolutions = plan.keys.resolutions;
                 const options = plan.removed.slice().sort().join(', ');
                 if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
                     this.saving = false;

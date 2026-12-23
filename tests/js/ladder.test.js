@@ -57,10 +57,14 @@ describe('plan of a ladder change', () => {
         expect(plan.error).toBe('unreadable');
     });
 
-    it('refuses locked resolutions only for a library without a stored list', () => {
-        const input = {loaded, selected: {codecs: ['h264'], resolutions: ['720p']}, catalog};
-        const all = {codec: 'h264', resolutions: null, available_resolutions: ['480p']};
-        expect(planLadder({...input, loaded: {codecs: ['h264'], resolutions: ['480p', '720p', '1080p', '360p']}, fresh: all}).error).toBe('locked');
-        expect(planLadder({...input, fresh: {codec: 'h264', resolutions: '480p,720p', available_resolutions: ['480p']}}).error).toBeUndefined();
+    it('keeps a resolution the plan does not include when "all resolutions" is narrowed', () => {
+        const plan = planLadder({
+            loaded: {codecs: ['h264'], resolutions: ['360p', '480p', '720p', '1080p']},
+            selected: {codecs: ['h264'], resolutions: ['720p', '1080p']},
+            fresh: {codec: 'h264', resolutions: null, available_resolutions: ['720p']},
+            catalog,
+        });
+        expect(plan.payload).toEqual({resolutions: '720p,1080p'});
+        expect(plan.narrowsAll).toBe(true);
     });
 });

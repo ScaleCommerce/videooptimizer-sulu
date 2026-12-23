@@ -4,6 +4,10 @@ What existing installations have to do or check, newest version first. When you 
 your current version, starting with the oldest. Versions without a section need no action beyond the normal update. All
 changes: [CHANGELOG](CHANGELOG.md).
 
+## 2.4.7
+
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#61](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/61))
+
 ## 2.4.6
 
 - Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
