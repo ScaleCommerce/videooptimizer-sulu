@@ -4,6 +4,9 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- `UPGRADE.md`: what existing installations have to do, per version ([#60](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/60))
+
 ## [2.4.6] - 2026-12-23
 
 ### Upgrade
