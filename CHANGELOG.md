@@ -2,6 +2,16 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.5] - 2026-12-23
+
+### Upgrade
+- Update Sulu to 3.0.13 or later before updating this bundle: it now requires `sulu/sulu ^3.0.13`, every 3.0 release up to 3.0.12 has security advisories ([#57](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/57))
+- Sulu 3.0.13 answers the admin password reset with 501 until `TRUSTED_HOSTS` is configured: set it as described in Sulu's `UPGRADE-3.x.md` ([#57](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/57))
+- Sulu 3.0.13 requires `bin/adminconsole sulu:admin:update-build`: let it overwrite `package.json` but not `app.js`, answer `n` to the build, then run `bin/adminconsole scale:videooptimizer:install` (restores the removed `videooptimizer-sulu` dependency) and build with `cd assets/admin && npm install && npm run build` ([#57](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/57))
+
+### Changed
+- Minimum Sulu version raised to 3.0.13 (security advisories in 3.0.0–3.0.12; Composer 2.9+ refuses to install those versions); CI tests on 3.0.13 and the latest 3.0 ([#57](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/57))
+
 ## [2.4.4] - 2026-12-15
 
 ### Added
