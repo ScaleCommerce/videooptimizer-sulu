@@ -162,6 +162,7 @@ class ContentElementsTest extends TestCase
         $loader->addPath(\dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
         $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => false]);
         $twig->addExtension(new VideoOptimizerExtension('https://videooptimizer.eu', $resolver->reveal(), $settings->reveal(), null, 'https://api.videooptimizer.eu/api/v1', $provider->reveal()));
+        $twig->addFunction(new \Twig\TwigFunction('sulu_content_path', static fn (string $slug): string => '/de' . $slug));
 
         $html = $twig->render('@ScaleVideoOptimizer/blocks/vo_video_list.html.twig', ['block' => [], 'app' => (object) ['request' => Request::create('/videos')]]);
 
