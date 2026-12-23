@@ -8,11 +8,11 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
 
 ### Changed
-- Saving a library asks before removing codecs or resolutions and names them; a library without stored resolutions shows all of them as selected ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
+- Saving a library asks before removing codecs or resolutions and names them; a library without stored resolutions shows all of them as selected, and resolutions the plan does not include have to be unticked before it can be narrowed ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
 - README rewritten as an introduction, the reference moved to `docs/` ([#59](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/59))
 
 ### Fixed
-- Saving a library, even a rename, no longer sends codecs and resolutions that were not changed, which could delete renditions of all its videos ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
+- Saving a library, even a rename, no longer sends codecs and resolutions that were not changed, which could delete renditions of all its videos; the admin proxy rejects empty codec or resolution lists ([#58](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/58))
 
 ## [2.4.5] - 2026-12-23
 

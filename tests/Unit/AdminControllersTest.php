@@ -68,6 +68,24 @@ class AdminControllersTest extends TestCase
         self::assertSame('performance', $bodies[1]['encoding_quality']);
     }
 
+    public function testPatchRejectsAnEmptyOrNonStringLadderWithoutCallingTheApi(): void
+    {
+        $calls = 0;
+        $controller = new LibraryController($this->client(function () use (&$calls): MockResponse {
+            ++$calls;
+
+            return new MockResponse(json_encode(['data' => []], JSON_THROW_ON_ERROR));
+        }), $this->prophesize(VideoOptimizerEmbedResolver::class)->reveal());
+
+        foreach (['codec', 'resolutions'] as $field) {
+            foreach (['""', '"  "', '","', '" , ,"', 'null', '[]', '["h264"]', '1', 'false'] as $value) {
+                $response = $controller->patch(new Request(content: '{"' . $field . '":' . $value . '}'), 'lib-1');
+                self::assertSame(400, $response->getStatusCode(), $field . ' ' . $value);
+            }
+        }
+        self::assertSame(0, $calls);
+    }
+
     public function testInvalidEncodingQualityIsRejectedWithoutCallingTheApi(): void
     {
         $calls = 0;

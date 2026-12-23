@@ -98,6 +98,8 @@
     "scale_videooptimizer.ladder_empty_hint": "Wählen Sie mindestens einen Codec und eine Auflösung.",
     "scale_videooptimizer.ladder_removal_title": "Qualitäten löschen?",
     "scale_videooptimizer.ladder_removal_text": "Beim Speichern werden diese Qualitäten sofort bei allen Videos der Bibliothek gelöscht, auch bei bereits eingebundenen: {options}. Sie kommen erst zurück, wenn Sie sie erneut auswählen und die Videos neu verarbeiten.",
+    "scale_videooptimizer.ladder_removal_all_note": "Jede nicht ausgewählte Auflösung wird gelöscht, auch solche, die nicht mehr angeboten werden.",
+    "scale_videooptimizer.ladder_locked": "Ihr Tarif enthält diese Auflösungen nicht, deshalb können sie nicht gespeichert werden: {options}. Wählen Sie sie ab und speichern Sie erneut. Es wurde nichts gespeichert.",
     "scale_videooptimizer.ladder_removal_confirm": "Speichern und löschen",
     "scale_videooptimizer.ladder_unreadable": "Die aktuellen Einstellungen dieser Bibliothek konnten nicht gelesen werden. Es wurde nichts gespeichert.",
     "scale_videooptimizer.upload_file": "Datei hochladen",

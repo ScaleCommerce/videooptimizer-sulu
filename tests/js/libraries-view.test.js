@@ -131,4 +131,92 @@ describe('library form', () => {
         await save();
         expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '360p,480p,720p'}]);
     });
+
+    const confirm = async () => {
+        await click(dialog().querySelector('[data-dialog="confirm"]'));
+        await flush();
+    };
+
+    it('keeps an option somebody added while the dialog was open', async () => {
+        await mount();
+        await click(chip('480p'));
+        await save();
+        stored[0].resolutions = '480p,720p,1080p';
+        await confirm();
+        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '720p,1080p'}]);
+    });
+
+    it('asks again when what would be removed changed while the dialog was open', async () => {
+        await mount();
+        await click(chip('360p'));
+        await click(chip('480p'));
+        await click(chip('720p'));
+        await save();
+        expect(dialog().textContent).toContain('{"options":"480p, 720p"}');
+
+        stored[0].resolutions = '480p';
+        await confirm();
+        expect(patched()).toEqual([]);
+        expect(dialog().textContent).toContain('{"options":"480p"}');
+
+        await confirm();
+        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '360p'}]);
+    });
+
+    it('saves nothing when the library is gone or unreadable on confirm', async () => {
+        await mount();
+        await click(chip('480p'));
+        await save();
+        stored = [];
+        await confirm();
+        expect(patched()).toEqual([]);
+        expect(view.error).toBe('scale_videooptimizer.error_not_found');
+
+        stored = [{id: ID, name: 'Demo', description: '', codec: 'h264', resolutions: '480p,720p', media_managed: true}];
+        await save();
+        Requester.get.mockImplementation(() => Promise.reject(new Error('down')));
+        await confirm();
+        expect(patched()).toEqual([]);
+        expect(view.error).toContain('scale_videooptimizer.ladder_unreadable');
+    });
+
+    it('warns that narrowing "all resolutions" also deletes the ones no longer offered', async () => {
+        await mount({resolutions: null});
+        await click(chip('360p'));
+        await save();
+        expect(dialog().textContent).toContain('scale_videooptimizer.ladder_removal_all_note');
+        await confirm();
+        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '480p,720p,1080p'}]);
+    });
+
+    it('has no such sentence for a stored list', async () => {
+        await mount();
+        await click(chip('480p'));
+        await save();
+        expect(dialog().textContent).not.toContain('ladder_removal_all_note');
+    });
+
+    it('names the locked resolutions of an "all resolutions" library instead of sending them', async () => {
+        await mount({resolutions: null, available_resolutions: ['360p', '480p', '720p']});
+        await click(chip('360p'));
+        await save();
+        expect(dialog()).toBeNull();
+        expect(patched()).toEqual([]);
+        expect(view.error).toBe('scale_videooptimizer.ladder_locked {"options":"1080p"}');
+
+        await click(chip('1080p'));
+        await save();
+        await confirm();
+        expect(patched()).toEqual([{name: 'Demo', description: '', resolutions: '480p,720p'}]);
+    });
+
+    it('ticks all resolutions when the library lost its list meanwhile, so the locked ones can be unticked', async () => {
+        await mount({available_resolutions: ['360p', '480p', '720p']});
+        await click(chip('480p'));
+        stored[0].resolutions = null;
+        await save();
+        expect(patched()).toEqual([]);
+        expect(view.error).toBe('scale_videooptimizer.ladder_locked {"options":"1080p"}');
+        expect(chip('1080p').getAttribute('aria-pressed')).toBe('true');
+    });
 });

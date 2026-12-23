@@ -83,9 +83,10 @@ new admin labels show their raw translation key.
 ## Uninstalling
 
 ```bash
-bin/adminconsole scale:videooptimizer:uninstall   # add --force to skip the drop-table confirmation
+bin/adminconsole scale:videooptimizer:uninstall   # add --force to skip both drop-table confirmations
 ```
 
-Removes the route import and admin-JS wiring and drops the `vo_settings` table (which holds the
-encrypted token, so it asks for confirmation first; `--dry-run` previews). Afterwards remove the bundle
-from `config/bundles.php` and run `composer remove scalecommerce/videooptimizer-sulu`.
+Removes the admin and website route imports and the admin-JS wiring, and drops two tables, each after its own
+confirmation: `vo_settings` (encrypted API token and settings) and `vo_webhook` (encrypted webhook signing secret).
+`--dry-run` previews. Afterwards remove the bundle from `config/bundles.php`, run
+`composer remove scalecommerce/videooptimizer-sulu` and rebuild the admin.

@@ -55,7 +55,8 @@ class Libraries extends React.Component<*> {
     @observable selectedResolutions = [];
     // The ladder the edit form was filled with: only what differs from it is a change of the user.
     @observable loadedLadder = {codecs: [], resolutions: []};
-    // A save that removes options and waits for the confirmation: {id, payload, options, qualityChanged}.
+    // A save that removes options and waits for the confirmation: {id, payload, options, narrowsAll, qualityChanged}.
+    // `payload` is without the ladder: that is planned again on confirm, from the library as stored then.
     @observable removal = null;
     @observable formQuality = 'performance';
     @observable saving = false;
@@ -347,7 +348,12 @@ class Libraries extends React.Component<*> {
             return;
         }
 
-        // Compare with the stored state first: others may have changed the library meanwhile.
+        this.saveLadder(id, payload, qualityChanged);
+    };
+
+    // Compares with the stored state first: others may have changed the library meanwhile. `confirmed` is the
+    // removal the editor agreed to; anything else that would be removed is asked again.
+    saveLadder(id: ?string, payload: Object, qualityChanged: boolean, confirmed: ?Object = null) {
         getLibraries()
             .then(action((libraries) => {
                 if (this.activeId !== id) {
@@ -368,31 +374,38 @@ class Libraries extends React.Component<*> {
                     fresh,
                     catalog: this.encodings,
                 });
+                // The form takes over the stored state, so it shows what a locked option refers to.
+                if (plan.keys) {
+                    this.loadedLadder = plan.stored;
+                    this.selectedCodecs = plan.keys.codecs;
+                    this.selectedResolutions = plan.keys.resolutions;
+                }
                 if (plan.error) {
                     this.saving = false;
-                    this.error = translate(plan.error === 'empty'
-                        ? 'scale_videooptimizer.ladder_empty_hint'
-                        : 'scale_videooptimizer.ladder_unreadable');
+                    if (plan.error === 'locked') {
+                        this.error = translate('scale_videooptimizer.ladder_locked', {options: plan.options.join(', ')});
+                    } else {
+                        this.error = translate(plan.error === 'empty'
+                            ? 'scale_videooptimizer.ladder_empty_hint'
+                            : 'scale_videooptimizer.ladder_unreadable');
+                    }
 
                     return;
                 }
-                this.loadedLadder = plan.stored;
-                this.selectedCodecs = plan.keys.codecs;
-                this.selectedResolutions = plan.keys.resolutions;
-                Object.assign(payload, plan.payload);
-                if (plan.removed.length) {
+                const options = plan.removed.slice().sort().join(', ');
+                if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
                     this.saving = false;
-                    this.removal = {id, payload, options: plan.removed.join(', '), qualityChanged};
+                    this.removal = {id, payload, options, narrowsAll: plan.narrowsAll, qualityChanged};
 
                     return;
                 }
-                this.update(id, payload, qualityChanged);
+                this.update(id, Object.assign({}, payload, plan.payload), qualityChanged);
             }))
             .catch(action((e) => {
                 this.saving = false;
                 this.error = translate('scale_videooptimizer.ladder_unreadable') + ' ' + (e.message || String(e));
             }));
-    };
+    }
 
     @action update(id: ?string, payload: Object, qualityChanged: boolean) {
         this.saving = true;
@@ -408,9 +421,11 @@ class Libraries extends React.Component<*> {
     }
 
     @action confirmRemoval = () => {
-        const {id, payload, qualityChanged} = this.removal;
+        const {id, payload, options, narrowsAll, qualityChanged} = this.removal;
         this.removal = null;
-        this.update(id, payload, qualityChanged);
+        this.saving = true;
+        this.error = null;
+        this.saveLadder(id, payload, qualityChanged, {options, narrowsAll});
     };
 
     @action cancelRemoval = () => { this.removal = null; };
@@ -688,6 +703,9 @@ class Libraries extends React.Component<*> {
                 >
                     {this.removal
                         ? translate('scale_videooptimizer.ladder_removal_text', {options: this.removal.options})
+                        : null}
+                    {this.removal && this.removal.narrowsAll
+                        ? ' ' + translate('scale_videooptimizer.ladder_removal_all_note')
                         : null}
                 </Dialog>
 

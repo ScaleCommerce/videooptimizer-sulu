@@ -40,7 +40,7 @@ class LibraryController
     public function patch(Request $request, string $id): JsonResponse
     {
         $payload = $this->payload($request);
-        if (null !== $invalid = $this->validateEncodingQuality($payload)) {
+        if (null !== $invalid = $this->validateEncodingQuality($payload) ?? $this->validateLadder($payload)) {
             return $invalid;
         }
 
@@ -127,6 +127,22 @@ class LibraryController
         foreach ($uuids as $uuid) {
             $this->embedResolver?->forget($uuid);
         }
+    }
+
+    /**
+     * An update replaces the list as a whole: an empty one would mean "default codec" or "all resolutions".
+     *
+     * @param array<string, mixed> $payload
+     */
+    private function validateLadder(array $payload): ?JsonResponse
+    {
+        foreach (['codec', 'resolutions'] as $field) {
+            if (\array_key_exists($field, $payload) && (!\is_string($payload[$field]) || '' === trim($payload[$field], ", \t\n\r"))) {
+                return new JsonResponse(['message' => $field . ' must be a non-empty comma-separated list.'], 400);
+            }
+        }
+
+        return null;
     }
 
     /**

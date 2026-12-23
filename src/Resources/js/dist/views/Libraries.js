@@ -35,6 +35,7 @@ require("core-js/modules/es.array.join.js");
 require("core-js/modules/es.array.map.js");
 require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.array.some.js");
+require("core-js/modules/es.array.sort.js");
 require("core-js/modules/es.date.to-string.js");
 require("core-js/modules/es.function.bind.js");
 require("core-js/modules/es.function.name.js");
@@ -125,7 +126,8 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
     _initializerDefineProperty(_this, "selectedResolutions", _descriptor7, _this);
     // The ladder the edit form was filled with: only what differs from it is a change of the user.
     _initializerDefineProperty(_this, "loadedLadder", _descriptor8, _this);
-    // A save that removes options and waits for the confirmation: {id, payload, options, qualityChanged}.
+    // A save that removes options and waits for the confirmation: {id, payload, options, narrowsAll, qualityChanged}.
+    // `payload` is without the ladder: that is planned again on confirm, from the library as stored then.
     _initializerDefineProperty(_this, "removal", _descriptor9, _this);
     _initializerDefineProperty(_this, "formQuality", _descriptor0, _this);
     _initializerDefineProperty(_this, "saving", _descriptor1, _this);
@@ -353,19 +355,87 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
       }));
     }
   }, {
-    key: "update",
-    value: function update(id, payload, qualityChanged) {
+    key: "saveLadder",
+    value:
+    // Compares with the stored state first: others may have changed the library meanwhile. `confirmed` is the
+    // removal the editor agreed to; anything else that would be removed is asked again.
+    function saveLadder(id, payload, qualityChanged) {
       var _this6 = this;
-      this.saving = true;
-      (0, _api.updateLibrary)(id, payload).then((0, _mobx.action)(function () {
-        _this6.saving = false;
-        if (qualityChanged) {
-          _this6.forceReprocessSuggestedFor = id;
+      var confirmed = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : null;
+      (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
+        if (_this6.activeId !== id) {
+          _this6.saving = false;
+          return;
         }
-        _this6.reload(id, (0, _utils.translate)('scale_videooptimizer.library_saved'));
+        var fresh = libraries.find(function (library) {
+          return library.id === id;
+        });
+        if (!fresh) {
+          _this6.saving = false;
+          _this6.error = (0, _utils.translate)('scale_videooptimizer.error_not_found');
+          return;
+        }
+        var plan = (0, _ladder.planLadder)({
+          loaded: {
+            codecs: _this6.loadedLadder.codecs.slice(),
+            resolutions: _this6.loadedLadder.resolutions.slice()
+          },
+          selected: {
+            codecs: _this6.selectedCodecs.slice(),
+            resolutions: _this6.selectedResolutions.slice()
+          },
+          fresh: fresh,
+          catalog: _this6.encodings
+        });
+        // The form takes over the stored state, so it shows what a locked option refers to.
+        if (plan.keys) {
+          _this6.loadedLadder = plan.stored;
+          _this6.selectedCodecs = plan.keys.codecs;
+          _this6.selectedResolutions = plan.keys.resolutions;
+        }
+        if (plan.error) {
+          _this6.saving = false;
+          if (plan.error === 'locked') {
+            _this6.error = (0, _utils.translate)('scale_videooptimizer.ladder_locked', {
+              options: plan.options.join(', ')
+            });
+          } else {
+            _this6.error = (0, _utils.translate)(plan.error === 'empty' ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_unreadable');
+          }
+          return;
+        }
+        var options = plan.removed.slice().sort().join(', ');
+        if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
+          _this6.saving = false;
+          _this6.removal = {
+            id: id,
+            payload: payload,
+            options: options,
+            narrowsAll: plan.narrowsAll,
+            qualityChanged: qualityChanged
+          };
+          return;
+        }
+        _this6.update(id, Object.assign({}, payload, plan.payload), qualityChanged);
       }))["catch"]((0, _mobx.action)(function (e) {
         _this6.saving = false;
-        _this6.error = e.message || String(e);
+        _this6.error = (0, _utils.translate)('scale_videooptimizer.ladder_unreadable') + ' ' + (e.message || String(e));
+      }));
+    }
+  }, {
+    key: "update",
+    value: function update(id, payload, qualityChanged) {
+      var _this7 = this;
+      this.saving = true;
+      (0, _api.updateLibrary)(id, payload).then((0, _mobx.action)(function () {
+        _this7.saving = false;
+        if (qualityChanged) {
+          _this7.forceReprocessSuggestedFor = id;
+        }
+        _this7.reload(id, (0, _utils.translate)('scale_videooptimizer.library_saved'));
+      }))["catch"]((0, _mobx.action)(function (e) {
+        _this7.saving = false;
+        _this7.error = e.message || String(e);
       }));
     }
   }, {
@@ -574,7 +644,7 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         onCancel: this.cancelRemoval
       }, this.removal ? (0, _utils.translate)('scale_videooptimizer.ladder_removal_text', {
         options: this.removal.options
-      }) : null), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
+      }) : null, this.removal && this.removal.narrowsAll ? ' ' + (0, _utils.translate)('scale_videooptimizer.ladder_removal_all_note') : null), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         open: !!this.reprocessId,
         title: (0, _utils.translate)('scale_videooptimizer.reprocess'),
         confirmText: (0, _utils.translate)('scale_videooptimizer.reprocess'),
@@ -741,25 +811,25 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this7 = this;
+    var _this8 = this;
     return function () {
-      _this7.loading = true;
-      _this7.loadFailed = false;
-      _this7.error = null;
+      _this8.loading = true;
+      _this8.loadFailed = false;
+      _this8.error = null;
       (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
-        _this7.libraries = libraries;
-        _this7.loading = false;
-        _this7.fillForm();
+        _this8.libraries = libraries;
+        _this8.loading = false;
+        _this8.fillForm();
       }))["catch"]((0, _mobx.action)(function (e) {
-        _this7.loading = false;
-        _this7.loadFailed = true;
-        _this7.error = 428 === e.status ? (0, _utils.translate)('scale_videooptimizer.not_configured') : e.message || String(e);
+        _this8.loading = false;
+        _this8.loadFailed = true;
+        _this8.error = 428 === e.status ? (0, _utils.translate)('scale_videooptimizer.not_configured') : e.message || String(e);
       }));
 
       // Best-effort: the ladder pickers still work from stored keys if this fails.
       (0, _api.getEncodings)().then((0, _mobx.action)(function (encodings) {
-        _this7.encodings = encodings;
-        _this7.selectAllResolutions();
+        _this8.encodings = encodings;
+        _this8.selectAllResolutions();
       }))["catch"](function () {});
     };
   }
@@ -768,9 +838,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this8 = this;
+    var _this9 = this;
     return function (id) {
-      _this8.activeBox.set(String(id));
+      _this9.activeBox.set(String(id));
     };
   }
 }), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "startCreate", [_mobx.action], {
@@ -778,9 +848,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this9 = this;
+    var _this0 = this;
     return function () {
-      _this9.activeBox.set(CREATE_ID);
+      _this0.activeBox.set(CREATE_ID);
     };
   }
 }), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "closeCockpit", [_mobx.action], {
@@ -788,9 +858,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this0 = this;
+    var _this1 = this;
     return function () {
-      _this0.activeBox.set(undefined);
+      _this1.activeBox.set(undefined);
     };
   }
 }), _applyDecoratedDescriptor(_class2.prototype, "fillForm", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "fillForm"), _class2.prototype), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "handleNameChange", [_mobx.action], {
@@ -798,9 +868,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this1 = this;
+    var _this10 = this;
     return function (value) {
-      _this1.formName = value || '';
+      _this10.formName = value || '';
     };
   }
 }), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "handleDescriptionChange", [_mobx.action], {
@@ -808,9 +878,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this10 = this;
+    var _this11 = this;
     return function (value) {
-      _this10.formDescription = value || '';
+      _this11.formDescription = value || '';
     };
   }
 }), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "handleQualityChange", [_mobx.action], {
@@ -818,9 +888,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this11 = this;
+    var _this12 = this;
     return function (value) {
-      _this11.formQuality = value;
+      _this12.formQuality = value;
     };
   }
 }), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "toggleCodec", [_mobx.action], {
@@ -828,11 +898,11 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this12 = this;
+    var _this13 = this;
     return function (key) {
-      _this12.selectedCodecs = _this12.selectedCodecs.includes(key) ? _this12.selectedCodecs.filter(function (k) {
+      _this13.selectedCodecs = _this13.selectedCodecs.includes(key) ? _this13.selectedCodecs.filter(function (k) {
         return k !== key;
-      }) : [].concat(_toConsumableArray(_this12.selectedCodecs), [key]);
+      }) : [].concat(_toConsumableArray(_this13.selectedCodecs), [key]);
     };
   }
 }), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "toggleResolution", [_mobx.action], {
@@ -840,11 +910,11 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this13 = this;
+    var _this14 = this;
     return function (key) {
-      _this13.selectedResolutions = _this13.selectedResolutions.includes(key) ? _this13.selectedResolutions.filter(function (k) {
+      _this14.selectedResolutions = _this14.selectedResolutions.includes(key) ? _this14.selectedResolutions.filter(function (k) {
         return k !== key;
-      }) : [].concat(_toConsumableArray(_this13.selectedResolutions), [key]);
+      }) : [].concat(_toConsumableArray(_this14.selectedResolutions), [key]);
     };
   }
 }), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
@@ -852,28 +922,28 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this14 = this;
+    var _this15 = this;
     return function () {
-      var name = _this14.formName.trim();
+      var name = _this15.formName.trim();
       if (!name) {
         return;
       }
-      _this14.saving = true;
-      _this14.error = null;
-      if (_this14.activeId === CREATE_ID) {
+      _this15.saving = true;
+      _this15.error = null;
+      if (_this15.activeId === CREATE_ID) {
         var _payload = {
           name: name
         };
-        var description = _this14.formDescription.trim();
-        var codec = _this14.ladderValue('codecs', _this14.selectedCodecs);
-        var resolutions = _this14.ladderValue('resolutions', _this14.selectedResolutions);
+        var description = _this15.formDescription.trim();
+        var codec = _this15.ladderValue('codecs', _this15.selectedCodecs);
+        var resolutions = _this15.ladderValue('resolutions', _this15.selectedResolutions);
         // Omit empty optionals on create so we don't overwrite server defaults.
         if (description) {
           _payload.description = description;
         }
         // New libraries start with the API default (performance); only send a deliberate choice.
-        if (_this14.formQuality !== 'performance') {
-          _payload.encoding_quality = _this14.formQuality;
+        if (_this15.formQuality !== 'performance') {
+          _payload.encoding_quality = _this15.formQuality;
         }
         if (codec) {
           _payload.codec = codec;
@@ -882,86 +952,36 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
           _payload.resolutions = resolutions;
         }
         (0, _api.createLibrary)(_payload).then((0, _mobx.action)(function (created) {
-          _this14.saving = false;
-          _this14.reload(created && created.id, (0, _utils.translate)('scale_videooptimizer.library_created'));
+          _this15.saving = false;
+          _this15.reload(created && created.id, (0, _utils.translate)('scale_videooptimizer.library_created'));
         }))["catch"]((0, _mobx.action)(function (e) {
-          _this14.saving = false;
-          _this14.error = e.message || String(e);
+          _this15.saving = false;
+          _this15.error = e.message || String(e);
         }));
         return;
       }
-      if (_this14.ladderEmpty()) {
-        _this14.saving = false;
+      if (_this15.ladderEmpty()) {
+        _this15.saving = false;
         return;
       }
 
       // Edit: always send name/description (empty clears).
-      var id = _this14.activeId;
+      var id = _this15.activeId;
       var payload = {
         name: name,
-        description: _this14.formDescription.trim()
+        description: _this15.formDescription.trim()
       };
-      var qualityChanged = _this14.mediaManaged && _this14.qualityChanged();
+      var qualityChanged = _this15.mediaManaged && _this15.qualityChanged();
       // Only send the quality when the user changed it, never the displayed fallback value.
       if (qualityChanged) {
-        payload.encoding_quality = _this14.formQuality;
+        payload.encoding_quality = _this15.formQuality;
       }
       // Codec and resolutions are only sent when changed here (never for a delivery-only library).
-      if (!_this14.ladderChanged()) {
-        _this14.update(id, payload, qualityChanged);
+      if (!_this15.ladderChanged()) {
+        _this15.update(id, payload, qualityChanged);
         return;
       }
-
-      // Compare with the stored state first: others may have changed the library meanwhile.
-      (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
-        if (_this14.activeId !== id) {
-          _this14.saving = false;
-          return;
-        }
-        var fresh = libraries.find(function (library) {
-          return library.id === id;
-        });
-        if (!fresh) {
-          _this14.saving = false;
-          _this14.error = (0, _utils.translate)('scale_videooptimizer.error_not_found');
-          return;
-        }
-        var plan = (0, _ladder.planLadder)({
-          loaded: {
-            codecs: _this14.loadedLadder.codecs.slice(),
-            resolutions: _this14.loadedLadder.resolutions.slice()
-          },
-          selected: {
-            codecs: _this14.selectedCodecs.slice(),
-            resolutions: _this14.selectedResolutions.slice()
-          },
-          fresh: fresh,
-          catalog: _this14.encodings
-        });
-        if (plan.error) {
-          _this14.saving = false;
-          _this14.error = (0, _utils.translate)(plan.error === 'empty' ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_unreadable');
-          return;
-        }
-        _this14.loadedLadder = plan.stored;
-        _this14.selectedCodecs = plan.keys.codecs;
-        _this14.selectedResolutions = plan.keys.resolutions;
-        Object.assign(payload, plan.payload);
-        if (plan.removed.length) {
-          _this14.saving = false;
-          _this14.removal = {
-            id: id,
-            payload: payload,
-            options: plan.removed.join(', '),
-            qualityChanged: qualityChanged
-          };
-          return;
-        }
-        _this14.update(id, payload, qualityChanged);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        _this14.saving = false;
-        _this14.error = (0, _utils.translate)('scale_videooptimizer.ladder_unreadable') + ' ' + (e.message || String(e));
-      }));
+      _this15.saveLadder(id, payload, qualityChanged);
     };
   }
 }), _applyDecoratedDescriptor(_class2.prototype, "update", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "update"), _class2.prototype), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "confirmRemoval", [_mobx.action], {
@@ -969,14 +989,21 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this15 = this;
+    var _this16 = this;
     return function () {
-      var _this15$removal = _this15.removal,
-        id = _this15$removal.id,
-        payload = _this15$removal.payload,
-        qualityChanged = _this15$removal.qualityChanged;
-      _this15.removal = null;
-      _this15.update(id, payload, qualityChanged);
+      var _this16$removal = _this16.removal,
+        id = _this16$removal.id,
+        payload = _this16$removal.payload,
+        options = _this16$removal.options,
+        narrowsAll = _this16$removal.narrowsAll,
+        qualityChanged = _this16$removal.qualityChanged;
+      _this16.removal = null;
+      _this16.saving = true;
+      _this16.error = null;
+      _this16.saveLadder(id, payload, qualityChanged, {
+        options: options,
+        narrowsAll: narrowsAll
+      });
     };
   }
 }), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "cancelRemoval", [_mobx.action], {
@@ -984,9 +1011,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this16 = this;
+    var _this17 = this;
     return function () {
-      _this16.removal = null;
+      _this17.removal = null;
     };
   }
 }), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
@@ -994,10 +1021,10 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this17 = this;
+    var _this18 = this;
     return function () {
-      _this17.deleteId = _this17.activeId;
-      _this17.error = null;
+      _this18.deleteId = _this18.activeId;
+      _this18.error = null;
     };
   }
 }), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
@@ -1005,9 +1032,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this18 = this;
+    var _this19 = this;
     return function () {
-      _this18.deleteId = null;
+      _this19.deleteId = null;
     };
   }
 }), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.action], {
@@ -1015,18 +1042,18 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this19 = this;
+    var _this20 = this;
     return function () {
-      var id = _this19.deleteId;
-      _this19.deleting = true;
+      var id = _this20.deleteId;
+      _this20.deleting = true;
       (0, _api.deleteLibrary)(id).then((0, _mobx.action)(function () {
-        _this19.deleting = false;
-        _this19.deleteId = null;
-        _this19.reload(null);
+        _this20.deleting = false;
+        _this20.deleteId = null;
+        _this20.reload(null);
       }))["catch"]((0, _mobx.action)(function (e) {
-        _this19.deleting = false;
-        _this19.deleteId = null;
-        _this19.error = e.message || String(e);
+        _this20.deleting = false;
+        _this20.deleteId = null;
+        _this20.error = e.message || String(e);
       }));
     };
   }
@@ -1035,12 +1062,12 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this20 = this;
+    var _this21 = this;
     return function () {
-      _this20.reprocessId = _this20.activeId;
-      _this20.forceReprocess = _this20.forceReprocessSuggestedFor === _this20.activeId;
-      _this20.success = null;
-      _this20.error = null;
+      _this21.reprocessId = _this21.activeId;
+      _this21.forceReprocess = _this21.forceReprocessSuggestedFor === _this21.activeId;
+      _this21.success = null;
+      _this21.error = null;
     };
   }
 }), _descriptor35 = _applyDecoratedDescriptor(_class2.prototype, "setForceReprocess", [_mobx.action], {
@@ -1048,9 +1075,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this21 = this;
+    var _this22 = this;
     return function (checked) {
-      _this21.forceReprocess = !!checked;
+      _this22.forceReprocess = !!checked;
     };
   }
 }), _descriptor36 = _applyDecoratedDescriptor(_class2.prototype, "cancelReprocess", [_mobx.action], {
@@ -1058,9 +1085,9 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this22 = this;
+    var _this23 = this;
     return function () {
-      _this22.reprocessId = null;
+      _this23.reprocessId = null;
     };
   }
 }), _descriptor37 = _applyDecoratedDescriptor(_class2.prototype, "confirmReprocess", [_mobx.action], {
@@ -1068,23 +1095,23 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this23 = this;
+    var _this24 = this;
     return function () {
-      var id = _this23.reprocessId;
-      _this23.reprocessing = true;
-      (0, _api.reprocessLibrary)(id, _this23.forceReprocess).then((0, _mobx.action)(function (result) {
-        if (_this23.forceReprocess) {
-          _this23.forceReprocessSuggestedFor = null;
+      var id = _this24.reprocessId;
+      _this24.reprocessing = true;
+      (0, _api.reprocessLibrary)(id, _this24.forceReprocess).then((0, _mobx.action)(function (result) {
+        if (_this24.forceReprocess) {
+          _this24.forceReprocessSuggestedFor = null;
         }
-        _this23.reprocessing = false;
-        _this23.reprocessId = null;
-        _this23.success = (0, _utils.translate)('scale_videooptimizer.reprocess_queued', {
+        _this24.reprocessing = false;
+        _this24.reprocessId = null;
+        _this24.success = (0, _utils.translate)('scale_videooptimizer.reprocess_queued', {
           count: result && result.queued || 0
         });
       }))["catch"]((0, _mobx.action)(function (e) {
-        _this23.reprocessing = false;
-        _this23.reprocessId = null;
-        _this23.error = e.message || String(e);
+        _this24.reprocessing = false;
+        _this24.reprocessId = null;
+        _this24.error = e.message || String(e);
       }));
     };
   }
@@ -1093,10 +1120,10 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   enumerable: true,
   writable: true,
   initializer: function initializer() {
-    var _this24 = this;
+    var _this25 = this;
     return function () {
-      _this24.error = null;
-      _this24.success = null;
+      _this25.error = null;
+      _this25.success = null;
     };
   }
 }), _class2)) || _class; // Sulu toolbar: "Add library" in the list; Back, Save, Delete and Reprocess in a library, like a core form view.

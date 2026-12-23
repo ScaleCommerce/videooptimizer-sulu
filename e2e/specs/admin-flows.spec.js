@@ -26,13 +26,13 @@ test('library: removing a resolution asks first, cancel keeps the form', async (
     await openAdmin(page, '/videooptimizer/libraries?library=' + IDS.library);
     const chip = page.getByRole('button', {name: '480p', exact: true});
     await chip.click();
-    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    await page.getByRole('button', {name: /Save$/}).click();
     await expect(page.getByText('Delete qualities?')).toBeVisible();
     await page.getByRole('button', {name: 'Cancel'}).click();
     await expect(chip).toHaveAttribute('aria-pressed', 'false');
     expect((await fakeState(request)).libraryPatches).toEqual([]);
 
-    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    await page.getByRole('button', {name: /Save$/}).click();
     await page.getByRole('button', {name: 'Save and delete'}).click();
     await expect(page.getByText('Library saved.').first()).toBeVisible();
     expect((await fakeState(request)).libraryPatches).toEqual([{name: 'E2E Library', description: '', resolutions: '720p'}]);

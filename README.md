@@ -122,9 +122,10 @@ bin/console cache:clear
 Read the "Upgrade" lines of the [CHANGELOG](CHANGELOG.md) first and hard-reload the admin afterwards
 (`Cmd+Shift+R` / `Ctrl+Shift+R`).
 
-`bin/adminconsole scale:videooptimizer:uninstall` removes the route and admin wiring and drops the settings table with
-the token (it asks first). Then remove the bundle from `config/bundles.php` and run
-`composer remove scalecommerce/videooptimizer-sulu`. Your videos stay in your VideoOptimizer account.
+`bin/adminconsole scale:videooptimizer:uninstall` removes the admin and website routes and the admin wiring, and drops
+the settings table (API token) and the webhook table (signing secret), asking before each. Then remove the bundle from
+`config/bundles.php`, run `composer remove scalecommerce/videooptimizer-sulu` and rebuild the admin. Your videos stay
+in your VideoOptimizer account.
 
 ## Contributing
 

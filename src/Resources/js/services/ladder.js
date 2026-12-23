@@ -37,10 +37,28 @@ export function mergeKeys(loaded: Array<string>, fresh: Array<string>, selected:
     ];
 }
 
+function labelOf(catalog: Object, group: string, key: string): string {
+    const option = (catalog[group] || []).find((o) => o.key === key);
+
+    return (option && option.label) || key;
+}
+
+// The library's own list decides what the plan includes; without it the organization-wide flag.
+function isIncluded(library: Object, catalog: Object, key: string): boolean {
+    const allowed = library.available_resolutions;
+    if (Array.isArray(allowed) && allowed.length) {
+        return allowed.includes(key);
+    }
+    const option = (catalog.resolutions || []).find((o) => o.key === key);
+
+    return !option || !!option.available;
+}
+
 // loaded/selected: {codecs, resolutions} as loaded into and as shown by the form; fresh: the library as stored now.
-// Returns {error: 'empty' | 'unreadable'} or {payload, removed, keys, stored}.
+// Returns {error: 'empty' | 'unreadable'}, {error: 'locked', options, keys, stored} or
+// {payload, removed, narrowsAll, keys, stored}.
 export function planLadder({loaded, selected, fresh, catalog}: Object): Object {
-    const plan = {payload: {}, removed: [], keys: {}, stored: {}};
+    const plan = {payload: {}, removed: [], narrowsAll: false, keys: {}, stored: {}};
     const groups = Object.keys(GROUPS);
     for (let i = 0; i < groups.length; i++) {
         const group = groups[i];
@@ -61,12 +79,23 @@ export function planLadder({loaded, selected, fresh, catalog}: Object): Object {
         plan.keys[group] = keys;
         if (!sameKeys(keys, stored)) {
             plan.payload[GROUPS[group]] = joinKeys(catalog[group], keys);
-            plan.removed.push(...stored.filter((key) => !keys.includes(key)).map((key) => {
-                const option = (catalog[group] || []).find((o) => o.key === key);
-
-                return (option && option.label) || key;
-            }));
+            plan.removed.push(...stored.filter((key) => !keys.includes(key)).map((key) => labelOf(catalog, group, key)));
         }
+    }
+
+    // Without a stored list nothing counts as stored: the API refuses every option the plan does not include,
+    // and narrowing deletes whatever is not listed, also resolutions the catalog no longer offers.
+    if (plan.payload.resolutions !== undefined && splitKeys(fresh.resolutions).length === 0) {
+        const locked = plan.keys.resolutions.filter((key) => !isIncluded(fresh, catalog, key));
+        if (locked.length) {
+            return {
+                error: 'locked',
+                options: locked.map((key) => labelOf(catalog, 'resolutions', key)),
+                keys: plan.keys,
+                stored: plan.stored,
+            };
+        }
+        plan.narrowsAll = true;
     }
 
     return plan;
