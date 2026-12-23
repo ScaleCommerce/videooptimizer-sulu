@@ -18,6 +18,7 @@ import {
 import {can} from '../services/permissions';
 import {replaceRoute} from '../services/routing';
 import {formatBytes} from '../services/format';
+import {joinKeys, planLadder, sameKeys, splitKeys, storedKeys} from '../services/ladder';
 import {userLocale} from '../services/locale';
 import SavingsSummary from '../components/SavingsSummary';
 import Feedback from '../components/Feedback';
@@ -25,15 +26,6 @@ import ApiNotice from '../components/ApiNotice';
 import FormField from '../components/FormField';
 
 const CREATE_ID = '__new__';
-
-// Splits a stored comma-separated ladder ("h264,h265") into a trimmed key array.
-function splitKeys(value: ?string): Array<string> {
-    if (!value) {
-        return [];
-    }
-
-    return value.split(',').map((key) => key.trim()).filter(Boolean);
-}
 
 function formatDate(value: ?string): string {
     if (!value) {
@@ -61,6 +53,11 @@ class Libraries extends React.Component<*> {
     @observable formDescription = '';
     @observable selectedCodecs = [];
     @observable selectedResolutions = [];
+    // The ladder the edit form was filled with: only what differs from it is a change of the user.
+    @observable loadedLadder = {codecs: [], resolutions: []};
+    // A save that removes options and waits for the confirmation: {id, payload, options, narrowsAll, qualityChanged}.
+    // `payload` is without the ladder: that is planned again on confirm, from the library as stored then.
+    @observable removal = null;
     @observable formQuality = 'performance';
     @observable saving = false;
 
@@ -133,7 +130,10 @@ class Libraries extends React.Component<*> {
 
         // Best-effort: the ladder pickers still work from stored keys if this fails.
         getEncodings()
-            .then(action((encodings) => { this.encodings = encodings; }))
+            .then(action((encodings) => {
+                this.encodings = encodings;
+                this.selectAllResolutions();
+            }))
             .catch(() => {});
     }
 
@@ -152,6 +152,16 @@ class Libraries extends React.Component<*> {
         return !library || library.media_managed !== false;
     }
 
+    // A library without stored resolutions has all of them: tick them once the options are known.
+    @action selectAllResolutions() {
+        const library = this.activeLibrary;
+        if (library && !splitKeys(library.resolutions).length && !this.selectedResolutions.length) {
+            const all = storedKeys(library, 'resolutions', this.encodings);
+            this.selectedResolutions = all;
+            this.loadedLadder = {codecs: this.loadedLadder.codecs, resolutions: all};
+        }
+    }
+
     // Opening a library or the create form only changes the URL; the reaction fills the form.
     @action selectLibrary = (id: string | number) => {
         this.activeBox.set(String(id));
@@ -168,6 +178,7 @@ class Libraries extends React.Component<*> {
     // Fills the form from the library named by the URL (an unknown id falls back to the list).
     @action fillForm(keepFeedback: boolean = false) {
         const id = this.activeBox.get();
+        this.removal = null;
         if (!keepFeedback) {
             this.success = null;
             this.error = null;
@@ -197,8 +208,9 @@ class Libraries extends React.Component<*> {
         }
         this.formName = library.name || '';
         this.formDescription = library.description || '';
-        this.selectedCodecs = splitKeys(library.codec);
-        this.selectedResolutions = splitKeys(library.resolutions);
+        this.selectedCodecs = storedKeys(library, 'codecs', this.encodings);
+        this.selectedResolutions = storedKeys(library, 'resolutions', this.encodings);
+        this.loadedLadder = {codecs: this.selectedCodecs.slice(), resolutions: this.selectedResolutions.slice()};
         this.formQuality = library.encoding_quality || 'performance';
     }
 
@@ -226,25 +238,28 @@ class Libraries extends React.Component<*> {
             : [...this.selectedResolutions, key];
     };
 
-    // Joins the selected keys in the canonical option order (so the ladder stays meaningful
-    // regardless of click order); unknown stored keys are appended in their original order.
+    // The API's comma-separated form of the selected keys, in the catalog order.
     ladderValue(group: string, selected: Array<string>): string {
-        const order = (this.encodings[group] || []).map((option) => option.key);
-        const inOrder = order.filter((key) => selected.includes(key));
-        const extras = selected.filter((key) => !order.includes(key));
-
-        return [...inOrder, ...extras].join(',');
+        return joinKeys(this.encodings[group], selected.slice());
     }
 
-    // True when the in-form ladder differs from the saved library — a reprocess is then needed.
-    ladderChanged(): boolean {
-        const library = this.activeLibrary;
-        if (!library) {
-            return false;
-        }
+    groupChanged(group: 'codecs' | 'resolutions'): boolean {
+        const selected = group === 'codecs' ? this.selectedCodecs : this.selectedResolutions;
 
-        return this.ladderValue('codecs', this.selectedCodecs) !== (library.codec || '')
-            || this.ladderValue('resolutions', this.selectedResolutions) !== (library.resolutions || '');
+        return !sameKeys(this.loadedLadder[group].slice(), selected.slice());
+    }
+
+    // True when the in-form ladder differs from the one the form was loaded with.
+    ladderChanged(): boolean {
+        return !!this.activeLibrary && this.mediaManaged && (this.groupChanged('codecs') || this.groupChanged('resolutions'));
+    }
+
+    // An empty list is never saved: the API would read it as "default codec" or "all resolutions".
+    ladderEmpty(): boolean {
+        return this.ladderChanged() && (
+            (this.groupChanged('codecs') && !this.selectedCodecs.length)
+            || (this.groupChanged('resolutions') && !this.selectedResolutions.length)
+        );
     }
 
     // True when the in-form quality mode differs from the saved library: finished renditions are
@@ -312,19 +327,88 @@ class Libraries extends React.Component<*> {
             return;
         }
 
-        // Edit: always send name/description (empty clears). The ladder is only writable on a
-        // media-managed library; on a delivery-only one we leave it untouched.
-        const payload = {name, description: this.formDescription.trim()};
-        if (this.mediaManaged) {
-            payload.codec = this.ladderValue('codecs', this.selectedCodecs);
-            payload.resolutions = this.ladderValue('resolutions', this.selectedResolutions);
+        if (this.ladderEmpty()) {
+            this.saving = false;
+
+            return;
         }
+
+        // Edit: always send name/description (empty clears).
         const id = this.activeId;
+        const payload = {name, description: this.formDescription.trim()};
         const qualityChanged = this.mediaManaged && this.qualityChanged();
         // Only send the quality when the user changed it, never the displayed fallback value.
         if (qualityChanged) {
             payload.encoding_quality = this.formQuality;
         }
+        // Codec and resolutions are only sent when changed here (never for a delivery-only library).
+        if (!this.ladderChanged()) {
+            this.update(id, payload, qualityChanged);
+
+            return;
+        }
+
+        this.saveLadder(id, payload, qualityChanged);
+    };
+
+    // Compares with the stored state first: others may have changed the library meanwhile. `confirmed` is the
+    // removal the editor agreed to; anything else that would be removed is asked again.
+    saveLadder(id: ?string, payload: Object, qualityChanged: boolean, confirmed: ?Object = null) {
+        getLibraries()
+            .then(action((libraries) => {
+                if (this.activeId !== id) {
+                    this.saving = false;
+
+                    return;
+                }
+                const fresh = libraries.find((library) => library.id === id);
+                if (!fresh) {
+                    this.saving = false;
+                    this.error = translate('scale_videooptimizer.error_not_found');
+
+                    return;
+                }
+                const plan = planLadder({
+                    loaded: {codecs: this.loadedLadder.codecs.slice(), resolutions: this.loadedLadder.resolutions.slice()},
+                    selected: {codecs: this.selectedCodecs.slice(), resolutions: this.selectedResolutions.slice()},
+                    fresh,
+                    catalog: this.encodings,
+                });
+                // The form takes over the stored state, so it shows what a locked option refers to.
+                if (plan.keys) {
+                    this.loadedLadder = plan.stored;
+                    this.selectedCodecs = plan.keys.codecs;
+                    this.selectedResolutions = plan.keys.resolutions;
+                }
+                if (plan.error) {
+                    this.saving = false;
+                    if (plan.error === 'locked') {
+                        this.error = translate('scale_videooptimizer.ladder_locked', {options: plan.options.join(', ')});
+                    } else {
+                        this.error = translate(plan.error === 'empty'
+                            ? 'scale_videooptimizer.ladder_empty_hint'
+                            : 'scale_videooptimizer.ladder_unreadable');
+                    }
+
+                    return;
+                }
+                const options = plan.removed.slice().sort().join(', ');
+                if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
+                    this.saving = false;
+                    this.removal = {id, payload, options, narrowsAll: plan.narrowsAll, qualityChanged};
+
+                    return;
+                }
+                this.update(id, Object.assign({}, payload, plan.payload), qualityChanged);
+            }))
+            .catch(action((e) => {
+                this.saving = false;
+                this.error = translate('scale_videooptimizer.ladder_unreadable') + ' ' + (e.message || String(e));
+            }));
+    }
+
+    @action update(id: ?string, payload: Object, qualityChanged: boolean) {
+        this.saving = true;
         updateLibrary(id, payload)
             .then(action(() => {
                 this.saving = false;
@@ -334,7 +418,17 @@ class Libraries extends React.Component<*> {
                 this.reload(id, translate('scale_videooptimizer.library_saved'));
             }))
             .catch(action((e) => { this.saving = false; this.error = e.message || String(e); }));
+    }
+
+    @action confirmRemoval = () => {
+        const {id, payload, options, narrowsAll, qualityChanged} = this.removal;
+        this.removal = null;
+        this.saving = true;
+        this.error = null;
+        this.saveLadder(id, payload, qualityChanged, {options, narrowsAll});
     };
+
+    @action cancelRemoval = () => { this.removal = null; };
 
     @action askDelete = () => { this.deleteId = this.activeId; this.error = null; };
     @action cancelDelete = () => { this.deleteId = null; };
@@ -396,14 +490,16 @@ class Libraries extends React.Component<*> {
         // create) fall back to the org-wide "available" flag.
         const isSelectable = (option) => (allowed ? allowed.includes(option.key) : !!option.available);
 
-        // Preserve stored keys the encodings endpoint doesn't know about, so a save never drops them.
-        const unknown = selected.filter((key) => !known.has(key));
+        // Stored options stay selectable: the API accepts them again after they were unticked.
+        const stored = this.activeId === CREATE_ID ? [] : this.loadedLadder[group].slice();
+        // Keys the encodings endpoint doesn't know are kept, and stay visible when unticked.
+        const unknown = [...stored, ...selected.filter((key) => !stored.includes(key))].filter((key) => !known.has(key));
 
         return (
             <div className="vo-chips" role="group" aria-labelledby={'vo-library-' + group}>
                 {options.map((option) => {
                     const active = selected.includes(option.key);
-                    const selectable = isSelectable(option);
+                    const selectable = isSelectable(option) || stored.includes(option.key);
                     const interactive = !readOnly && (selectable || active);
                     const locked = !selectable && !active;
                     const isAddon = option.access === 'addon';
@@ -437,8 +533,8 @@ class Libraries extends React.Component<*> {
                     <button
                         key={key}
                         type="button"
-                        className="vo-chip vo-chip--active"
-                        aria-pressed="true"
+                        className={selected.includes(key) ? 'vo-chip vo-chip--active' : 'vo-chip'}
+                        aria-pressed={selected.includes(key)}
                         disabled={readOnly}
                         onClick={readOnly ? undefined : () => onToggle(key)}
                     >
@@ -536,7 +632,9 @@ class Libraries extends React.Component<*> {
 
                         {!isNew && this.ladderChanged() && (
                             <div className="vo-hint" style={{padding: '12px 0 0'}}>
-                                {translate('scale_videooptimizer.ladder_reprocess_hint')}
+                                {translate(this.ladderEmpty()
+                                    ? 'scale_videooptimizer.ladder_empty_hint'
+                                    : 'scale_videooptimizer.ladder_reprocess_hint')}
                             </div>
                         )}
                     </React.Fragment>
@@ -596,6 +694,22 @@ class Libraries extends React.Component<*> {
                 </Dialog>
 
                 <Dialog
+                    open={!!this.removal}
+                    title={translate('scale_videooptimizer.ladder_removal_title')}
+                    confirmText={translate('scale_videooptimizer.ladder_removal_confirm')}
+                    cancelText={translate('sulu_admin.cancel')}
+                    onConfirm={this.confirmRemoval}
+                    onCancel={this.cancelRemoval}
+                >
+                    {this.removal
+                        ? translate('scale_videooptimizer.ladder_removal_text', {options: this.removal.options})
+                        : null}
+                    {this.removal && this.removal.narrowsAll
+                        ? ' ' + translate('scale_videooptimizer.ladder_removal_all_note')
+                        : null}
+                </Dialog>
+
+                <Dialog
                     open={!!this.reprocessId}
                     title={translate('scale_videooptimizer.reprocess')}
                     confirmText={translate('scale_videooptimizer.reprocess')}
@@ -646,7 +760,7 @@ export default withToolbar(Libraries, function() {
             icon: 'su-save',
             primary: true,
             loading: this.saving,
-            disabled: !this.formName.trim(),
+            disabled: !this.formName.trim() || (!isNew && this.ladderEmpty()),
             onClick: this.save,
         });
     }

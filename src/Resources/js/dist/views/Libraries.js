@@ -6,7 +6,6 @@ require("core-js/modules/es.symbol.to-primitive.js");
 require("core-js/modules/es.array.from.js");
 require("core-js/modules/es.array.reduce.js");
 require("core-js/modules/es.array.reverse.js");
-require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.date.to-primitive.js");
 require("core-js/modules/es.number.constructor.js");
 require("core-js/modules/es.object.create.js");
@@ -34,10 +33,13 @@ require("core-js/modules/es.array.is-array.js");
 require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.array.join.js");
 require("core-js/modules/es.array.map.js");
+require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.array.some.js");
+require("core-js/modules/es.array.sort.js");
 require("core-js/modules/es.date.to-string.js");
 require("core-js/modules/es.function.bind.js");
 require("core-js/modules/es.function.name.js");
+require("core-js/modules/es.object.assign.js");
 require("core-js/modules/es.object.get-own-property-descriptor.js");
 require("core-js/modules/es.object.to-string.js");
 require("core-js/modules/es.set.js");
@@ -64,12 +66,13 @@ var _api = require("../services/api");
 var _permissions = require("../services/permissions");
 var _routing = require("../services/routing");
 var _format = require("../services/format");
+var _ladder = require("../services/ladder");
 var _locale = require("../services/locale");
 var _SavingsSummary = _interopRequireDefault(require("../components/SavingsSummary"));
 var _Feedback = _interopRequireDefault(require("../components/Feedback"));
 var _ApiNotice = _interopRequireDefault(require("../components/ApiNotice"));
 var _FormField = _interopRequireDefault(require("../components/FormField"));
-var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32, _descriptor33, _descriptor34;
+var _class, _class2, _descriptor, _descriptor2, _descriptor3, _descriptor4, _descriptor5, _descriptor6, _descriptor7, _descriptor8, _descriptor9, _descriptor0, _descriptor1, _descriptor10, _descriptor11, _descriptor12, _descriptor13, _descriptor14, _descriptor15, _descriptor16, _descriptor17, _descriptor18, _descriptor19, _descriptor20, _descriptor21, _descriptor22, _descriptor23, _descriptor24, _descriptor25, _descriptor26, _descriptor27, _descriptor28, _descriptor29, _descriptor30, _descriptor31, _descriptor32, _descriptor33, _descriptor34, _descriptor35, _descriptor36, _descriptor37, _descriptor38;
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
 function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
 function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
@@ -93,16 +96,6 @@ function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf 
 function _applyDecoratedDescriptor(i, e, r, n, l) { var a = {}; return Object.keys(n).forEach(function (i) { a[i] = n[i]; }), a.enumerable = !!a.enumerable, a.configurable = !!a.configurable, ("value" in a || a.initializer) && (a.writable = !0), a = r.slice().reverse().reduce(function (r, n) { return n(i, e, r) || r; }, a), l && void 0 !== a.initializer && (a.value = a.initializer ? a.initializer.call(l) : void 0, a.initializer = void 0), void 0 === a.initializer ? (Object.defineProperty(i, e, a), null) : a; }
 function _initializerWarningHelper(r, e) { throw Error("Decorating class property failed. Please ensure that transform-class-properties is enabled and runs after the decorators transform."); }
 var CREATE_ID = '__new__';
-
-// Splits a stored comma-separated ladder ("h264,h265") into a trimmed key array.
-function splitKeys(value) {
-  if (!value) {
-    return [];
-  }
-  return value.split(',').map(function (key) {
-    return key.trim();
-  }).filter(Boolean);
-}
 function formatDate(value) {
   if (!value) {
     return '—';
@@ -131,19 +124,24 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
     _initializerDefineProperty(_this, "formDescription", _descriptor5, _this);
     _initializerDefineProperty(_this, "selectedCodecs", _descriptor6, _this);
     _initializerDefineProperty(_this, "selectedResolutions", _descriptor7, _this);
-    _initializerDefineProperty(_this, "formQuality", _descriptor8, _this);
-    _initializerDefineProperty(_this, "saving", _descriptor9, _this);
-    _initializerDefineProperty(_this, "error", _descriptor0, _this);
-    _initializerDefineProperty(_this, "success", _descriptor1, _this);
+    // The ladder the edit form was filled with: only what differs from it is a change of the user.
+    _initializerDefineProperty(_this, "loadedLadder", _descriptor8, _this);
+    // A save that removes options and waits for the confirmation: {id, payload, options, narrowsAll, qualityChanged}.
+    // `payload` is without the ladder: that is planned again on confirm, from the library as stored then.
+    _initializerDefineProperty(_this, "removal", _descriptor9, _this);
+    _initializerDefineProperty(_this, "formQuality", _descriptor0, _this);
+    _initializerDefineProperty(_this, "saving", _descriptor1, _this);
+    _initializerDefineProperty(_this, "error", _descriptor10, _this);
+    _initializerDefineProperty(_this, "success", _descriptor11, _this);
     // Loading the libraries failed (e.g. token rejected): no "new library" or "select" hints next to the error.
-    _initializerDefineProperty(_this, "loadFailed", _descriptor10, _this);
-    _initializerDefineProperty(_this, "deleteId", _descriptor11, _this);
-    _initializerDefineProperty(_this, "deleting", _descriptor12, _this);
-    _initializerDefineProperty(_this, "reprocessId", _descriptor13, _this);
-    _initializerDefineProperty(_this, "reprocessing", _descriptor14, _this);
+    _initializerDefineProperty(_this, "loadFailed", _descriptor12, _this);
+    _initializerDefineProperty(_this, "deleteId", _descriptor13, _this);
+    _initializerDefineProperty(_this, "deleting", _descriptor14, _this);
+    _initializerDefineProperty(_this, "reprocessId", _descriptor15, _this);
+    _initializerDefineProperty(_this, "reprocessing", _descriptor16, _this);
     // "Re-encode all qualities" in the reprocess dialog; pre-ticked after the quality mode changed.
-    _initializerDefineProperty(_this, "forceReprocess", _descriptor15, _this);
-    _initializerDefineProperty(_this, "forceReprocessSuggestedFor", _descriptor16, _this);
+    _initializerDefineProperty(_this, "forceReprocess", _descriptor17, _this);
+    _initializerDefineProperty(_this, "forceReprocessSuggestedFor", _descriptor18, _this);
     // The URL changed (back button, link, toolbar): fill the form for the library it names.
     _this.handleRoute = function () {
       var keep = _this.keepFeedback;
@@ -160,25 +158,27 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         router.navigate('scale_videooptimizer.settings');
       }
     };
-    _initializerDefineProperty(_this, "load", _descriptor17, _this);
+    _initializerDefineProperty(_this, "load", _descriptor19, _this);
     // Opening a library or the create form only changes the URL; the reaction fills the form.
-    _initializerDefineProperty(_this, "selectLibrary", _descriptor18, _this);
-    _initializerDefineProperty(_this, "startCreate", _descriptor19, _this);
-    _initializerDefineProperty(_this, "closeCockpit", _descriptor20, _this);
-    _initializerDefineProperty(_this, "handleNameChange", _descriptor21, _this);
-    _initializerDefineProperty(_this, "handleDescriptionChange", _descriptor22, _this);
-    _initializerDefineProperty(_this, "handleQualityChange", _descriptor23, _this);
-    _initializerDefineProperty(_this, "toggleCodec", _descriptor24, _this);
-    _initializerDefineProperty(_this, "toggleResolution", _descriptor25, _this);
-    _initializerDefineProperty(_this, "save", _descriptor26, _this);
-    _initializerDefineProperty(_this, "askDelete", _descriptor27, _this);
-    _initializerDefineProperty(_this, "cancelDelete", _descriptor28, _this);
-    _initializerDefineProperty(_this, "confirmDelete", _descriptor29, _this);
-    _initializerDefineProperty(_this, "askReprocess", _descriptor30, _this);
-    _initializerDefineProperty(_this, "setForceReprocess", _descriptor31, _this);
-    _initializerDefineProperty(_this, "cancelReprocess", _descriptor32, _this);
-    _initializerDefineProperty(_this, "confirmReprocess", _descriptor33, _this);
-    _initializerDefineProperty(_this, "clearFeedback", _descriptor34, _this);
+    _initializerDefineProperty(_this, "selectLibrary", _descriptor20, _this);
+    _initializerDefineProperty(_this, "startCreate", _descriptor21, _this);
+    _initializerDefineProperty(_this, "closeCockpit", _descriptor22, _this);
+    _initializerDefineProperty(_this, "handleNameChange", _descriptor23, _this);
+    _initializerDefineProperty(_this, "handleDescriptionChange", _descriptor24, _this);
+    _initializerDefineProperty(_this, "handleQualityChange", _descriptor25, _this);
+    _initializerDefineProperty(_this, "toggleCodec", _descriptor26, _this);
+    _initializerDefineProperty(_this, "toggleResolution", _descriptor27, _this);
+    _initializerDefineProperty(_this, "save", _descriptor28, _this);
+    _initializerDefineProperty(_this, "confirmRemoval", _descriptor29, _this);
+    _initializerDefineProperty(_this, "cancelRemoval", _descriptor30, _this);
+    _initializerDefineProperty(_this, "askDelete", _descriptor31, _this);
+    _initializerDefineProperty(_this, "cancelDelete", _descriptor32, _this);
+    _initializerDefineProperty(_this, "confirmDelete", _descriptor33, _this);
+    _initializerDefineProperty(_this, "askReprocess", _descriptor34, _this);
+    _initializerDefineProperty(_this, "setForceReprocess", _descriptor35, _this);
+    _initializerDefineProperty(_this, "cancelReprocess", _descriptor36, _this);
+    _initializerDefineProperty(_this, "confirmReprocess", _descriptor37, _this);
+    _initializerDefineProperty(_this, "clearFeedback", _descriptor38, _this);
     return _this;
   }
   _inherits(Libraries, _React$Component);
@@ -227,6 +227,21 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
       var library = this.activeLibrary;
       return !library || library.media_managed !== false;
     }
+
+    // A library without stored resolutions has all of them: tick them once the options are known.
+  }, {
+    key: "selectAllResolutions",
+    value: function selectAllResolutions() {
+      var library = this.activeLibrary;
+      if (library && !(0, _ladder.splitKeys)(library.resolutions).length && !this.selectedResolutions.length) {
+        var all = (0, _ladder.storedKeys)(library, 'resolutions', this.encodings);
+        this.selectedResolutions = all;
+        this.loadedLadder = {
+          codecs: this.loadedLadder.codecs,
+          resolutions: all
+        };
+      }
+    }
   }, {
     key: "fillForm",
     value:
@@ -235,6 +250,7 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
       var _this4 = this;
       var keepFeedback = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
       var id = this.activeBox.get();
+      this.removal = null;
       if (!keepFeedback) {
         this.success = null;
         this.error = null;
@@ -267,37 +283,40 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
       }
       this.formName = library.name || '';
       this.formDescription = library.description || '';
-      this.selectedCodecs = splitKeys(library.codec);
-      this.selectedResolutions = splitKeys(library.resolutions);
+      this.selectedCodecs = (0, _ladder.storedKeys)(library, 'codecs', this.encodings);
+      this.selectedResolutions = (0, _ladder.storedKeys)(library, 'resolutions', this.encodings);
+      this.loadedLadder = {
+        codecs: this.selectedCodecs.slice(),
+        resolutions: this.selectedResolutions.slice()
+      };
       this.formQuality = library.encoding_quality || 'performance';
     }
   }, {
     key: "ladderValue",
     value:
-    // Joins the selected keys in the canonical option order (so the ladder stays meaningful
-    // regardless of click order); unknown stored keys are appended in their original order.
+    // The API's comma-separated form of the selected keys, in the catalog order.
     function ladderValue(group, selected) {
-      var order = (this.encodings[group] || []).map(function (option) {
-        return option.key;
-      });
-      var inOrder = order.filter(function (key) {
-        return selected.includes(key);
-      });
-      var extras = selected.filter(function (key) {
-        return !order.includes(key);
-      });
-      return [].concat(_toConsumableArray(inOrder), _toConsumableArray(extras)).join(',');
+      return (0, _ladder.joinKeys)(this.encodings[group], selected.slice());
+    }
+  }, {
+    key: "groupChanged",
+    value: function groupChanged(group) {
+      var selected = group === 'codecs' ? this.selectedCodecs : this.selectedResolutions;
+      return !(0, _ladder.sameKeys)(this.loadedLadder[group].slice(), selected.slice());
     }
 
-    // True when the in-form ladder differs from the saved library — a reprocess is then needed.
+    // True when the in-form ladder differs from the one the form was loaded with.
   }, {
     key: "ladderChanged",
     value: function ladderChanged() {
-      var library = this.activeLibrary;
-      if (!library) {
-        return false;
-      }
-      return this.ladderValue('codecs', this.selectedCodecs) !== (library.codec || '') || this.ladderValue('resolutions', this.selectedResolutions) !== (library.resolutions || '');
+      return !!this.activeLibrary && this.mediaManaged && (this.groupChanged('codecs') || this.groupChanged('resolutions'));
+    }
+
+    // An empty list is never saved: the API would read it as "default codec" or "all resolutions".
+  }, {
+    key: "ladderEmpty",
+    value: function ladderEmpty() {
+      return this.ladderChanged() && (this.groupChanged('codecs') && !this.selectedCodecs.length || this.groupChanged('resolutions') && !this.selectedResolutions.length);
     }
 
     // True when the in-form quality mode differs from the saved library: finished renditions are
@@ -336,6 +355,90 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
       }));
     }
   }, {
+    key: "saveLadder",
+    value:
+    // Compares with the stored state first: others may have changed the library meanwhile. `confirmed` is the
+    // removal the editor agreed to; anything else that would be removed is asked again.
+    function saveLadder(id, payload, qualityChanged) {
+      var _this6 = this;
+      var confirmed = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : null;
+      (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
+        if (_this6.activeId !== id) {
+          _this6.saving = false;
+          return;
+        }
+        var fresh = libraries.find(function (library) {
+          return library.id === id;
+        });
+        if (!fresh) {
+          _this6.saving = false;
+          _this6.error = (0, _utils.translate)('scale_videooptimizer.error_not_found');
+          return;
+        }
+        var plan = (0, _ladder.planLadder)({
+          loaded: {
+            codecs: _this6.loadedLadder.codecs.slice(),
+            resolutions: _this6.loadedLadder.resolutions.slice()
+          },
+          selected: {
+            codecs: _this6.selectedCodecs.slice(),
+            resolutions: _this6.selectedResolutions.slice()
+          },
+          fresh: fresh,
+          catalog: _this6.encodings
+        });
+        // The form takes over the stored state, so it shows what a locked option refers to.
+        if (plan.keys) {
+          _this6.loadedLadder = plan.stored;
+          _this6.selectedCodecs = plan.keys.codecs;
+          _this6.selectedResolutions = plan.keys.resolutions;
+        }
+        if (plan.error) {
+          _this6.saving = false;
+          if (plan.error === 'locked') {
+            _this6.error = (0, _utils.translate)('scale_videooptimizer.ladder_locked', {
+              options: plan.options.join(', ')
+            });
+          } else {
+            _this6.error = (0, _utils.translate)(plan.error === 'empty' ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_unreadable');
+          }
+          return;
+        }
+        var options = plan.removed.slice().sort().join(', ');
+        if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
+          _this6.saving = false;
+          _this6.removal = {
+            id: id,
+            payload: payload,
+            options: options,
+            narrowsAll: plan.narrowsAll,
+            qualityChanged: qualityChanged
+          };
+          return;
+        }
+        _this6.update(id, Object.assign({}, payload, plan.payload), qualityChanged);
+      }))["catch"]((0, _mobx.action)(function (e) {
+        _this6.saving = false;
+        _this6.error = (0, _utils.translate)('scale_videooptimizer.ladder_unreadable') + ' ' + (e.message || String(e));
+      }));
+    }
+  }, {
+    key: "update",
+    value: function update(id, payload, qualityChanged) {
+      var _this7 = this;
+      this.saving = true;
+      (0, _api.updateLibrary)(id, payload).then((0, _mobx.action)(function () {
+        _this7.saving = false;
+        if (qualityChanged) {
+          _this7.forceReprocessSuggestedFor = id;
+        }
+        _this7.reload(id, (0, _utils.translate)('scale_videooptimizer.library_saved'));
+      }))["catch"]((0, _mobx.action)(function (e) {
+        _this7.saving = false;
+        _this7.error = e.message || String(e);
+      }));
+    }
+  }, {
     key: "renderRail",
     value: function renderRail() {
       var folders = this.libraries.map(function (library) {
@@ -367,8 +470,12 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         return allowed ? allowed.includes(option.key) : !!option.available;
       };
 
-      // Preserve stored keys the encodings endpoint doesn't know about, so a save never drops them.
-      var unknown = selected.filter(function (key) {
+      // Stored options stay selectable: the API accepts them again after they were unticked.
+      var stored = this.activeId === CREATE_ID ? [] : this.loadedLadder[group].slice();
+      // Keys the encodings endpoint doesn't know are kept, and stay visible when unticked.
+      var unknown = [].concat(_toConsumableArray(stored), _toConsumableArray(selected.filter(function (key) {
+        return !stored.includes(key);
+      }))).filter(function (key) {
         return !known.has(key);
       });
       return /*#__PURE__*/_react["default"].createElement("div", {
@@ -377,7 +484,7 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         "aria-labelledby": 'vo-library-' + group
       }, options.map(function (option) {
         var active = selected.includes(option.key);
-        var selectable = isSelectable(option);
+        var selectable = isSelectable(option) || stored.includes(option.key);
         var interactive = !readOnly && (selectable || active);
         var locked = !selectable && !active;
         var isAddon = option.access === 'addon';
@@ -405,8 +512,8 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         return /*#__PURE__*/_react["default"].createElement("button", {
           key: key,
           type: "button",
-          className: "vo-chip vo-chip--active",
-          "aria-pressed": "true",
+          className: selected.includes(key) ? 'vo-chip vo-chip--active' : 'vo-chip',
+          "aria-pressed": selected.includes(key),
           disabled: readOnly,
           onClick: readOnly ? undefined : function () {
             return onToggle(key);
@@ -486,7 +593,7 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         style: {
           padding: '12px 0 0'
         }
-      }, (0, _utils.translate)('scale_videooptimizer.ladder_reprocess_hint'))));
+      }, (0, _utils.translate)(this.ladderEmpty() ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_reprocess_hint'))));
     }
   }, {
     key: "render",
@@ -529,6 +636,15 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
         onCancel: this.cancelDelete,
         confirmLoading: this.deleting
       }, (0, _utils.translate)('scale_videooptimizer.confirm_delete_library')), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
+        open: !!this.removal,
+        title: (0, _utils.translate)('scale_videooptimizer.ladder_removal_title'),
+        confirmText: (0, _utils.translate)('scale_videooptimizer.ladder_removal_confirm'),
+        cancelText: (0, _utils.translate)('sulu_admin.cancel'),
+        onConfirm: this.confirmRemoval,
+        onCancel: this.cancelRemoval
+      }, this.removal ? (0, _utils.translate)('scale_videooptimizer.ladder_removal_text', {
+        options: this.removal.options
+      }) : null, this.removal && this.removal.narrowsAll ? ' ' + (0, _utils.translate)('scale_videooptimizer.ladder_removal_all_note') : null), /*#__PURE__*/_react["default"].createElement(_components.Dialog, {
         open: !!this.reprocessId,
         title: (0, _utils.translate)('scale_videooptimizer.reprocess'),
         confirmText: (0, _utils.translate)('scale_videooptimizer.reprocess'),
@@ -596,220 +712,238 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
   initializer: function initializer() {
     return [];
   }
-}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "formQuality", [_mobx.observable], {
+}), _descriptor8 = _applyDecoratedDescriptor(_class2.prototype, "loadedLadder", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return {
+      codecs: [],
+      resolutions: []
+    };
+  }
+}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "removal", [_mobx.observable], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    return null;
+  }
+}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "formQuality", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return 'performance';
   }
-}), _descriptor9 = _applyDecoratedDescriptor(_class2.prototype, "saving", [_mobx.observable], {
+}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "saving", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor0 = _applyDecoratedDescriptor(_class2.prototype, "error", [_mobx.observable], {
+}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "error", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor1 = _applyDecoratedDescriptor(_class2.prototype, "success", [_mobx.observable], {
+}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "success", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor10 = _applyDecoratedDescriptor(_class2.prototype, "loadFailed", [_mobx.observable], {
+}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "loadFailed", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor11 = _applyDecoratedDescriptor(_class2.prototype, "deleteId", [_mobx.observable], {
+}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "deleteId", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor12 = _applyDecoratedDescriptor(_class2.prototype, "deleting", [_mobx.observable], {
+}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "deleting", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor13 = _applyDecoratedDescriptor(_class2.prototype, "reprocessId", [_mobx.observable], {
+}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "reprocessId", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor14 = _applyDecoratedDescriptor(_class2.prototype, "reprocessing", [_mobx.observable], {
+}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "reprocessing", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor15 = _applyDecoratedDescriptor(_class2.prototype, "forceReprocess", [_mobx.observable], {
+}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "forceReprocess", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return false;
   }
-}), _descriptor16 = _applyDecoratedDescriptor(_class2.prototype, "forceReprocessSuggestedFor", [_mobx.observable], {
+}), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "forceReprocessSuggestedFor", [_mobx.observable], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     return null;
   }
-}), _descriptor17 = _applyDecoratedDescriptor(_class2.prototype, "load", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this6 = this;
-    return function () {
-      _this6.loading = true;
-      _this6.loadFailed = false;
-      _this6.error = null;
-      (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
-        _this6.libraries = libraries;
-        _this6.loading = false;
-        _this6.fillForm();
-      }))["catch"]((0, _mobx.action)(function (e) {
-        _this6.loading = false;
-        _this6.loadFailed = true;
-        _this6.error = 428 === e.status ? (0, _utils.translate)('scale_videooptimizer.not_configured') : e.message || String(e);
-      }));
-
-      // Best-effort: the ladder pickers still work from stored keys if this fails.
-      (0, _api.getEncodings)().then((0, _mobx.action)(function (encodings) {
-        _this6.encodings = encodings;
-      }))["catch"](function () {});
-    };
-  }
-}), _applyDecoratedDescriptor(_class2.prototype, "activeLibrary", [_mobx.computed], Object.getOwnPropertyDescriptor(_class2.prototype, "activeLibrary"), _class2.prototype), _applyDecoratedDescriptor(_class2.prototype, "mediaManaged", [_mobx.computed], Object.getOwnPropertyDescriptor(_class2.prototype, "mediaManaged"), _class2.prototype), _descriptor18 = _applyDecoratedDescriptor(_class2.prototype, "selectLibrary", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this7 = this;
-    return function (id) {
-      _this7.activeBox.set(String(id));
-    };
-  }
-}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "startCreate", [_mobx.action], {
+}), _descriptor19 = _applyDecoratedDescriptor(_class2.prototype, "load", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this8 = this;
     return function () {
-      _this8.activeBox.set(CREATE_ID);
+      _this8.loading = true;
+      _this8.loadFailed = false;
+      _this8.error = null;
+      (0, _api.getLibraries)().then((0, _mobx.action)(function (libraries) {
+        _this8.libraries = libraries;
+        _this8.loading = false;
+        _this8.fillForm();
+      }))["catch"]((0, _mobx.action)(function (e) {
+        _this8.loading = false;
+        _this8.loadFailed = true;
+        _this8.error = 428 === e.status ? (0, _utils.translate)('scale_videooptimizer.not_configured') : e.message || String(e);
+      }));
+
+      // Best-effort: the ladder pickers still work from stored keys if this fails.
+      (0, _api.getEncodings)().then((0, _mobx.action)(function (encodings) {
+        _this8.encodings = encodings;
+        _this8.selectAllResolutions();
+      }))["catch"](function () {});
     };
   }
-}), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "closeCockpit", [_mobx.action], {
+}), _applyDecoratedDescriptor(_class2.prototype, "activeLibrary", [_mobx.computed], Object.getOwnPropertyDescriptor(_class2.prototype, "activeLibrary"), _class2.prototype), _applyDecoratedDescriptor(_class2.prototype, "mediaManaged", [_mobx.computed], Object.getOwnPropertyDescriptor(_class2.prototype, "mediaManaged"), _class2.prototype), _applyDecoratedDescriptor(_class2.prototype, "selectAllResolutions", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "selectAllResolutions"), _class2.prototype), _descriptor20 = _applyDecoratedDescriptor(_class2.prototype, "selectLibrary", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this9 = this;
-    return function () {
-      _this9.activeBox.set(undefined);
+    return function (id) {
+      _this9.activeBox.set(String(id));
     };
   }
-}), _applyDecoratedDescriptor(_class2.prototype, "fillForm", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "fillForm"), _class2.prototype), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "handleNameChange", [_mobx.action], {
+}), _descriptor21 = _applyDecoratedDescriptor(_class2.prototype, "startCreate", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this0 = this;
-    return function (value) {
-      _this0.formName = value || '';
+    return function () {
+      _this0.activeBox.set(CREATE_ID);
     };
   }
-}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "handleDescriptionChange", [_mobx.action], {
+}), _descriptor22 = _applyDecoratedDescriptor(_class2.prototype, "closeCockpit", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this1 = this;
-    return function (value) {
-      _this1.formDescription = value || '';
+    return function () {
+      _this1.activeBox.set(undefined);
     };
   }
-}), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "handleQualityChange", [_mobx.action], {
+}), _applyDecoratedDescriptor(_class2.prototype, "fillForm", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "fillForm"), _class2.prototype), _descriptor23 = _applyDecoratedDescriptor(_class2.prototype, "handleNameChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this10 = this;
     return function (value) {
-      _this10.formQuality = value;
+      _this10.formName = value || '';
     };
   }
-}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "toggleCodec", [_mobx.action], {
+}), _descriptor24 = _applyDecoratedDescriptor(_class2.prototype, "handleDescriptionChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this11 = this;
-    return function (key) {
-      _this11.selectedCodecs = _this11.selectedCodecs.includes(key) ? _this11.selectedCodecs.filter(function (k) {
-        return k !== key;
-      }) : [].concat(_toConsumableArray(_this11.selectedCodecs), [key]);
+    return function (value) {
+      _this11.formDescription = value || '';
     };
   }
-}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "toggleResolution", [_mobx.action], {
+}), _descriptor25 = _applyDecoratedDescriptor(_class2.prototype, "handleQualityChange", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this12 = this;
-    return function (key) {
-      _this12.selectedResolutions = _this12.selectedResolutions.includes(key) ? _this12.selectedResolutions.filter(function (k) {
-        return k !== key;
-      }) : [].concat(_toConsumableArray(_this12.selectedResolutions), [key]);
+    return function (value) {
+      _this12.formQuality = value;
     };
   }
-}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
+}), _descriptor26 = _applyDecoratedDescriptor(_class2.prototype, "toggleCodec", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this13 = this;
+    return function (key) {
+      _this13.selectedCodecs = _this13.selectedCodecs.includes(key) ? _this13.selectedCodecs.filter(function (k) {
+        return k !== key;
+      }) : [].concat(_toConsumableArray(_this13.selectedCodecs), [key]);
+    };
+  }
+}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "toggleResolution", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this14 = this;
+    return function (key) {
+      _this14.selectedResolutions = _this14.selectedResolutions.includes(key) ? _this14.selectedResolutions.filter(function (k) {
+        return k !== key;
+      }) : [].concat(_toConsumableArray(_this14.selectedResolutions), [key]);
+    };
+  }
+}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "save", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this15 = this;
     return function () {
-      var name = _this13.formName.trim();
+      var name = _this15.formName.trim();
       if (!name) {
         return;
       }
-      _this13.saving = true;
-      _this13.error = null;
-      if (_this13.activeId === CREATE_ID) {
+      _this15.saving = true;
+      _this15.error = null;
+      if (_this15.activeId === CREATE_ID) {
         var _payload = {
           name: name
         };
-        var description = _this13.formDescription.trim();
-        var codec = _this13.ladderValue('codecs', _this13.selectedCodecs);
-        var resolutions = _this13.ladderValue('resolutions', _this13.selectedResolutions);
+        var description = _this15.formDescription.trim();
+        var codec = _this15.ladderValue('codecs', _this15.selectedCodecs);
+        var resolutions = _this15.ladderValue('resolutions', _this15.selectedResolutions);
         // Omit empty optionals on create so we don't overwrite server defaults.
         if (description) {
           _payload.description = description;
         }
         // New libraries start with the API default (performance); only send a deliberate choice.
-        if (_this13.formQuality !== 'performance') {
-          _payload.encoding_quality = _this13.formQuality;
+        if (_this15.formQuality !== 'performance') {
+          _payload.encoding_quality = _this15.formQuality;
         }
         if (codec) {
           _payload.codec = codec;
@@ -818,151 +952,178 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
           _payload.resolutions = resolutions;
         }
         (0, _api.createLibrary)(_payload).then((0, _mobx.action)(function (created) {
-          _this13.saving = false;
-          _this13.reload(created && created.id, (0, _utils.translate)('scale_videooptimizer.library_created'));
+          _this15.saving = false;
+          _this15.reload(created && created.id, (0, _utils.translate)('scale_videooptimizer.library_created'));
         }))["catch"]((0, _mobx.action)(function (e) {
-          _this13.saving = false;
-          _this13.error = e.message || String(e);
+          _this15.saving = false;
+          _this15.error = e.message || String(e);
         }));
         return;
       }
+      if (_this15.ladderEmpty()) {
+        _this15.saving = false;
+        return;
+      }
 
-      // Edit: always send name/description (empty clears). The ladder is only writable on a
-      // media-managed library; on a delivery-only one we leave it untouched.
+      // Edit: always send name/description (empty clears).
+      var id = _this15.activeId;
       var payload = {
         name: name,
-        description: _this13.formDescription.trim()
+        description: _this15.formDescription.trim()
       };
-      if (_this13.mediaManaged) {
-        payload.codec = _this13.ladderValue('codecs', _this13.selectedCodecs);
-        payload.resolutions = _this13.ladderValue('resolutions', _this13.selectedResolutions);
-      }
-      var id = _this13.activeId;
-      var qualityChanged = _this13.mediaManaged && _this13.qualityChanged();
+      var qualityChanged = _this15.mediaManaged && _this15.qualityChanged();
       // Only send the quality when the user changed it, never the displayed fallback value.
       if (qualityChanged) {
-        payload.encoding_quality = _this13.formQuality;
+        payload.encoding_quality = _this15.formQuality;
       }
-      (0, _api.updateLibrary)(id, payload).then((0, _mobx.action)(function () {
-        _this13.saving = false;
-        if (qualityChanged) {
-          _this13.forceReprocessSuggestedFor = id;
-        }
-        _this13.reload(id, (0, _utils.translate)('scale_videooptimizer.library_saved'));
-      }))["catch"]((0, _mobx.action)(function (e) {
-        _this13.saving = false;
-        _this13.error = e.message || String(e);
-      }));
+      // Codec and resolutions are only sent when changed here (never for a delivery-only library).
+      if (!_this15.ladderChanged()) {
+        _this15.update(id, payload, qualityChanged);
+        return;
+      }
+      _this15.saveLadder(id, payload, qualityChanged);
     };
   }
-}), _descriptor27 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this14 = this;
-    return function () {
-      _this14.deleteId = _this14.activeId;
-      _this14.error = null;
-    };
-  }
-}), _descriptor28 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
-  configurable: true,
-  enumerable: true,
-  writable: true,
-  initializer: function initializer() {
-    var _this15 = this;
-    return function () {
-      _this15.deleteId = null;
-    };
-  }
-}), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.action], {
+}), _applyDecoratedDescriptor(_class2.prototype, "update", [_mobx.action], Object.getOwnPropertyDescriptor(_class2.prototype, "update"), _class2.prototype), _descriptor29 = _applyDecoratedDescriptor(_class2.prototype, "confirmRemoval", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this16 = this;
     return function () {
-      var id = _this16.deleteId;
-      _this16.deleting = true;
-      (0, _api.deleteLibrary)(id).then((0, _mobx.action)(function () {
-        _this16.deleting = false;
-        _this16.deleteId = null;
-        _this16.reload(null);
-      }))["catch"]((0, _mobx.action)(function (e) {
-        _this16.deleting = false;
-        _this16.deleteId = null;
-        _this16.error = e.message || String(e);
-      }));
+      var _this16$removal = _this16.removal,
+        id = _this16$removal.id,
+        payload = _this16$removal.payload,
+        options = _this16$removal.options,
+        narrowsAll = _this16$removal.narrowsAll,
+        qualityChanged = _this16$removal.qualityChanged;
+      _this16.removal = null;
+      _this16.saving = true;
+      _this16.error = null;
+      _this16.saveLadder(id, payload, qualityChanged, {
+        options: options,
+        narrowsAll: narrowsAll
+      });
     };
   }
-}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "askReprocess", [_mobx.action], {
+}), _descriptor30 = _applyDecoratedDescriptor(_class2.prototype, "cancelRemoval", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this17 = this;
     return function () {
-      _this17.reprocessId = _this17.activeId;
-      _this17.forceReprocess = _this17.forceReprocessSuggestedFor === _this17.activeId;
-      _this17.success = null;
-      _this17.error = null;
+      _this17.removal = null;
     };
   }
-}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "setForceReprocess", [_mobx.action], {
+}), _descriptor31 = _applyDecoratedDescriptor(_class2.prototype, "askDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this18 = this;
-    return function (checked) {
-      _this18.forceReprocess = !!checked;
+    return function () {
+      _this18.deleteId = _this18.activeId;
+      _this18.error = null;
     };
   }
-}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "cancelReprocess", [_mobx.action], {
+}), _descriptor32 = _applyDecoratedDescriptor(_class2.prototype, "cancelDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this19 = this;
     return function () {
-      _this19.reprocessId = null;
+      _this19.deleteId = null;
     };
   }
-}), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "confirmReprocess", [_mobx.action], {
+}), _descriptor33 = _applyDecoratedDescriptor(_class2.prototype, "confirmDelete", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this20 = this;
     return function () {
-      var id = _this20.reprocessId;
-      _this20.reprocessing = true;
-      (0, _api.reprocessLibrary)(id, _this20.forceReprocess).then((0, _mobx.action)(function (result) {
-        if (_this20.forceReprocess) {
-          _this20.forceReprocessSuggestedFor = null;
-        }
-        _this20.reprocessing = false;
-        _this20.reprocessId = null;
-        _this20.success = (0, _utils.translate)('scale_videooptimizer.reprocess_queued', {
-          count: result && result.queued || 0
-        });
+      var id = _this20.deleteId;
+      _this20.deleting = true;
+      (0, _api.deleteLibrary)(id).then((0, _mobx.action)(function () {
+        _this20.deleting = false;
+        _this20.deleteId = null;
+        _this20.reload(null);
       }))["catch"]((0, _mobx.action)(function (e) {
-        _this20.reprocessing = false;
-        _this20.reprocessId = null;
+        _this20.deleting = false;
+        _this20.deleteId = null;
         _this20.error = e.message || String(e);
       }));
     };
   }
-}), _descriptor34 = _applyDecoratedDescriptor(_class2.prototype, "clearFeedback", [_mobx.action], {
+}), _descriptor34 = _applyDecoratedDescriptor(_class2.prototype, "askReprocess", [_mobx.action], {
   configurable: true,
   enumerable: true,
   writable: true,
   initializer: function initializer() {
     var _this21 = this;
     return function () {
-      _this21.error = null;
+      _this21.reprocessId = _this21.activeId;
+      _this21.forceReprocess = _this21.forceReprocessSuggestedFor === _this21.activeId;
       _this21.success = null;
+      _this21.error = null;
+    };
+  }
+}), _descriptor35 = _applyDecoratedDescriptor(_class2.prototype, "setForceReprocess", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this22 = this;
+    return function (checked) {
+      _this22.forceReprocess = !!checked;
+    };
+  }
+}), _descriptor36 = _applyDecoratedDescriptor(_class2.prototype, "cancelReprocess", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this23 = this;
+    return function () {
+      _this23.reprocessId = null;
+    };
+  }
+}), _descriptor37 = _applyDecoratedDescriptor(_class2.prototype, "confirmReprocess", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this24 = this;
+    return function () {
+      var id = _this24.reprocessId;
+      _this24.reprocessing = true;
+      (0, _api.reprocessLibrary)(id, _this24.forceReprocess).then((0, _mobx.action)(function (result) {
+        if (_this24.forceReprocess) {
+          _this24.forceReprocessSuggestedFor = null;
+        }
+        _this24.reprocessing = false;
+        _this24.reprocessId = null;
+        _this24.success = (0, _utils.translate)('scale_videooptimizer.reprocess_queued', {
+          count: result && result.queued || 0
+        });
+      }))["catch"]((0, _mobx.action)(function (e) {
+        _this24.reprocessing = false;
+        _this24.reprocessId = null;
+        _this24.error = e.message || String(e);
+      }));
+    };
+  }
+}), _descriptor38 = _applyDecoratedDescriptor(_class2.prototype, "clearFeedback", [_mobx.action], {
+  configurable: true,
+  enumerable: true,
+  writable: true,
+  initializer: function initializer() {
+    var _this25 = this;
+    return function () {
+      _this25.error = null;
+      _this25.success = null;
     };
   }
 }), _class2)) || _class; // Sulu toolbar: "Add library" in the list; Back, Save, Delete and Reprocess in a library, like a core form view.
@@ -996,7 +1157,7 @@ var _default = exports["default"] = (0, _containers.withToolbar)(Libraries, func
       icon: 'su-save',
       primary: true,
       loading: this.saving,
-      disabled: !this.formName.trim(),
+      disabled: !this.formName.trim() || !isNew && this.ladderEmpty(),
       onClick: this.save
     });
   }

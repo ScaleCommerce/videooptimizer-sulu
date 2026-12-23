@@ -1,6 +1,6 @@
 {
     "name": "scalecommerce/videooptimizer-sulu",
-    "description": "Integrates ScaleCommerce VideoOptimizer into the Sulu 3.0 admin: pick, upload and manage CDN-delivered videos without a separate VideoOptimizer login.",
+    "description": "VideoOptimizer for Sulu: videos that start fast and set no cookies, delivered through a CDN and hosted in the EU. Upload, manage and place them in the Sulu admin.",
     "type": "sulu-bundle",
     "license": "MIT",
     "keywords": ["sulu", "sulu-bundle", "video", "videooptimizer", "cms", "hls", "cdn"],
@@ -12,7 +12,7 @@
         }
     ],
     "support": {
-        "docs": "https://api.videooptimizer.eu/",
+        "docs": "https://videooptimizer.eu/en/docs",
         "issues": "https://github.com/scalecommerce/videooptimizer-sulu/issues",
         "source": "https://github.com/scalecommerce/videooptimizer-sulu"
     },
