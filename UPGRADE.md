@@ -6,7 +6,7 @@ changes: [CHANGELOG](CHANGELOG.md).
 
 ## 2.4.7
 
-- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#61](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/61)(https://github.com/ScaleCommerce/videooptimizer-sulu/issues/C))
+- Rebuild the Sulu admin (`bin/adminconsole cache:clear`, then the admin asset build) and hard-reload the admin so the changed library form is served ([#61](https://github.com/ScaleCommerce/videooptimizer-sulu/issues/61))
 
 ## 2.4.6
 
