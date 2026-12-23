@@ -119,7 +119,7 @@ bin/adminconsole cache:clear
 bin/console cache:clear
 ```
 
-Read the "Upgrade" lines of the [CHANGELOG](CHANGELOG.md) first and hard-reload the admin afterwards
+Read the [upgrade notes](UPGRADE.md) first and hard-reload the admin afterwards
 (`Cmd+Shift+R` / `Ctrl+Shift+R`).
 
 `bin/adminconsole scale:videooptimizer:uninstall` removes the admin and website routes and the admin wiring, and drops
