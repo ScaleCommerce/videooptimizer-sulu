@@ -99,7 +99,6 @@
     "scale_videooptimizer.ladder_removal_title": "Delete qualities?",
     "scale_videooptimizer.ladder_removal_text": "Saving deletes these qualities for all videos of the library at once, including those already in use: {options}. They only come back when you select them again and reprocess the videos.",
     "scale_videooptimizer.ladder_removal_all_note": "Every resolution that is not selected is deleted, also ones that are no longer offered.",
-    "scale_videooptimizer.ladder_locked": "Your plan does not include these resolutions, so they cannot be saved: {options}. Untick them and save again. Nothing was saved.",
     "scale_videooptimizer.ladder_removal_confirm": "Save and delete",
     "scale_videooptimizer.ladder_unreadable": "The current settings of this library could not be read. Nothing was saved.",
     "scale_videooptimizer.upload_file": "Upload file",

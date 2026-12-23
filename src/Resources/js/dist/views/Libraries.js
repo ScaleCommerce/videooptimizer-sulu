@@ -387,23 +387,14 @@ var Libraries = (0, _mobxReact.observer)(_class = (_class2 = /*#__PURE__*/functi
           fresh: fresh,
           catalog: _this6.encodings
         });
-        // The form takes over the stored state, so it shows what a locked option refers to.
-        if (plan.keys) {
-          _this6.loadedLadder = plan.stored;
-          _this6.selectedCodecs = plan.keys.codecs;
-          _this6.selectedResolutions = plan.keys.resolutions;
-        }
         if (plan.error) {
           _this6.saving = false;
-          if (plan.error === 'locked') {
-            _this6.error = (0, _utils.translate)('scale_videooptimizer.ladder_locked', {
-              options: plan.options.join(', ')
-            });
-          } else {
-            _this6.error = (0, _utils.translate)(plan.error === 'empty' ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_unreadable');
-          }
+          _this6.error = (0, _utils.translate)(plan.error === 'empty' ? 'scale_videooptimizer.ladder_empty_hint' : 'scale_videooptimizer.ladder_unreadable');
           return;
         }
+        _this6.loadedLadder = plan.stored;
+        _this6.selectedCodecs = plan.keys.codecs;
+        _this6.selectedResolutions = plan.keys.resolutions;
         var options = plan.removed.slice().sort().join(', ');
         if (options && !(confirmed && confirmed.options === options && confirmed.narrowsAll === plan.narrowsAll)) {
           _this6.saving = false;

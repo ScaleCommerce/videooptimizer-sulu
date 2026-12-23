@@ -4,6 +4,7 @@ require("core-js/modules/es.symbol.js");
 require("core-js/modules/es.symbol.description.js");
 require("core-js/modules/es.symbol.iterator.js");
 require("core-js/modules/es.array.from.js");
+require("core-js/modules/es.array.is-array.js");
 require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.array.slice.js");
 require("core-js/modules/es.date.to-string.js");
@@ -29,7 +30,6 @@ require("core-js/modules/es.array.every.js");
 require("core-js/modules/es.array.filter.js");
 require("core-js/modules/es.array.find.js");
 require("core-js/modules/es.array.includes.js");
-require("core-js/modules/es.array.is-array.js");
 require("core-js/modules/es.array.join.js");
 require("core-js/modules/es.array.map.js");
 require("core-js/modules/es.object.keys.js");
@@ -104,21 +104,8 @@ function labelOf(catalog, group, key) {
   return option && option.label || key;
 }
 
-// The library's own list decides what the plan includes; without it the organization-wide flag.
-function isIncluded(library, catalog, key) {
-  var allowed = library.available_resolutions;
-  if (Array.isArray(allowed) && allowed.length) {
-    return allowed.includes(key);
-  }
-  var option = (catalog.resolutions || []).find(function (o) {
-    return o.key === key;
-  });
-  return !option || !!option.available;
-}
-
 // loaded/selected: {codecs, resolutions} as loaded into and as shown by the form; fresh: the library as stored now.
-// Returns {error: 'empty' | 'unreadable'}, {error: 'locked', options, keys, stored} or
-// {payload, removed, narrowsAll, keys, stored}.
+// Returns {error: 'empty' | 'unreadable'} or {payload, removed, narrowsAll, keys, stored}.
 function planLadder(_ref) {
   var loaded = _ref.loaded,
     selected = _ref.selected,
@@ -174,23 +161,7 @@ function planLadder(_ref) {
     if (_ret) return _ret.v;
   }
 
-  // Without a stored list nothing counts as stored: the API refuses every option the plan does not include,
-  // and narrowing deletes whatever is not listed, also resolutions the catalog no longer offers.
-  if (plan.payload.resolutions !== undefined && splitKeys(fresh.resolutions).length === 0) {
-    var locked = plan.keys.resolutions.filter(function (key) {
-      return !isIncluded(fresh, catalog, key);
-    });
-    if (locked.length) {
-      return {
-        error: 'locked',
-        options: locked.map(function (key) {
-          return labelOf(catalog, 'resolutions', key);
-        }),
-        keys: plan.keys,
-        stored: plan.stored
-      };
-    }
-    plan.narrowsAll = true;
-  }
+  // Narrowing "all resolutions" deletes whatever is not listed, also resolutions the catalog no longer offers.
+  plan.narrowsAll = plan.payload.resolutions !== undefined && splitKeys(fresh.resolutions).length === 0;
   return plan;
 }
